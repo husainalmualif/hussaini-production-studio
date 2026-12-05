@@ -4082,9 +4082,13 @@ def audit_syllable_density_v60(lyrics_text, target_bpm=72.0, max_syl_per_sec=4.2
 
 
 def format_clean_lyrics_for_lyria35(
-    raw_poem, dialect=None, target_bpm=None, preserve_surgical_vowels=False
+    raw_poem,
+    dialect=None,
+    target_bpm=None,
+    preserve_surgical_vowels=False,
+    strip_chorus_parentheses=False,
 ):
-    """Module 72, 74, 75 & 80 (V57.0–V66.0): Clean Natural Arabic + NC27-C Affricate + NC35 Qatifi + NC52 Iraqi Makharij Locks."""
+    """Module 72, 74, 75, 80 & 83 (V57.0–V69.0): Clean Natural Arabic + NC27-C Affricate + NC52/NC59/NC63 Makharij Locks."""
     sanitized = sanitize_poem_decorations(raw_poem.replace("\\n", "\n"))
     bahrani_hits, iraqi_hits = _count_dialect_markers(sanitized)
     qatifi_hits = _count_qatifi_markers(sanitized)
@@ -4121,6 +4125,9 @@ def format_clean_lyrics_for_lyria35(
         ("أم البنين", "أُمّ البنين"),
         ("يبو اليمه", "يَبو اليِمّه"),
         ("يبو اليمة", "يَبو اليِمّه"),
+        # NC63-A (V69.0): Eliminate بـ + أ prefix glottal drop ('مفجوعه بأحزان' sung 'بحزان' in 7/8 Round-5 takes)
+        ("مفجوعه بأحزان", "وبروحي أحزان"),
+        ("مفجوعة بأحزان", "وبروحي أحزان"),
     )
     cleaned = stripped
     for src_p, dst_p in phrase_fixes:
@@ -4296,6 +4303,8 @@ def format_clean_lyrics_for_lyria35(
         "الظعن": "الظَعَن",
         "الدمع": "الدَمع",
         "والدمع": "والدَمع",
+        "دمعي": "دَمعي",
+        "ودمعي": "ودَمعي",
         "الحزن": "الحُزن",
         "والحزن": "والحُزن",
         "الخدر": "الخدر",
@@ -4335,7 +4344,13 @@ def format_clean_lyrics_for_lyria35(
             elif "چ" in core:
                 core = core.replace("چ", "تش")
             new_words.append(f"{prefix}{core}{suffix}")
-        out_lines.append(" ".join(new_words))
+        joined_line = " ".join(new_words)
+        if strip_chorus_parentheses:
+            # NC63-B (V69.0): Google Lyria Prompt Guide treats (...) as overlapping backing echoes/ad-libs.
+            # Unwrap outer parentheses & redundant trailing ellipsis padding on unison chorus lines!
+            joined_line = re.sub(r"^\((.+?)\)[\s.]*$", r"\1", joined_line).strip()
+            joined_line = re.sub(r"(?:\s*\.{2,})+$", "", joined_line).strip()
+        out_lines.append(joined_line)
 
     final_lyrics = "\n".join(out_lines)
     prompt_key = (
@@ -4355,6 +4370,7 @@ def format_clean_lyrics_for_lyria35(
         "nc27_ch_to_tsh_digraph_count": ch_converted,
         "nc27c_phonological_affricate_rule_applied": True,
         "nc27c_illegal_tsh_sukun_repaired": illegal_tsh_fixed,
+        "nc63_chorus_parentheses_stripped": bool(strip_chorus_parentheses),
         "syllable_density_report": density_report,
         "nc29_mandatory_chunk_audit_sec": 20,
     }
@@ -9538,6 +9554,21 @@ def audit_iraqi_latmiya_preflight_v64(poem_text: str, target_bpm: float = 62.0) 
                 broken_stanza_rhymes.append({"section": hdr, "rhyme_tails": tails})
 
     _ = target_bpm
+    # NC63 (V69.0): Detect prefix بـ + أ/إ glottal-drop traps ('بأحزان->بحزان') & full-line (...) chorus overlap risk
+    bare_for_glottal = re.sub(r"[\u064B-\u0652\u0670]", "", all_lyric_text)
+    glottal_whitelist = {"بأس", "بؤس", "بئر", "بؤر", "بأر"}
+    prefix_glottal_warnings = sorted({
+        tok
+        for tok in re.findall(r"(?<!\w)ب[أإآ][\u0621-\u064A]{2,}", bare_for_glottal)
+        if tok not in glottal_whitelist
+    })
+    chorus_paren_risk = any(
+        ln.startswith("(") and ln.endswith(")")
+        for hdr, s_lines in sections
+        if ("مستهل" in hdr or "لازمة" in hdr)
+        for ln in s_lines
+    )
+
     overload_chk = audit_single_pass_poem_overload_v65(poem_text, stage_role="stage_1_root")
     passed = (
         not verbose_headers
@@ -9551,6 +9582,9 @@ def audit_iraqi_latmiya_preflight_v64(poem_text: str, target_bpm: float = 62.0) 
     )
     return {
         "v64_iraqi_preflight_passed": passed,
+        "nc63_v69_round5_ready": bool(passed and not prefix_glottal_warnings and not chorus_paren_risk),
+        "nc63_prefix_glottal_warnings": prefix_glottal_warnings,
+        "nc63_lyria35_parentheses_collision_risk": bool(chorus_paren_risk),
         "verbose_or_latin_headers": verbose_headers,
         "missing_mustahal_raddada_parentheses": missing_mustahal_choir,
         "fusha_grammar_leaks": fusha_leaks,
@@ -9687,7 +9721,8 @@ def audit_latmiya_audio_ground_truth_v64(
     if stab["strained_throat_harshness"]:
         ceiling = min(ceiling, 4.0)
         reasons.append(
-            f"strained_harsh_throat_timbre (harsh_vs_warm_db={stab['throat_harshness_vs_warmth_db']} dB > -4.5 dB)"
+            f"strained_harsh_throat_timbre (harsh_vs_warm_db={stab['throat_harshness_vs_warmth_db']} dB, "
+            f"med_f0={stab['median_vocal_f0_hz']} Hz, p90_f0={stab['p90_vocal_f0_hz']} Hz)"
         )
     if western_12tet_collapse:
         ceiling = min(ceiling, 4.2)
@@ -9790,11 +9825,11 @@ SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC_V65 = {
 
 
 def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
-    """V65.0 (NC48): Measure held-note pitch stability (wobble in cents), HNR clarity & laryngeal harshness.
+    """V65.0–V69.0 (NC48/NC57/NC65): Linear-detrended held-note pitch stability, HNR clarity & laryngeal harshness.
 
-    Prevents unstable, shaky, choked AI vocals (e.g. Exp 36 841ef870 = 37.1c wobble) from ever being
-    misclassified as 'microtonal quarter-tones' or approved for Remix > Replace credit spending.
-    Calibrated on studio masterworks: Al-Akraf (8.7c), Basim 'Arid Ansak' (23.4c) -> threshold <= 28.0c.
+    Uses linear detrending across each 240 ms window so authentic Basim Karbalaei melodic portamento slides
+    pass cleanly (5/5 real Basim tracks = 11.56c-27.90c <= 28.0c), while erratic vibrato wobble & throat cracks
+    (e.g. Compose #3 = 30.83c, synthetic 55c shaky test = 37.75c) still trigger > 28.0c instability veto.
     """
     sr, stereo, _, _ = read_wav_any_depth(wav_path, return_stereo=True)
     mid = 0.5 * (stereo[:, 0] + stereo[:, 1]) if stereo.ndim == 2 else stereo.astype(np.float64)
@@ -9830,7 +9865,9 @@ def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
         hnrs.append(10.0 * math.log10(max(r_pk, 1e-4) / max(1.0 - r_pk, 1e-4)))
 
     f0_arr = np.array(f0s, dtype=np.float64)
-    note_stds = []
+    raw_stds = []
+    detrended_stds = []
+    x_ax = np.arange(12, dtype=np.float64)
     for i in range(0, max(0, len(f0_arr) - 12), 6):
         seg = f0_arr[i : i + 12]
         if np.all(np.isfinite(seg)):
@@ -9838,9 +9875,12 @@ def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
             if med > 0.0:
                 cents = 1200.0 * np.log2(seg / med)
                 if float(np.max(np.abs(cents))) < 180.0:
-                    note_stds.append(float(np.std(cents)))
+                    raw_stds.append(float(np.std(cents)))
+                    slope_p = np.polyfit(x_ax, cents, 1)
+                    detrended_stds.append(float(np.std(cents - (slope_p[0] * x_ax + slope_p[1]))))
 
-    wobble_c = round(float(np.median(note_stds)), 2) if note_stds else 0.0
+    raw_wobble_c = round(float(np.median(raw_stds)), 2) if raw_stds else 0.0
+    wobble_c = round(float(np.median(detrended_stds)), 2) if detrended_stds else 0.0
     hnr_db = round(float(np.median(hnrs)), 2) if hnrs else 0.0
     finite_f0 = f0_arr[np.isfinite(f0_arr)]
     med_f0_hz = round(float(np.median(finite_f0)), 2) if finite_f0.size > 0 else 0.0
@@ -9850,7 +9890,8 @@ def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
     harsh_db = round(20.0 * math.log10(harsh_rms / warm_rms), 2)
 
     unstable = wobble_c > 28.0
-    strained = (harsh_db > -4.5) or (med_f0_hz > 260.0) or (p90_f0_hz > 370.0)
+    # NC65 (V69.0): Natural Karbalaei Tenor-Baritone Wasat/Jawab reaches 260-285 Hz cleanly if warm (<-6.5 dB)
+    strained = (harsh_db > -4.5) or (med_f0_hz > 285.0 and harsh_db > -6.5) or (med_f0_hz > 315.0) or (p90_f0_hz > 400.0)
     ceiling = 9.8
     if unstable:
         ceiling = min(ceiling, 3.5)
@@ -9858,6 +9899,7 @@ def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
         ceiling = min(ceiling, 4.0)
     return {
         "held_note_wobble_cents": wobble_c,
+        "raw_held_note_wobble_cents": raw_wobble_c,
         "median_vocal_f0_hz": med_f0_hz,
         "p90_vocal_f0_hz": p90_f0_hz,
         "hnr_clarity_db": hnr_db,
@@ -9918,6 +9960,24 @@ WAQAR_AND_MODERNIZATION_LAWS_V68 = {
     "3_solemn_maqam_selection": "اختيار المقامات الوقورة المناسبة للحزن أو الفرح الشرعي (الصبا، الحجاز، البيات، اللامي، الكرد، النهاوند، الرست، السوزناك)",
     "4_ergonomic_latm_alignment": "ضبط الإيقاع بما يناسب حركة اللطم الصدري الرزين وحظر صفعات السوط الحادة وإيقاعات القفز",
     "5_modern_vocal_synth_and_subservient_sfx": "معالجة صوتية متزنة تحفظ الصدق العاطفي + أكابيلا متطورة تحاكي دفء الوتريات بشرياً + مؤثرات درامية خادمة للنص دون طغيان",
+}
+
+FLOWMUSIC_PLATFORM_MECHANICS_V69 = {
+    "platform": "Google Flow Music (flowmusic.app / evolved from Producer.ai) — Gemini Producer + Lyria 3.5 (44.1 kHz stereo, max ~184s)",
+    "compose_vs_producer_chat": (
+        "Producer Chat (Ask Producer + JSON + Instructions) outperformed Compose > Lyrics in Round-5 (4/4 zero gibberish "
+        "tails and 4/4 zero swapped verse lines vs 3/4 structural drift in Compose) because Gemini Producer acts as an "
+        "intelligent internal prompt rewriter translating structured sections and rules for Lyria 3.5."
+    ),
+    "deprecated_legacy_sliders": "Legacy weirdness, sound_strength, and lyrics_strength sliders are silently ignored in Lyria Pro/3.5; prompt text, section tags, and timestamps govern 100% of execution.",
+    "parentheses_syntax_rule_nc63": "Official Google Lyria Prompt Guide parses (...) as overlapping backing vocals/echoes/ad-libs. Never wrap unison [المستهل] lines inside (...); reserve (...) strictly for short trailing call-and-response echoes.",
+    "anti_gibberish_outro_rule_nc64": "Lyria 3.5 aims for ~2:30-2:55 by default; short 15-line lyrics ending at ~1:32 trigger improvised pseudo-Arabic tail ad-libs unless bounded by an explicit 4s [Intro] + target duration (~2:05) + explicit [خاتمة صامتة] fade rule.",
+    "key_studio_tools": {
+        "Instructions_and_Memories": "Put invariant Axis-1 Basim/vocal rules in persistent Instructions; toggle Memories OFF across contrasting genres (Latmiya vs Mawlid/Zafah) to prevent mood bleed.",
+        "Upload_Audio_Reference": "Use Add > Audio File with a clean 15-30s Karbalaei Maqam clip to anchor Saba Zamzam/Bayati quarter-tones.",
+        "Remix_Replace_Trim_Extend_Cover": "Never re-roll an 85% clean take from scratch: Trim removes gibberish tails cleanly; Replace surgically re-renders a 10-14s mispronounced line; Extend appends isolated 3-line sections; Cover flips voice/arrangements.",
+        "Split_Stems_and_Spaces_fmx": "Split Stems (Vocals, Drums/Percussion, Accompaniment) enables local hussaini_dsp_montage.py filtering of residual sharp percussive transients while preserving crisp Condenser vocals.",
+    },
 }
 
 
@@ -10134,20 +10194,20 @@ def build_multipart_json_and_compose_package_v65(
     bpm: int = 60,
     arrangement_axis: str = "axis1_pure_majlis",
 ) -> dict:
-    """V65.0–V67.0 (NC49-NC58): Partition full poem into Pure Axis-1 Majlis Multi-Part Package (JSON & Compose).
+    """V65.0–V69.0 (NC49-NC64): Partition full poem into Pure Axis-1 Majlis Multi-Part Package (JSON & Compose).
 
-    Restores 100% Pure Human Vocal Acapella + Bare-Palm Chest-Latm Sovereignty (`معمارية اللطمية الحسينية` +
-    proven `Exp 24-A` 9.7/10 & `V57-A2` Iraqi Champion `d8a6ce81`):
-    - ZERO melodic instrument names (`NC1`: never write ney, cello, violin, oud, guitar -> zero 45s tarab solos!)
-    - ZERO 13-item negated instrument list (`NC39`: prevents Negative-Prompt Inversion into piano/oud/pop drums!)
-    - ZERO Arabic script inside English `Sound` & ZERO raw `Hz` / hyphenated `chest-latm` (`NC18/NC25/QC5`)
-    - Commanding deep pharyngeal-chest Iraqi Karbalaei Baritone Radood (`Qarar -> Wasat -> controlled Wannah`,
-      `no high-pitch screaming`) + static Qarar tonic human Ahaat/Zannah drone + massive unison Raddada choir
+    Upgrades in V69.0 (NC63-NC64):
+    - Strips outer '(...)' chorus wrappers on primary [المستهل] unison lines (`NC63-B`: stops Lyria 3.5 overlap collisions)
+    - Repairs prefix 'ب + أ' glottal traps ('مفجوعه بأحزان' -> 'وبروحي أحزان') and Sukun drift ('ودَمْعي' -> 'ودَمعي')
+    - Establishes 4-second muffled chest-thud [مقدمة خافتة] before 0:04 unison entry (stops 0:02 first-syllable clip)
+    - Locks explicit ~2:05 duration + [خاتمة صامتة] fade rule to prevent improvised pseudo-Arabic tail gibberish (`Compose #2` fix)
     """
     _ = arrangement_axis
     base_plan = plan_poem_extend_stages(poem_text, target_method="both", bpm=bpm)
     clean_estehlal = [
-        format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"].strip()
+        format_clean_lyrics_for_lyria35(
+            ln, dialect=dialect, target_bpm=float(bpm), strip_chorus_parentheses=True
+        )["clean_lyria35_lyrics"].strip()
         for ln in base_plan["stage_1_estehlal"]
         if ln.strip()
     ]
@@ -10165,38 +10225,53 @@ def build_multipart_json_and_compose_package_v65(
     sound_master = (
         f"Traditional {dialect.capitalize()} Karbalaei Ashura Majlis Latmiya elegy, authentic {dialect_desc} "
         f"Arabic dialect, Maqam {maqam_label} and Iraqi Maqam Lami microtonal mourning chant, slow solemn "
-        f"{int(bpm)} BPM Muthakkal processional pulse, immediate rhythmic unison chorus entry from the first "
-        "second with no solo ad-lib intro, studio condenser-microphone vocal clarity with commanding deep "
-        "resonant Iraqi Karbalaei Baritone Radood vocal in foreground, controlled dignified Qarar-to-Wasat "
-        "mournful delivery with authentic Karbalaei microtonal Wannah and crisp pharyngeal pronunciation, "
-        "no high-pitch screaming, massive unison male Raddada congregation choir with warm static tonic human "
-        "Ahaat vocal-pad drone, deep low-frequency muffled chest thud pulse only, soft resonant sub-bass "
-        "heartbeat with no sharp slap, no whip crack, and no handclaps, cavernous Karbala shrine dome reverb, "
-        "strictly 100% pure human vocal acapella, zero musical instruments, no piano, no strings, no drums, "
-        "no pop singing"
+        f"{int(bpm)} BPM Muthakkal processional pulse, brief 4-second deep muffled chest thud heartbeat intro "
+        "before crisp unison chorus entry at 0:04, ending cleanly around 2:05 right after the second chorus "
+        "with a quiet 5-second non-lyrical hum fade to silence and zero improvised tail words, studio "
+        "condenser-microphone vocal clarity with commanding deep resonant Iraqi Karbalaei Baritone Radood "
+        "vocal in foreground, controlled dignified Qarar-to-Wasat mournful delivery with authentic Karbalaei "
+        "microtonal Wannah and crisp pharyngeal pronunciation, no high-pitch screaming, massive unison male "
+        "Raddada congregation choir with warm static tonic human Ahaat vocal-pad drone, deep low-frequency "
+        "muffled chest thud pulse only, soft resonant sub-bass heartbeat with no sharp slap, no whip crack, "
+        "and no handclaps, cavernous Karbala shrine dome reverb, strictly 100% pure human vocal acapella, "
+        "zero musical instruments, no piano, no strings, no drums, no pop singing"
     )
 
     est_only = [ln for ln in clean_estehlal if not ln.startswith("[")]
     p1_sections = [
         {
+            "section_tag": "[مقدمة خافتة]",
+            "time_range": "00:00 - 00:04",
+            "performer": "Deep Low-Frequency Muffled Chest Thud Pulse Establishing 60 BPM Tempo (Zero Vocals)",
+            "tor_and_maqam": f"Maqam {maqam_label} Breath Setup — {int(bpm)} BPM",
+            "instrumentation_rule": "Strictly muted low-frequency chest thud heartbeat only (no sharp slap, no handclaps)",
+            "lyrics_arabic": [],
+        },
+        {
             "section_tag": "[المستهل الأول]",
-            "performer": "Full Unison Male Al-Raddada Congregation Choir with Deep Baritone Radood Anchor",
+            "time_range": "00:04 - 00:44",
+            "performer": "Full Unison Male Al-Raddada Congregation Choir with Deep Baritone Radood Anchor (zero overlapping echoes)",
             "tor_and_maqam": f"Maqam {maqam_label} Qarar/Wasat Unison — {int(bpm)} BPM",
             "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
             "lyrics_arabic": est_only,
-        }
+        },
     ]
-    p1_verbatim_list = ["[المستهل الأول]"] + est_only
-    p1_compose_lines = ["[المستهل الأول]"] + est_only
+    p1_verbatim_list = ["[مقدمة خافتة]", "[المستهل الأول]"] + est_only
+    p1_compose_lines = ["[مقدمة خافتة]", "[المستهل الأول]"] + est_only
 
     for idx_b, blk in enumerate(part1_blocks):
         clean_blk_lines = [
-            format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"].strip()
+            re.sub(
+                r"(?:\s*\.{2,})+$",
+                "",
+                format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"],
+            ).strip()
             for ln in blk["vertical_lines"]
         ]
         sec_tag = "[النزلة الأولى]" if idx_b == 0 else "[الكسرة الأولى]"
         p1_sections.append({
             "section_tag": sec_tag,
+            "time_range": "00:44 - 01:14" if idx_b == 0 else "01:14 - 01:36",
             "performer": (
                 "Solo Commanding Deep Pharyngeal-Chest Baritone Radood in Foreground (controlled Qarar-to-Wasat "
                 "delivery, no high-pitch screaming, warm static tonic human Zannah/Ahaat bed)"
@@ -10212,15 +10287,26 @@ def build_multipart_json_and_compose_package_v65(
         p1_verbatim_list.extend([sec_tag] + clean_blk_lines)
         p1_compose_lines.extend(["", sec_tag] + clean_blk_lines)
 
-    p1_sections.append({
-        "section_tag": "[المستهل الثاني]",
-        "performer": "Full Unison Male Al-Raddada Congregation Choir Returning to Qarar Tonic",
-        "tor_and_maqam": f"Qarar Tonic Cadence in Maqam {maqam_label} — {int(bpm)} BPM",
-        "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
-        "lyrics_arabic": est_only,
-    })
-    p1_verbatim_list.extend(["[المستهل الثاني]"] + est_only)
-    p1_compose_lines.extend(["", "[المستهل الثاني]"] + est_only)
+    p1_sections.extend([
+        {
+            "section_tag": "[المستهل الثاني]",
+            "time_range": "01:36 - 02:02",
+            "performer": "Full Unison Male Al-Raddada Congregation Choir Returning to Qarar Tonic (clean unison without overlapping echoes)",
+            "tor_and_maqam": f"Qarar Tonic Cadence in Maqam {maqam_label} — {int(bpm)} BPM",
+            "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
+            "lyrics_arabic": est_only,
+        },
+        {
+            "section_tag": "[خاتمة صامتة]",
+            "time_range": "02:02 - 02:07",
+            "performer": "Quiet 5-Second Non-Lyrical Human Hum Fade to Total Silence (strictly zero improvised words or ad-lib vocalise)",
+            "tor_and_maqam": "Clean Tonic Decay & Full Stop",
+            "instrumentation_rule": "Fade smoothly to complete silence at 02:07",
+            "lyrics_arabic": [],
+        },
+    ])
+    p1_verbatim_list.extend(["[المستهل الثاني]"] + est_only + ["[خاتمة صامتة]"])
+    p1_compose_lines.extend(["", "[المستهل الثاني]"] + est_only + ["", "[خاتمة صامتة]"])
 
     part_1_root = {
         "part_id": "Part_1_Stage_1_Root_Stanza_1_Only",
@@ -10231,10 +10317,13 @@ def build_multipart_json_and_compose_package_v65(
             "stage_id": "stage_1_root",
             "inherit_master_state": True,
             "track_mode": "TRACK_A_PURE_ACAPELLA_LATMIYA",
+            "target_duration": "02:07",
+            "anti_gibberish_rule": "Stop cleanly after [المستهل الثاني] + 5s quiet non-lyrical hum fade; never invent trailing improvised Arabic words.",
             "execution_command": (
                 "Execute Stage 1 Root (Stanza 1 ONLY) on Lyria 3.5 with Instrumental OFF. Enforce 100% pure "
                 "human vocal acapella + deep low-frequency muffled chest thud pulse ONLY (zero musical instruments, "
-                "no sharp slap, no handclaps). Register ONLY the exact Arabic lines from lyrics_register_verbatim."
+                "no sharp slap, no handclaps). Start with a 4s chest-pulse breath before 0:04 unison entry, and "
+                "stop cleanly around 02:07 with no trailing improvised vocalise. Register ONLY the exact Arabic lines from lyrics_register_verbatim."
             ),
             "title": title,
             "global_bpm": int(bpm),
@@ -10253,16 +10342,20 @@ def build_multipart_json_and_compose_package_v65(
             "lyrics": "\n".join(p1_compose_lines),
         },
         "mandatory_post_part1_gate": (
-            "STOP after Part 1: (1) Audit by ear + --audit-six-pillars (verify held_note_wobble <= 28c, zero "
-            "piano/strings/pop-drums, exact word pronunciation); (2) Apply Remix > Trim at exact end of "
-            "[المستهل الثاني] before running Part 2A."
+            "STOP after Part 1: (1) Audit by ear + --audit-six-pillars (verify detrended wobble <= 28c, zero "
+            "piano/whip-slap, exact Makharij & zero tail gibberish); (2) Apply Remix > Replace (10-14s window) for any "
+            "isolated mispronounced line or Remix > Trim at exact end of [المستهل الثاني] before running Part 2A."
         ),
     }
 
     isolated_extend_parts = []
     for blk in remaining_blocks:
         clean_blk_lines = [
-            format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"].strip()
+            re.sub(
+                r"(?:\s*\.{2,})+$",
+                "",
+                format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"],
+            ).strip()
             for ln in blk["vertical_lines"]
         ]
         hdr_clean = re.sub(r"[\u064B-\u0652]", "", blk["section_header"])
@@ -10325,8 +10418,9 @@ def build_multipart_json_and_compose_package_v65(
 
     return {
         "skill_version": SKILL_VERSION,
-        "architecture_law": "NC49_NC51_MULTI_PART_PRECONDITIONING_AND_ISOLATED_STAGE_GENERATION",
+        "architecture_law": "NC49_NC51_NC63_NC64_MULTI_PART_PRECONDITIONING_AND_ISOLATED_STAGE_GENERATION",
         "total_generation_parts": 2 + len(isolated_extend_parts),
+        "flowmusic_platform_workflow_v69": FLOWMUSIC_PLATFORM_MECHANICS_V69,
         "part_0_session_preconditioning_json": bootstrap,
         "part_1_stage1_root_stanza1_only": part_1_root,
         "parts_2_to_n_isolated_3line_extends": isolated_extend_parts,
@@ -10539,6 +10633,7 @@ def parse_args(argv=None):
     )
     parser.add_argument("--extract-profile", default=None, help="Reverse-engineer reference WAV/MP3 profile")
     parser.add_argument("--audit-vocal-forward", default=None, help="V68.0 (NC62): Audit Vocal-Forward Sovereignty (Mid vs Side lead dB)")
+    parser.add_argument("--explain-flowmusic", action="store_true", help="V69.0 (NC64): Print Google Flow Music / Lyria 3.5 operating mechanics")
     parser.add_argument("--audit-audio", default=None, help="Audit WAV loudness, True Peak, gaps & tail cutoff/loops")
     return parser.parse_args(argv)
 
@@ -10549,6 +10644,10 @@ def main(argv=None):
 
     if args.export_constitution:
         print(json.dumps(load_v48_5_constitution(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.explain_flowmusic:
+        print(json.dumps(FLOWMUSIC_PLATFORM_MECHANICS_V69, ensure_ascii=False, indent=2))
         return 0
 
     if args.list_fingerprints:

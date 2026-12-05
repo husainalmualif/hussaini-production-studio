@@ -1,7 +1,7 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V68.0 OMNI-ARCHITECT",
+    "skill_version": "V69.0 OMNI-ARCHITECT",
     "previous_baseline_version": "V67.0 OMNI-ARCHITECT & V66.0 OMNI-ARCHITECT",
     "previous_baseline_commit_sha": "e3a17104097787cf91925c87f06b61181f466fdc",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
@@ -2359,6 +2359,20 @@
       "NC56_word_final_short_vowel_ban_and_v57_single_vowel_locks": "Hard regex ban on any word-final short vowel (َ ُ ِ) in colloquial Iraqi lyrics; 0 diacritics on clear stems ('يا نور عيني، أعوفك، جيتك، أرجع، ذبلانه') and 1 internal vowel ONLY on real homographs ('عالغَبره، بالغَبره، الرَمضى، بَعدك، شِفتك، الصَدُر، والهَمّ، دَلّالي، سِكينه').",
       "NC57_full_duration_stability_register_and_artifact_gate": "Scan 100% of track duration (removed 90s cap), enforce median_vocal_f0 <= 260 Hz & p90_vocal_f0 <= 370 Hz, tot_p < 4 piano notes, pop-clap/snare gate, and Kurd/Nahawand 12-TET collapse veto.",
       "NC58_pure_axis1_majlis_sovereignty_and_anti_inversion": "Default --build-multipart-package to proven 85-word Pure Axis-1 Karbalaei Majlis formula (Exp 24-A 9.7/10 + V57-A2 d8a6ce81): 100% pure human vocal acapella + static tonic human Ahaat/Zannah + Baritone Qarar-to-Wasat + unison Raddada + heavy muffled bare-palm chest thumping only; zero instrument names, zero 13-item negation list, zero Arabic script inside English Sound."
+    }
+  },
+  "v69_0_module_83_upgrades": {
+    "version": "V69.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_83_v69_round5_flowmusic_mechanics_prefix_glottal_and_anti_gibberish_outro.md",
+    "round5_eight_track_postmortem": {
+      "tracks_evaluated": "8 (4 Compose > Lyrics + 4 JSON Producer Chat)",
+      "method_comparison": "JSON (Producer Chat) 4/4 zero gibberish & zero swapped lines > Compose > Lyrics 3/4 structural drift",
+      "nc59_verification": "8/8 crisp 'مفضوح' (0% مسكوح); 7/8 crisp 'الخدر / الجرح'",
+      "permanent_constraints_nc63_to_nc65": {
+        "NC63_prefix_glottal_and_parentheses_collision_ban": "Never attach preposition 'بـ' directly to initial Hamza ('بأحزان' dropped to 'بحزان' in 7/8 Round-5 takes -> use 'وبروحي أحزان'); strip outer '(...)' chorus wrappers (Google Lyria Prompt Guide treats (...) as overlapping echoes/ad-libs); strip internal liquid Sukun ('ودَمْعي -> ودَمعي').",
+        "NC64_flowmusic_platform_architecture_and_outro_cap": "Add 4s '[مقدمة خافتة]' before 0:04 entry + target duration 02:07 + '[خاتمة صامتة]' stop cue in Sound & Lyrics to stop improvised pseudo-Arabic gibberish tails; codify Flow Music Producer Chat, Instructions, Memories=OFF across genres, Flows, Spaces (.fmx), Upload Audio, Remix > Replace/Trim, Split Stems.",
+        "NC65_detrended_basim_ground_truth_calibration": "Linear-detrended 240ms pitch wobble passes 5/5 real Basim Karbalaei recordings (11.56c-27.90c <= 28.0c) and 7/7 clean Round-5 takes (20.69c-25.91c) while catching erratic Compose #3 (30.83c) and synthetic shaky tests (37.75c)."
+      }
     }
   }
 }

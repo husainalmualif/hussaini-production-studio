@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V68.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 82."""
-    assert hds.SKILL_VERSION == "V68.0 OMNI-ARCHITECT"
+    """Verify V69.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 83."""
+    assert hds.SKILL_VERSION == "V69.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -181,6 +181,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_82_v68_round4_postmortem_medial_kasra_ban_vocal_forward_waqar_and_zafah_taxonomy.md",
     )
+    v69_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_83_v69_round5_flowmusic_mechanics_prefix_glottal_and_anti_gibberish_outro.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -199,13 +205,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v66_module_doc)
     assert os.path.isfile(v67_module_doc)
     assert os.path.isfile(v68_module_doc)
+    assert os.path.isfile(v69_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V68.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V69.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2055,3 +2062,72 @@ def test_v68_medial_kasra_ban_anti_whip_slap_zafah_darmi_mimar_and_vocal_forward
     assert hds.main(["--validate-darmi", "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان"]) == 0
     assert hds.main(["--validate-mimar", "يا دار وين احبابنا الطيبين\\nراحوا وظلت وحشة الصيوانين\\nبچيت عليهم بالدمع والعلين\\nظليت وحدي ومهجتي عالجمر"]) == 0
     assert hds.main(["--audit-vocal-forward", str(repaired_wav)]) == 0
+
+
+def test_v69_flowmusic_mechanics_prefix_glottal_anti_gibberish_outro_and_detrended_basim(tmp_path):
+    """Verify V69.0 Module 83 (NC63-NC65): ب+أ glottal ban, chorus (...) unwrap, outro cap, Flow Music mechanics & detrended Basim pitch."""
+    # 1. NC63-A: Prefix ب+أ glottal drop ('مفجوعه بأحزان' -> 'وبروحي أحزان') & internal liquid Sukun ('ودَمْعي' -> 'ودَمعي')
+    v69_healed = hds.format_clean_lyrics_for_lyria35(
+        "[المستهل الأول]\n(إِشلون أعوفك .. عالغَبره مطروح)\n(يَبن البَتوله .. ودَمْعي مفضوح)\n[النزلة الأولى]\nجيتك من الخيمه .. مفجوعه بأحزان",
+        dialect="iraqi",
+        target_bpm=60.0,
+        strip_chorus_parentheses=True,
+    )["clean_lyria35_lyrics"]
+    assert "وبروحي أحزان" in v69_healed and "بأحزان" not in v69_healed
+    assert "ودَمعي مفضوح" in v69_healed and "ودَمْعي" not in v69_healed
+    assert "(إِشلون" not in v69_healed and "إِشلون أعوفك" in v69_healed
+
+    # Preflight exposes NC63 prefix glottal & (...) overlap risk cleanly via nc63_v69_round5_ready
+    pf_glottal = hds.audit_iraqi_latmiya_preflight_v64(
+        "[المستهل]\n(إِشلون أعوفك .. عالغَبره مطروح)\n[النزلة الأولى]\nجيتك من الخيمه .. مفجوعه بأحزان\n",
+        target_bpm=60.0,
+    )
+    assert "بأحزان" in pf_glottal["nc63_prefix_glottal_warnings"]
+    assert pf_glottal["nc63_lyria35_parentheses_collision_risk"] is True
+    assert pf_glottal["nc63_v69_round5_ready"] is False
+
+    # 2. NC64: Multi-part package includes 4s intro cue, unwrapped unison chorus, target_duration 02:07 & [خاتمة صامتة]
+    clean_poem_v69 = (
+        "[المستهل]\n"
+        "(إِشلون أعوفك .. عالغَبره مطروح)\n"
+        "(يا نور عيني .. يا غالي الروح)\n"
+        "(يَبن البَتوله .. ودَمْعي مفضوح)\n"
+        "(يا نور عيني .. يا غالي الروح)\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الخيمه .. مفجوعه بأحزان\n"
+        "شِفتك على الرَمضى .. غافي وعطشان\n"
+        "ناديت يا خويه .. والصَدُر نيران\n"
+        "ضاع الخدر بَعدك .. والجَرح مفتوح\n"
+        "[الكسرة الأولى]\n"
+        "بَعدك يَبو اليِمّه .. ياهو يجيلي\n"
+        "ذبلانه عالتَلّه .. والهَمّ دليلي\n"
+        "تِرضى أرجع وحدي .. ودَلّالي مجروح\n"
+    )
+    pkg69 = hds.build_multipart_json_and_compose_package_v65(
+        clean_poem_v69, title="إشلون أعوفك", dialect="iraqi", maqam="saba_zamzam", bpm=60
+    )
+    assert "flowmusic_platform_workflow_v69" in pkg69
+    p1_root = pkg69["part_1_stage1_root_stanza1_only"]
+    assert p1_root["anti_cramming_verification"]["single_pass_overload_blocked"] is False
+    comp69 = p1_root["method_1_secondary_compose"]["lyrics"]
+    assert "[مقدمة خافتة]" in comp69 and "[خاتمة صامتة]" in comp69
+    assert "(إِشلون أعوفك" not in comp69 and "وبروحي أحزان" in comp69 and "ودَمعي مفضوح" in comp69
+    p1_j69 = p1_root["method_2_primary_stage_json"]
+    assert p1_j69["target_duration"] == "02:07"
+    assert "brief 4-second deep muffled chest thud heartbeat intro" in p1_j69["sound_description"].lower()
+    assert hds.main(["--explain-flowmusic"]) == 0
+
+    # 3. NC65: Linear-detrended stability passes sweeping Karbalaei portamento slides & 266 Hz Tenor-Baritone Wasat/Jawab
+    sr = 16000
+    dur = 6.0
+    t_arr = np.linspace(0.0, dur, int(sr * dur), endpoint=False)
+    glide_f0 = 266.0 * (2.0 ** ((-0.40 * t_arr + 7.0 * np.sin(2.0 * np.pi * 5.0 * t_arr) / 100.0) / 12.0))
+    ph_glide = 2.0 * np.pi * np.cumsum(glide_f0) / float(sr)
+    sig_glide = 0.35 * (np.sin(ph_glide) + 0.45 * np.sin(2.0 * ph_glide))
+    wav_glide = tmp_path / "karbalaei_clean_glide_266hz.wav"
+    wavfile.write(str(wav_glide), sr, (sig_glide * 32767).astype(np.int16))
+    stab_glide = hds.measure_vocal_stability_and_throat_quality_v65(str(wav_glide))
+    assert stab_glide["held_note_wobble_cents"] <= 28.0
+    assert stab_glide["median_vocal_f0_hz"] > 240.0
+    assert stab_glide["strained_throat_harshness"] is False
+    assert stab_glide["stability_passed"] is True
