@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines,too-many-return-statements,too-many-branches,too-many-locals,too-many-statements,too-many-arguments,too-many-positional-arguments,no-member,chained-comparison
-"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V65.0 OMNI-ARCHITECT).
+"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V66.0 OMNI-ARCHITECT).
 
 Standalone empirical production engine implementing Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT
-and V52.0–V65.0 field & 177-track empirical upgrades:
+and V52.0–V66.0 field & 177-track empirical upgrades:
 - Single-Source Version Management via root VERSION file & JSON constitution
 - Pure-Python WAV I/O (with transparent FFmpeg MP3/M4A/OGG decoding) + ITU-R BS.1770-4 / EBU R128
   K-Weighted Gated Loudness + 4x True-Peak Limiter
-- Module 67–79 (V52.0–V65.0): Six-Pillar Comprehensive Hussaini Evaluation & Single-Pillar Veto Engine
-  (--audit-six-pillars, NC48–NC50: Vocal Pitch Stability <=28c Held-Note Wobble Gate, Restored Stage-0
-  Pre-Conditioning + Primary Method-2 Stage/Section JSON Architecture, Restored 4-Layer Studio Human
-  Vocal Symphony: Bass/Zannah/Quarter-Tone Harmony/Ahaat, Zero-Credit-Waste Root Gate), Iraqi/Basim
-  5-Cent Cadence Maqam Classifier (NC43) & Prosody/G2P Pre-Flight (--audit-iraqi-preflight, NC44–NC45),
-  Audio Ground-Truth Gate (--audit-ground-truth, NC46), Back-to-Front Replace (NC42), Waqar 6-Family
-  Orchestral & Shadda/Wasl Orthoepy (NC36–NC37), 15 Maqams, 19 Fingerprints, and 20-Mode EBU R128 DSP
+- Module 67–80 (V52.0–V66.0): Iraqi Makharij & Short-Vowel Homograph Lock Compiler (NC52), Calibrated
+  Lahwi Pop Drum-Kit/Snare Backbeat & Pillar-4 Rhythm Veto (NC53), True Stereo Mid-Side Karbalaei
+  Studio Mastering & Fleshy Sub-Chest Latm Reinforcer (`karbalaei_studio_master`, NC54), Hybrid V66.0
+  Zero-Piano/Zero-Electric-Bass Studio Prompt Architecture (NC55), Six-Pillar Comprehensive Hussaini
+  Evaluation & Single-Pillar Veto Engine (--audit-six-pillars, NC48–NC51: <=28c Held-Note Wobble Gate &
+  Multi-Part Partitioning), 15 Maqams, 19 Fingerprints, and 21-Mode EBU R128 DSP
 """
 
 import argparse
@@ -159,6 +158,7 @@ COMMON_JINS_GRAPH = {
 
 SUPPORTED_DSP_MODES = (
     "vocal_pure_master",
+    "karbalaei_studio_master",
     "latm",
     "heavy_clip",
     "thaqeel_muwazza",
@@ -4082,8 +4082,10 @@ def audit_syllable_density_v60(lyrics_text, target_bpm=72.0, max_syl_per_sec=4.2
     }
 
 
-def format_clean_lyrics_for_lyria35(raw_poem, dialect=None, target_bpm=None):
-    """Module 72, 74 & 75 (V57.0–V61.0): Clean Natural Arabic + NC27-C Affricate Law + NC35 Qatifi Locks + Density Governor."""
+def format_clean_lyrics_for_lyria35(
+    raw_poem, dialect=None, target_bpm=None, preserve_surgical_vowels=False
+):
+    """Module 72, 74, 75 & 80 (V57.0–V66.0): Clean Natural Arabic + NC27-C Affricate + NC35 Qatifi + NC52 Iraqi Makharij Locks."""
     sanitized = sanitize_poem_decorations(raw_poem.replace("\\n", "\n"))
     bahrani_hits, iraqi_hits = _count_dialect_markers(sanitized)
     qatifi_hits = _count_qatifi_markers(sanitized)
@@ -4101,8 +4103,18 @@ def format_clean_lyrics_for_lyria35(raw_poem, dialect=None, target_bpm=None):
     # NC27-C: Detect & repair any illegal user-supplied Sukun on تْش before stripping heavy tashkeel
     illegal_tsh_fixed = len(re.findall(r"(?:^|[\s(\[]|[اوي\u0652])تْش|بْ?تْش", sanitized))
 
-    # NC26: Strip heavy diacritic clutter & terminal Sukun spam to prevent BPE token shattering in Lyria 3.5
-    stripped = re.sub(r"[\u064B-\u0652\u0670]", "", sanitized)
+    # NC52: Unconditionally strip Fusha Tanween (ً ٌ ٍ) in colloquial dialects (prevents 'يا نورٍ عيني')
+    if detected != "fusha":
+        sanitized = re.sub(r"[\u064B-\u064D]", "", sanitized)
+
+    # NC26 + NC52: Strip heavy diacritic clutter & Sukun spam, while optionally preserving clean surgical vowels
+    diac_cnt = len(re.findall(r"[\u064B-\u0652\u0670]", sanitized))
+    let_cnt = max(1, len(re.findall(r"[\u0621-\u064A\u067E\u0686\u06AF]", sanitized)))
+    suk_cnt = sanitized.count("\u0652")
+    if preserve_surgical_vowels and (diac_cnt / float(let_cnt)) <= 0.22 and suk_cnt == 0:
+        stripped = sanitized
+    else:
+        stripped = re.sub(r"[\u064B-\u0652\u0670]", "", sanitized)
     ch_converted = stripped.count("چ")
 
     phrase_fixes = (
@@ -4117,6 +4129,9 @@ def format_clean_lyrics_for_lyria35(raw_poem, dialect=None, target_bpm=None):
         ("إعله غايبها", "على غايبها"),
         ("ام البنين", "أُمّ البنين"),
         ("أم البنين", "أُمّ البنين"),
+        ("يبو اليمه", "يَبو اليِمَّه"),
+        ("يبو اليمة", "يَبو اليِمَّه"),
+        ("يا نور عيني", "يا نورَ عيني"),
     )
     cleaned = stripped
     for src_p, dst_p in phrase_fixes:
@@ -4242,6 +4257,71 @@ def format_clean_lyrics_for_lyria35(raw_poem, dialect=None, target_bpm=None):
         "وحبه": "وحبّه",
         "اترجمها": "تْرَجِّمها",
         "ترجمها": "تْرَجِّمها",
+        # NC52 (V66.0): Empirically proven Iraqi Karbalaei short-vowel & homograph disambiguation locks
+        "اشلون": "إِشلون",
+        "إشلون": "إِشلون",
+        "عالغبره": "عَالغَبرَه",
+        "عالغبرة": "عَالغَبرَه",
+        "بالغبره": "بَالغَبرَه",
+        "بالغبرة": "بَالغَبرَه",
+        "الغبره": "الغَبرَه",
+        "الغبرة": "الغَبرَه",
+        "عالرمضى": "عَالرَّمضى",
+        "عالرمضا": "عَالرَّمضى",
+        "الرمضى": "الرَّمضى",
+        "الرمضا": "الرَّمضى",
+        "عالتله": "عَالتَّلَّه",
+        "عالتلة": "عَالتَّلَّه",
+        "عالمشرعه": "عَالمَشرَعَه",
+        "عالمشرعة": "عَالمَشرَعَه",
+        "بالمشرعه": "بَالمَشرَعَه",
+        "بالمشرعة": "بَالمَشرَعَه",
+        "المشرعه": "المَشرَعَه",
+        "المشرعة": "المَشرَعَه",
+        "والهم": "وَالهَمّ",
+        "بهمي": "بهَمّي",
+        "همي": "هَمّي",
+        "بعدك": "بَعدَك",
+        "وبعدك": "وبَعدَك",
+        "أعوفك": "أَعوفَك",
+        "اعوفك": "أَعوفَك",
+        "جيتك": "جيتَك",
+        "شفتك": "شِفتَك",
+        "عفتك": "عِفتَك",
+        "ودعتك": "وَدَّعتَك",
+        "دلالي": "دَلّالي",
+        "ودلالي": "ودَلّالي",
+        "يبو": "يَبو",
+        "اليمه": "اليِمَّه",
+        "اليمة": "اليِمَّه",
+        "سكينه": "سُكَينَه",
+        "سكينة": "سُكَينَه",
+        "وسكينه": "وسُكَينَه",
+        "وسكينة": "وسُكَينَه",
+        "رقيه": "رُقَيَّه",
+        "رقية": "رُقَيَّه",
+        "مفجوعه": "مَفجوعَه",
+        "مفجوعة": "مَفجوعَه",
+        "ذبلانه": "ذَبلانَه",
+        "ذبلانة": "ذَبلانَه",
+        "حيرانه": "حَيرانَه",
+        "حيرانة": "حَيرانَه",
+        "عطشانه": "عَطشانَه",
+        "عطشانة": "عَطشانَه",
+        "الصدر": "الصَّدُر",
+        "والصدر": "وَالصَّدُر",
+        "الصبر": "الصَّبُر",
+        "الجمر": "الجَمُر",
+        "العمر": "العُمُر",
+        "الصبح": "الصُّبُح",
+        "والصبح": "وَالصُّبُح",
+        "الظعن": "الظَّعَن",
+        "الدمع": "الدَّمِع",
+        "الحزن": "الحِزِن",
+        "الگبر": "الگَبُر",
+        "ترضى": "تِرضى",
+        "أرجع": "أَرجَع",
+        "ارجع": "أَرجَع",
     }
 
     out_lines = []
@@ -7764,7 +7844,8 @@ def detect_piano_and_pop_snare_transients(audio_path_or_mono, sample_rate=None, 
     tot_s = sum(c["coincident_snare_hits"] for c in chunks)
     max_ac = max((c["snare_backbeat_periodicity"] for c in chunks), default=0.0)
     piano_det = (max_p >= 3) or (tot_p >= 5 and opening_p >= 3)
-    snare_det = any(c["snare_flagged"] for c in chunks) or (tot_s >= 55 and max_ac >= 0.30)
+    # NC53 (V66.0): Catch half-time pop-snare/drum-kit backbeats (34+ hits across 3m with >=0.31 periodicity)
+    snare_det = any(c["snare_flagged"] for c in chunks) or (tot_s >= 34 and max_ac >= 0.31)
     return {
         "piano_leakage_detected": bool(piano_det),
         "pop_snare_detected": bool(snare_det),
@@ -8087,6 +8168,19 @@ def process_audio_file(
     pt_cfg = PLATFORM_LUFS_TARGETS_V62[platform_target]
 
     sample_rate, mono, _, _ = read_wav_any_depth(input_path)
+    if mode == "karbalaei_studio_master":
+        return master_lyria_studio_latmiya_v66(
+            input_path=input_path,
+            output_path=output_path,
+            bpm=bpm,
+            foley=foley,
+            replace_ai_percussion=replace_ai_percussion,
+            trim_end_sec=trim_end_sec,
+            fade_out_sec=fade_out_sec,
+            no_synth_rhythm=no_synth_rhythm,
+            auto_trim_tail_loop=auto_trim_tail_loop,
+            platform_target=platform_target,
+        )
     auto_trimmed_at = None
     effective_trim = trim_end_sec
     effective_fade = float(fade_out_sec or 0.0)
@@ -8685,6 +8779,186 @@ def apply_lyria_harshness_tamer_2_4khz(
     return out[:, 0] if was_mono else out
 
 
+def reinforce_husseiniya_chest_latm_v66(
+    mid_signal: np.ndarray,
+    sample_rate: int,
+    target_bpm: float = 64.0,
+) -> tuple:
+    """V66.0 (NC54): Lock fleshy bare-palm Husseiniya sub-chest thuds (<380 Hz) onto real beat/vocal peaks."""
+    n_samp = len(mid_signal)
+    if n_samp < 128 or sample_rate < 4000 or target_bpm <= 0.0:
+        return np.zeros(n_samp, dtype=np.float64), 0
+
+    low_hi = min(115.0, 0.42 * sample_rate)
+    if low_hi <= 52.0:
+        return np.zeros(n_samp, dtype=np.float64), 0
+    sub_band = butter_filter(mid_signal, [46.0, low_hi], sample_rate, btype="band", order=3)
+    hop = max(32, int(0.020 * sample_rate))
+    n_frames = max(1, n_samp // hop)
+    env = np.array(
+        [float(np.sqrt(np.mean(sub_band[i * hop : (i + 1) * hop] ** 2))) for i in range(n_frames)]
+    )
+    p90 = float(np.percentile(env, 90)) + 1e-8
+    diff_e = np.maximum(0.0, np.diff(env, prepend=env[0]))
+    min_gap_frames = max(2, int((0.62 * (60.0 / max(40.0, float(target_bpm)))) / (hop / float(sample_rate))))
+
+    peak_samples = []
+    for i in range(1, n_frames - 1):
+        if (
+            env[i] > 0.30 * p90
+            and diff_e[i] > 0.16 * p90
+            and diff_e[i] >= diff_e[i - 1]
+            and diff_e[i] >= diff_e[i + 1]
+        ):
+            if not peak_samples or (i - peak_samples[-1]) >= min_gap_frames:
+                peak_samples.append(i)
+
+    if len(peak_samples) < 4:
+        bed_fallback, hits_fb = build_vocal_pulse_locked_chest_latm(
+            mid_signal, sample_rate, mode="thaqeel_muwazza", target_bpm=target_bpm
+        )
+        lp_cut = min(360.0, 0.42 * sample_rate)
+        return butter_filter(bed_fallback, lp_cut, sample_rate, btype="low", order=2), int(hits_fb)
+
+    chest_bed = np.zeros(n_samp, dtype=np.float64)
+    bank = [synthesize_percussion_hit(sample_rate, kind="thaqeel_muwazza", variant_idx=k) for k in range(4)]
+    lp_cut = min(360.0, 0.42 * sample_rate)
+    bank = [butter_filter(h, lp_cut, sample_rate, btype="low", order=2) for h in bank]
+    for idx_h, fr in enumerate(peak_samples):
+        pos = max(0, fr * hop - int(0.008 * sample_rate))
+        _add_hit_at(chest_bed, bank[idx_h % 4], pos, gain=0.92)
+    return chest_bed, len(peak_samples)
+
+
+def master_lyria_studio_latmiya_v66(
+    input_path: str,
+    output_path: str,
+    bpm: float = 64.0,
+    foley: str = "none",
+    replace_ai_percussion: bool = False,
+    trim_end_sec=None,
+    fade_out_sec: float = 0.0,
+    no_synth_rhythm: bool = False,
+    auto_trim_tail_loop: bool = False,
+    platform_target: str = "streaming",
+) -> dict:
+    """V66.0 (NC54): True Stereo Mid-Side Karbalaei Studio Mastering preserving Strings/Choir & Sculpting Makharij."""
+    pt_cfg = PLATFORM_LUFS_TARGETS_V62[platform_target]
+    sample_rate, raw_audio, _, _ = read_wav_any_depth(input_path, return_stereo=True)
+    if raw_audio.ndim == 1:
+        stereo_in = np.column_stack((raw_audio, raw_audio)).astype(np.float64)
+    else:
+        stereo_in = raw_audio[:, :2].astype(np.float64)
+
+    mono_ref = 0.5 * (stereo_in[:, 0] + stereo_in[:, 1])
+    auto_trimmed_at = None
+    effective_trim = trim_end_sec
+    effective_fade = float(fade_out_sec or 0.0)
+    if auto_trim_tail_loop and effective_trim is None:
+        loop_info = detect_extend_restart_loop(mono_ref, sample_rate=sample_rate)
+        if loop_info["tail_loop_detected"] and loop_info["recommended_trim_sec"]:
+            effective_trim = loop_info["recommended_trim_sec"]
+            auto_trimmed_at = effective_trim
+            if effective_fade <= 0.0:
+                effective_fade = 2.0
+
+    if effective_trim is not None and float(effective_trim) > 0.2:
+        max_samples = min(stereo_in.shape[0], int(float(effective_trim) * sample_rate))
+        stereo_in = stereo_in[:max_samples]
+
+    # 1. Mid-Side decomposition (never collapse stereo Eastern strings/Raddada choir to mono!)
+    mid = 0.5 * (stereo_in[:, 0] + stereo_in[:, 1])
+    side = 0.5 * (stereo_in[:, 0] - stereo_in[:, 1])
+
+    # 2. Tame sharp AI rim/frame clicks (>1.85 kHz fast percussive spikes) on Mid & Side
+    mid_clean = (
+        strip_ai_percussion_from_vocal(mid, sample_rate)
+        if replace_ai_percussion
+        else suppress_whip_snap_transients(mid, sample_rate)
+    )
+    side_clean = suppress_whip_snap_transients(side, sample_rate)
+
+    # 3. Mid-channel Iraqi Radood Makharij & Pharyngeal Articulation Sculpting (ع ح غ ق ص ظ)
+    if 350.0 < 0.44 * sample_rate:
+        b_mud, a_mud = iirnotch(350.0, 2.1, sample_rate)
+        mid_clean = 0.78 * mid_clean + 0.22 * lfilter(b_mud, a_mud, mid_clean)
+    if 1750.0 < 0.43 * sample_rate:
+        phar_band = butter_filter(mid_clean, [1120.0, 1750.0], sample_rate, btype="band", order=2)
+        mid_clean = mid_clean + 0.16 * phar_band
+    if 4800.0 < 0.43 * sample_rate:
+        cons_edge = butter_filter(mid_clean, [3600.0, min(5000.0, 0.43 * sample_rate)], sample_rate, btype="band", order=2)
+        mid_clean = mid_clean + 0.11 * cons_edge
+    mid_clean = apply_arabic_deesser(mid_clean, sample_rate, threshold_ratio=0.33, max_atten_db=4.2)
+    mid_clean = apply_optical_vocal_compressor(mid_clean, sample_rate, threshold_db=-19.0, ratio=1.75)
+
+    # 4. Authentic Fleshy Husseiniya Bare-Palm Sub-Chest Latm Reinforcement (<360 Hz centered in Mid)
+    chest_hits = 0
+    if not no_synth_rhythm and bpm > 0.0:
+        chest_bed, chest_hits = reinforce_husseiniya_chest_latm_v66(
+            mid, sample_rate, target_bpm=float(bpm)
+        )
+        gain_chest = 0.38 if replace_ai_percussion else 0.22
+        mid_clean = mid_clean + gain_chest * chest_bed
+
+    # 5. Side-channel Sub-Bass Cleanup (<220 Hz HPF for 100% Mono Safety) & Dynamic Radood Priority Ducking
+    if 220.0 < 0.42 * sample_rate:
+        side_clean = butter_filter(side_clean, 220.0, sample_rate, btype="high", order=2)
+    side_duck = compute_smart_sidechain_ducking(mid_clean, sample_rate, duck_db=-1.8, threshold_dbfs=-25.0)
+    side_final = side_clean * side_duck
+
+    if foley and foley != "none":
+        foley_bed = synthesize_contextual_foley(len(mid_clean), sample_rate, foley_type=foley)
+        mid_clean = mid_clean + 0.35 * foley_bed
+
+    stereo_rebuilt = np.column_stack((mid_clean + side_final, mid_clean - side_final))
+    stereo_tamed = apply_lyria_harshness_tamer_2_4khz(stereo_rebuilt, sample_rate, max_cut_db=2.6)
+    stereo_glued = apply_master_glue_compressor(
+        np.column_stack(
+            (tape_saturate(stereo_tamed[:, 0], drive=1.08), tape_saturate(stereo_tamed[:, 1], drive=1.08))
+        ),
+        ratio=1.32,
+        threshold=0.70,
+    )
+
+    if effective_fade > 0.0 and stereo_glued.shape[0] > 8:
+        fade_len = min(stereo_glued.shape[0] // 2, int(effective_fade * sample_rate))
+        if fade_len > 2:
+            curve = 0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, fade_len)))
+            stereo_glued = stereo_glued.copy()
+            stereo_glued[-fade_len:] *= curve[:, np.newaxis]
+
+    master = normalize_lufs_and_true_peak(
+        stereo_glued,
+        sample_rate,
+        target_lufs=pt_cfg["target_lufs"],
+        ceiling_dbtp=pt_cfg["ceiling_dbtp"],
+    )
+    out_dir = os.path.dirname(os.path.abspath(output_path))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    _write_wav_pcm16(output_path, sample_rate, master)
+    out_stats = measure_ebu_r128_loudness(master, sample_rate)
+    mono_chk = compute_mono_compatibility(master)
+    return {
+        "output_path": output_path,
+        "sample_rate": sample_rate,
+        "mode": "karbalaei_studio_master",
+        "platform_target": platform_target,
+        "target_lufs": pt_cfg["target_lufs"],
+        "pure_vocal_master": False,
+        "stereo_preserved_mid_side": True,
+        "reinforced_chest_latm_hits": int(chest_hits),
+        "bpm": bpm,
+        "replace_ai_percussion": bool(replace_ai_percussion),
+        "lyria_harshness_tamed_2_4khz": True,
+        "auto_trimmed_tail_loop_sec": auto_trimmed_at,
+        "integrated_lufs": out_stats["integrated_lufs"],
+        "true_peak_dbtp": out_stats["true_peak_dbtp"],
+        "lra_lu": out_stats["lra_lu"],
+        "lr_phase_correlation": mono_chk["lr_phase_correlation"],
+    }
+
+
 def _resolve_v63_track_mode(track_mode: str) -> str:
     """Resolve short aliases ('track_a', 'track_b', 'track_c') to canonical V63 track mode keys."""
     key = (track_mode or "TRACK_A_PURE_ACAPELLA_LATMIYA").strip().upper()
@@ -9109,12 +9383,14 @@ def audit_iraqi_latmiya_preflight_v64(poem_text: str, target_bpm: float = 62.0) 
         (r"أَدْرِكِ\s+ال", "أَدْرِكِ -> أدرك / ادرك (Fusha Kasra Wasl in Iraqi dialect)"),
         (r"لَا\s+وَلِيَّ", "لَا وَلِيَّ -> لا حامي / لا والي (Fusha لا النافية للجنس misread as وِلِيَّه)"),
         (r"(?<!\w)اعْلَه(?!\w)|(?<!\w)اعله(?!\w)", "اعله -> على (unvocalized Alif misread as Fusha أَعْلَى)"),
+        (r"[\u064B-\u064D]", "Tanween (ً ٌ ٍ) forbidden in colloquial Iraqi Latmiya (causes 'يا نورٍ عيني' leak)"),
     ]
     for pat, msg in fusha_patterns:
         if re.search(pat, all_lyric_text):
             fusha_leaks.append(msg)
 
     bare_tokens = re.findall(r"[\u0621-\u064A\u067E\u0686\u06AF\u0651]+", re.sub(r"[\u064B-\u0650\u0652\u0670]", "", all_lyric_text))
+    vocalized_tokens = re.findall(r"[\u0621-\u064A\u067E\u0686\u06AF\u064B-\u0652\u0670]+", all_lyric_text)
     cluster_gaf_traps = {"وگفت", "گطعة", "گطعه", "گطعت", "گطّعت", "إبگلبي", "ابگلبي", "گلبي", "تگعد", "تگطع", "تگطّع", "عگب", "ملچوم", "ملتشوم", "حچي", "حتشي", "چبدي", "تشبدي"}
     for tok in bare_tokens:
         plain = tok.replace("\u0651", "")
@@ -9122,6 +9398,18 @@ def audit_iraqi_latmiya_preflight_v64(poem_text: str, target_bpm: float = 62.0) 
             g2p_landmines.append(f"{tok}: high-risk Lyria 3.5 G2P cluster/devoicing trap (e.g. وگفت->وتفت, گلبي->كلبي)")
         if plain == "دلالي" and "\u0651" not in tok:
             g2p_landmines.append("دلالي missing Shadda -> write دَلَّالي (otherwise sung da-lā-lī 'my pampering')")
+        if plain in ("أرد", "ارد") and "\u0651" in tok:
+            g2p_landmines.append(f"{tok}: homograph trap read as 'أريد' ('I want') in Lyria 3.5 -> replace with 'أَرجَع'")
+        if plain in ("سهران", "سهرانه", "سهرانة"):
+            g2p_landmines.append(f"{tok}: regressive emphatic spread before ر turns س->ص ('صهرانه') -> use 'ذَبلانَه' or 'حَيرانَه'")
+    for vtok in vocalized_tokens:
+        vplain = re.sub(r"[\u064B-\u0652\u0670]", "", vtok)
+        if vplain in ("أرد", "ارد"):
+            g2p_landmines.append(f"{vtok}: homograph trap read as 'أريد' ('I want') in Lyria 3.5 -> replace with 'أَرجَع'")
+        if vplain in ("عالغبره", "عالغبرة") and "غَ" not in vtok:
+            g2p_landmines.append(f"{vtok}: missing explicit Fatha on غ -> write 'عَالغَبرَه' (otherwise sung عالغِبره / عالغُبره)")
+        if vplain == "والهم" and ("هَ" not in vtok or "\u0651" not in vtok):
+            g2p_landmines.append(f"{vtok}: homograph with pronoun 'والهُم' -> write 'وَالهَمّ'")
 
     # Prosodic syllable density & stanza AAAB rhyme audit
     stanza_spread_violations = []
@@ -9499,7 +9787,11 @@ def evaluate_six_pillars_hussaini_work_v65(
     if not art["passed_nc33_zero_artifact_gate"]:
         p2_ceil = min(p2_ceil, 4.0)
     p3_ceil = float(stab["vocal_performance_ceiling_10"])
-    p4_ceil = 4.5 if (gt["patter_rush_detected"] or gt["double_time_tempo_drift_detected"]) else 9.6
+    p4_ceil = (
+        4.0
+        if not art["passed_nc33_zero_artifact_gate"]
+        else (4.5 if (gt["patter_rush_detected"] or gt["double_time_tempo_drift_detected"]) else 9.6)
+    )
     p5_ceil = 4.5 if not art["passed_nc33_zero_artifact_gate"] else 9.6
     p6_ceil = 9.8
     if (
@@ -9572,7 +9864,7 @@ def audit_single_pass_poem_overload_v65(lyrics_text: str, stage_role: str = "sta
     raw_lines = [ln.strip() for ln in (lyrics_text or "").replace("\\n", "\n").splitlines() if ln.strip()]
     headers = [ln for ln in raw_lines if ln.startswith("[") and ln.endswith("]")]
     sung_lines = [ln for ln in raw_lines if not (ln.startswith("[") and ln.endswith("]"))]
-    words = re.findall(r"[\u0621-\u064A\u067E\u0686\u06AF]+", "\n".join(sung_lines))
+    words = re.findall(r"[\u0621-\u064A\u067E\u0686\u06AF\u064B-\u0652\u0670]+", "\n".join(sung_lines))
 
     nazla_or_verse_headers = [
         h for h in headers
@@ -9623,21 +9915,23 @@ def build_multipart_json_and_compose_package_v65(
     title: str = "قصيدة حسينية",
     dialect: str = "iraqi",
     maqam: str = "saba",
-    bpm: int = 58,
+    bpm: int = 64,
+    arrangement_axis: str = "axis3_karbalaei_studio",
 ) -> dict:
-    """V65.0 (NC49-NC51): Partition full poem into Multi-Part Production Package (Method 2 JSON + Method 1 Compose).
+    """V65.0–V66.0 (NC49-NC55): Partition full poem into Multi-Part Production Package (Method 2 JSON + Method 1 Compose).
 
-    Eliminates full-poem single-pass cramming by splitting any multi-stanza poem into:
-    - Part 0: Session Pre-Conditioning MASTER_STATE JSON in Producer Chat (`DO_NOT_GENERATE`)
-    - Part 1: Stage 1 Root Foundation (Mustahal + Nazla 1 [3 lines] + Kasra 1 [<=3 lines] + Mustahal ONLY)
-      followed by mandatory 6-Pillar Audit + `Remix > Trim` before extending
-    - Parts 2A..NB: Isolated 3-vertical-line Extend parts (`Step XA` = Nazla alone, `Step XB` = Kasra alone)
-      with mandatory `OVERWRITE_AND_CLEAR_ALL_PREVIOUS_STAGE_LYRICS` (NC17)
-    - Part Final: Dedicated Grand Finale `[المستهل]` Extend part (~20s)
+    Eliminates full-poem single-pass cramming AND merges V66.0 empirical breakthroughs:
+    - NC52 surgical Iraqi vowel/homograph preservation (`preserve_surgical_vowels=True`)
+    - NC55 Hybrid Karbalaei Studio Architecture (`axis3_karbalaei_studio` default: 24-EDO Maqam Saba/Bayati/Lami
+      reed ney + low bowed Eastern cello [NO 'bass' token!] + Eastern legato violins + soaring Karbalaei Jawab
+      solo cries answering unison Raddada + crisp pharyngeal ع ح ص ض ظ ق + physical 55-110 Hz bare-palm chest-latm
+      + total firewall against piano, electric bass, oud, pop drum kit, snare, hi-hats & sharp rim clicks)
     """
     base_plan = plan_poem_extend_stages(poem_text, target_method="both", bpm=bpm)
     clean_estehlal = [
-        format_clean_lyrics_for_lyria35(ln, target_bpm=float(bpm))["clean_lyria35_lyrics"].strip()
+        format_clean_lyrics_for_lyria35(
+            ln, dialect=dialect, target_bpm=float(bpm), preserve_surgical_vowels=True
+        )["clean_lyria35_lyrics"].strip()
         for ln in base_plan["stage_1_estehlal"]
         if ln.strip()
     ]
@@ -9646,47 +9940,78 @@ def build_multipart_json_and_compose_package_v65(
     remaining_blocks = all_blocks[len(part1_blocks) :]
 
     bootstrap = build_v63_session_bootstrap_json("track_a", dialect=dialect)
-    sound_master = (
-        f"Traditional {dialect.capitalize()} Hussaini Studio Latmiya, solemn Muthakkal and Nazla style, "
-        f"Maqam {maqam.replace('_', ' ').title()}, {int(bpm)} BPM locked pulse, authentic {dialect} dialect, "
-        "commanding deep resonant Baritone Radood with studio-recorded pure vocal clarity and steady "
-        "diaphragmatic pitch control, strictly no high-pitched screaming, 4-layer human vocal symphony "
-        "(human bass tonic drone, warm Zannah pad, clean human Ahaat swells, cohesive unison Al-Raddada "
-        "congregation response on parenthesized lines), deep bare-chest thumping, sacred Husseiniya dome "
-        "reverb, Pure Acapella No Instruments"
-    )
+    if arrangement_axis == "axis1_vocal_symphony":
+        sound_master = (
+            f"Traditional {dialect.capitalize()} Hussaini Studio Latmiya, solemn Muthakkal and Nazla style, "
+            f"Maqam {maqam.replace('_', ' ').title()}, {int(bpm)} BPM locked pulse, immediate rhythmic unison "
+            "Husseiniya Raddada chorus entry within the first 4 seconds, authentic Iraqi Karbalaei Radood lead "
+            "vocal front-and-center in studio-recorded pure vocal clarity, rock-solid steady diaphragmatic pitch "
+            "control, sharp crisp Arabic pharyngeal throat articulation of ع ح ص ض ظ ق, zero Classical Arabic "
+            "tanween, 4-layer human vocal symphony (human vocal Qarar tonic drone, warm Zannah pad, clean human "
+            "Ahaat swells, synchronized unison male Al-Raddada congregation on parenthesized lines with soaring "
+            "Solo Radood Jawab responses), deep resonant low-frequency bare-palm chest-latm thumping (55-110 Hz "
+            "physical chest thud), sacred Husseiniya hall reverb, strictly no piano, no keyboard, no electric "
+            "bass, no oud, no pop drum kit, no snare, no hi-hats, no darbuka, no sharp rim clicks"
+        )
+    else:
+        sound_master = (
+            f"Modern {dialect.capitalize()} Karbalaei Studio Husseini Latmiya elegy, authentic 24-EDO quarter-tone "
+            f"Maqam {maqam.replace('_', ' ').title()} and Bayati modulating to Iraqi Maqam Lami, {int(bpm)} BPM "
+            "steady solemn studio chest-latm pulse, immediate rhythmic unison Husseiniya chorus entry within the "
+            "first 5 seconds, mournful microtonal Arabic reed ney phrases, deep low bowed Eastern cello drone and "
+            "sorrowful Eastern legato violins, authentic Iraqi Karbalaei Radood lead vocal front-and-center in "
+            "studio-recorded pure vocal clarity, rock-solid steady diaphragmatic pitch control, passionate soaring "
+            "Karbalaei Jawab solo responses over synchronized unison male Husseiniya Raddada refrain on "
+            "parenthesized lines only, sharp crisp Iraqi Arabic pharyngeal throat articulation of ع ح ص ض ظ ق, "
+            "zero Classical Arabic tanween, deep resonant low-frequency bare-palm Husseiniya chest-latm thumping "
+            f"at {int(bpm)} BPM (55-110 Hz physical chest thud + synchronized Mawkib group chest pulse), strictly "
+            "no piano, no keyboard, no electric bass, no bass guitar, no oud, no guitar, no pop drum kit, no "
+            "snare, no hi-hats, no darbuka, no frame drum, no sharp rim clicks, no handclaps"
+        )
 
     p1_sections = [
         {
-            "section_tag": "[المستهل الأول]",
-            "performer": "100% Cohesive Unison Male Al-Raddada Choir",
-            "tor_and_maqam": f"Locked Single Maqam {maqam} — {int(bpm)} BPM Qarar/Jawab Unison",
+            "section_tag": "[المستهل]",
+            "performer": "Immediate Unison Iraqi Male Husseiniya Raddada Chorus with Lead Radood Hook",
+            "tor_and_maqam": f"Authentic 24-EDO Maqam {maqam} & Bayati Qarar Unison — {int(bpm)} BPM",
             "lyrics_arabic": [ln for ln in clean_estehlal if not ln.startswith("[")],
         }
     ]
-    p1_compose_lines = ["[المستهل الأول]"] + [ln for ln in clean_estehlal if not ln.startswith("[")]
+    p1_compose_lines = ["[المستهل]"] + [ln for ln in clean_estehlal if not ln.startswith("[")]
 
     for idx_b, blk in enumerate(part1_blocks):
         clean_blk_lines = [
-            format_clean_lyrics_for_lyria35(ln, target_bpm=float(bpm))["clean_lyria35_lyrics"].strip()
+            format_clean_lyrics_for_lyria35(
+                ln, dialect=dialect, target_bpm=float(bpm), preserve_surgical_vowels=True
+            )["clean_lyria35_lyrics"].strip()
             for ln in blk["vertical_lines"]
         ]
         sec_tag = "[النزلة الأولى]" if idx_b == 0 else "[الكسرة الأولى]"
         p1_sections.append({
             "section_tag": sec_tag,
-            "performer": "Solo Commanding Jawhari Baritone Radood (studio-recorded pure vocal clarity)",
-            "tor_and_maqam": f"Locked Single Maqam {maqam} — {int(bpm)} BPM Steady Delivery",
+            "performer": (
+                "Solo Iraqi Karbalaei Radood front-and-center with sharp crisp pharyngeal makharij "
+                "(studio-recorded pure vocal clarity, steady diaphragmatic control)"
+            ),
+            "tor_and_maqam": (
+                f"Stepwise Iraqi Tor in Maqam {maqam} — {int(bpm)} BPM"
+                if idx_b == 0
+                else f"Intimate Iraqi Lami & {maqam} Qa'da drop — {int(bpm)} BPM"
+            ),
             "lyrics_arabic": clean_blk_lines,
         })
         p1_compose_lines.extend(["", sec_tag] + clean_blk_lines)
 
     p1_sections.append({
-        "section_tag": "[المستهل الثاني]",
-        "performer": "100% Cohesive Unison Male Al-Raddada Choir",
+        "section_tag": "[المستهل]",
+        "performer": (
+            "Synchronized Unison Male Al-Raddada Chorus with passionate soaring Solo Radood Jawab responses "
+            "& clean Qarar ending"
+        ),
         "tor_and_maqam": f"Return to Qarar Tonic in Maqam {maqam} — {int(bpm)} BPM",
         "lyrics_arabic": [ln for ln in clean_estehlal if not ln.startswith("[")],
     })
-    p1_compose_lines.extend(["", "[المستهل الثاني]"] + [ln for ln in clean_estehlal if not ln.startswith("[")])
+    p1_compose_lines.extend(["", "[المستهل]"] + [ln for ln in clean_estehlal if not ln.startswith("[")])
 
     part_1_root = {
         "part_id": "Part_1_Stage_1_Root_Stanza_1_Only",
@@ -9722,7 +10047,9 @@ def build_multipart_json_and_compose_package_v65(
     isolated_extend_parts = []
     for blk in remaining_blocks:
         clean_blk_lines = [
-            format_clean_lyrics_for_lyria35(ln, target_bpm=float(bpm))["clean_lyria35_lyrics"].strip()
+            format_clean_lyrics_for_lyria35(
+                ln, dialect=dialect, target_bpm=float(bpm), preserve_surgical_vowels=True
+            )["clean_lyria35_lyrics"].strip()
             for ln in blk["vertical_lines"]
         ]
         hdr_clean = re.sub(r"[\u064B-\u0652]", "", blk["section_header"])

@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V65.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V64.0 OMNI-ARCHITECT & V63.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "9a8f98ffc069615ea97309ae524adaa40f465314",
+    "skill_version": "V66.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V65.0 OMNI-ARCHITECT & V64.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "2fd6767d16ea59e545613e4c52cb1169df805272",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://www.flowmusic.app/",
     "target_engines": [
@@ -2321,6 +2321,24 @@
       "NC49_restored_preconditioning_json_and_4layer_vocal_symphony": "Restore Stage-0 Pre-Conditioning + Primary Method-2 JSON + 4-Layer Studio Human Vocal Symphony (Human Bass, Zannah, 24-EDO Harmony/Raddada, Clean Human Ahaat) + studio-recorded pure vocal clarity; ban field-wailing adjectives.",
       "NC50_six_pillar_single_veto_and_credit_protection": "Enforce evaluate_six_pillars_hussaini_work_v65() (--audit-six-pillars): any pillar < 7.0 triggers immediate REJECTED_DO_NOT_REPLACE_OR_EXTEND and blocks credit waste.",
       "NC51_anti_single_pass_overload_and_multipart_partitioning": "NEVER dump all stanzas of a poem into one pass (causes rushed frantic melody & choir collision); enforce audit_single_pass_poem_overload_v65() and partition via --build-multipart-package (Part 0 Pre-Conditioning -> Part 1 Stanza-1 Root + Trim -> Isolated <=3-line Extend Parts 2A/2B with NC17 Lyrics Clear -> Final Grand Mustahal Part)."
+    }
+  },
+  "v66_0_module_80_upgrades": {
+    "version": "V66.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_80_v66_iraqi_makharij_precision_chest_latm_and_stereo_studio_mastering.md",
+    "supported_dsp_modes_count": 21,
+    "controlled_6track_compose_vs_json_lab": {
+      "poem_tested": "إشلون أعوفك عالغبره مطروح (64 BPM)",
+      "tracks_evaluated": 6,
+      "compose_champion_score": 7.8,
+      "json_vocal_champion_score": 6.9,
+      "held_note_wobble_improvement": "42.76c (Round 1) -> 20.58c-26.94c (Round 2 PASS <= 28.0c)"
+    },
+    "permanent_negative_constraints_nc52_to_nc55": {
+      "NC52_iraqi_makharij_and_short_vowel_homograph_locks": "Strip Fusha tanween (ً ٌ ٍ) in colloquial lyrics; lock عَالغَبرَه, الرَّمضى, وَالهَمّ, بَعدَك, دَلّالي, يَبو اليِمَّه, الصَّدُر, إِشلون, يا نورَ عيني; block أَرِدّ (-> أَرجَع) & سهرانه (-> ذَبلانَه).",
+      "NC53_pop_drumkit_backbeat_and_pillar4_rhythm_veto": "Catch half-time pop-snare backbeats (tot_s >= 34 and max_ac >= 0.31) and wire NC33 directly into pillar_4_rhythm_and_latm (<= 4.0/10 veto).",
+      "NC54_stereo_mid_side_karbalaei_studio_master": "Mode #21 karbalaei_studio_master preserves true stereo Mid-Side separation, suppresses >1.85 kHz rim-clicks, sculpts 1.12-1.75 kHz pharyngeal makharij on Mid, reinforces <360 Hz fleshy bare-palm chest-latm, and high-passes/ducks Side for 100% mono safety.",
+      "NC55_hybrid_anti_bass_anti_piano_studio_prompt": "Ban 'bass' inside 'bowed cello' (prevents Electric Bass) and ban 'warm deep emotional baritone' (prevents Piano/Oud); enforce <=5s immediate unison [المستهل] entry, soaring Karbalaei Jawab responses, crisp pharyngeal ع ح ص ض ظ ق, and explicit bans on piano, electric bass, oud, pop drum kit, snare, hi-hats, darbuka & rim clicks."
     }
   }
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=wrong-import-position,too-many-lines,no-member,too-few-public-methods
-"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V65.0 OMNI-ARCHITECT)."""
+"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V66.0 OMNI-ARCHITECT)."""
 
 import os
 import re
@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V65.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 79."""
-    assert hds.SKILL_VERSION == "V65.0 OMNI-ARCHITECT"
+    """Verify V66.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 80."""
+    assert hds.SKILL_VERSION == "V66.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -163,6 +163,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_79_v65_six_pillar_evaluation_preconditioning_json_restoration_and_vocal_stability.md",
     )
+    v66_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_80_v66_iraqi_makharij_precision_chest_latm_and_stereo_studio_mastering.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -178,18 +184,20 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v63_module_doc)
     assert os.path.isfile(v64_module_doc)
     assert os.path.isfile(v65_module_doc)
+    assert os.path.isfile(v66_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V65.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V66.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
-    assert len(hds.SUPPORTED_DSP_MODES) == 20
+    assert len(hds.SUPPORTED_DSP_MODES) == 21
     assert "vocal_pure_master" in hds.SUPPORTED_DSP_MODES
+    assert "karbalaei_studio_master" in hds.SUPPORTED_DSP_MODES
     assert "fazzaiya" in hds.SUPPORTED_DSP_MODES
     assert "modern_studio_ney_strings" in hds.SUPPORTED_DSP_MODES
     assert "cinematic_foley_latmiya" in hds.SUPPORTED_DSP_MODES
@@ -1842,3 +1850,85 @@ def test_v65_six_pillar_evaluation_vocal_stability_veto_and_4layer_symphony(tmp_
         assert ext_p["nc16_three_line_verification"]["single_pass_overload_blocked"] is False
         assert ext_p["method_2_primary_extend_json"]["lyrics_panel_action"] == "OVERWRITE_AND_CLEAR_ALL_PREVIOUS_STAGE_LYRICS"
     assert hds.main(["--build-multipart-package", crammed_full_poem, "--dialect", "iraqi", "--maqam-drone", "saba", "--bpm", "58"]) == 0
+
+
+def test_v66_iraqi_makharij_pop_drum_gate_and_stereo_karbalaei_master(tmp_path):
+    """Verify V66.0 Module 80: NC52 Iraqi makharij/homograph locks, NC53 pop-drum gate, NC54 stereo Mid-Side master & NC55 prompts."""
+    # 1. NC52: Iraqi homograph & short-vowel locks + Tanween stripping + idempotency
+    raw_ishlon = (
+        "[المستهل]\n"
+        "(اشلون اعوفك .. عالغبره مطروح)\n"
+        "(يا نورٍ عيني .. يا غالي الروح)\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الخيمه .. مفجوعه بأحزان\n"
+        "شفتك على الرمضى .. والصدر نيران\n"
+        "[الكسرة الأولى]\n"
+        "بعدك يبو اليمه .. والهم دليلي\n"
+        "ترضى ارجع وحدي .. ودلالي مجروح\n"
+    )
+    comp = hds.format_clean_lyrics_for_lyria35(raw_ishlon, dialect="iraqi", target_bpm=64.0)
+    cl_txt = comp["clean_lyria35_lyrics"]
+    assert "إِشلون" in cl_txt and "أَعوفَك" in cl_txt and "عَالغَبرَه" in cl_txt
+    assert "يا نورَ عيني" in cl_txt and "\u064D" not in cl_txt
+    assert "الرَّمضى" in cl_txt and "وَالصَّدُر" in cl_txt
+    assert "بَعدَك" in cl_txt and "يَبو اليِمَّه" in cl_txt and "وَالهَمّ" in cl_txt
+    assert "تِرضى أَرجَع" in cl_txt and "ودَلّالي" in cl_txt
+    assert hds.format_clean_lyrics_for_lyria35(cl_txt, dialect="iraqi")["clean_lyria35_lyrics"] == cl_txt
+    assert hds.audit_iraqi_latmiya_preflight_v64(cl_txt, target_bpm=64.0)["v64_iraqi_preflight_passed"] is True
+
+    # Verify audit_iraqi_latmiya_preflight_v64 blocks أَرِدّ, سهرانه, unvocalized عالغبره/والهم & Tanween
+    flawed_v65_1 = (
+        "[المستهل]\n"
+        "(إِشلون أعوفَك .. عالغبره مطروح)\n"
+        "(يا نورٍ عيني .. يا غالي الروح)\n"
+        "[الكسرة الأولى]\n"
+        "سهرانه عالتلّه .. والهم دليلي\n"
+        "تِرضى أَرِدّ وحدي .. ودَلّالي مجروح\n"
+    )
+    pf_flawed = hds.audit_iraqi_latmiya_preflight_v64(flawed_v65_1, target_bpm=64.0)
+    assert pf_flawed["v64_iraqi_preflight_passed"] is False
+    assert pf_flawed["fusha_grammar_leaks"]
+    assert len(pf_flawed["lyria_g2p_cluster_landmines"]) >= 4
+
+    # 2. NC55: Hybrid V66.0 prompt removes 'warm deep emotional' & 'bass cello' while enforcing anti-bass/anti-piano
+    pkg66 = hds.build_multipart_json_and_compose_package_v65(
+        cl_txt, title="إشلون أعوفك", dialect="iraqi", maqam="saba", bpm=64
+    )
+    snd66 = pkg66["part_1_stage1_root_stanza1_only"]["method_2_primary_stage_json"]["sound_description"].lower()
+    assert "warm deep emotional" not in snd66
+    assert "bass cello" not in snd66
+    assert "no electric bass" in snd66 and "no piano" in snd66 and "no pop drum kit" in snd66
+    assert "عَالغَبرَه" in pkg66["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]["lyrics"]
+
+    # 3. NC54: True Stereo Mid-Side Karbalaei Studio Mastering preserves stereo width & reinforces <360 Hz chest-latm
+    sr = 48000
+    dur = 4.0
+    t_s = np.linspace(0.0, dur, int(sr * dur), endpoint=False)
+    mid_voc = 0.28 * np.sin(2.0 * np.pi * 196.0 * t_s) + 0.12 * np.sin(2.0 * np.pi * 1380.0 * t_s)
+    # Add periodic 64 BPM sub-chest pulses + wide stereo strings difference in Side
+    beat_p = int((60.0 / 64.0) * sr)
+    for b_pos in range(0, len(t_s) - 4000, beat_p):
+        tb = np.linspace(0.0, 0.08, int(0.08 * sr), endpoint=False)
+        mid_voc[b_pos : b_pos + len(tb)] += 0.20 * np.sin(2.0 * np.pi * 68.0 * tb) * np.exp(-25.0 * tb)
+    side_str = 0.11 * np.sin(2.0 * np.pi * 440.0 * t_s + 0.7)
+    st_in = np.column_stack((mid_voc + side_str, mid_voc - side_str))
+    in_st_wav = tmp_path / "stereo_studio_in.wav"
+    out_st_wav = tmp_path / "stereo_studio_master.wav"
+    wavfile.write(str(in_st_wav), sr, np.clip(st_in * 32767, -32768, 32767).astype(np.int16))
+
+    m_res = hds.process_audio_file(
+        str(in_st_wav),
+        str(out_st_wav),
+        mode="karbalaei_studio_master",
+        bpm=64.0,
+        platform_target="streaming",
+    )
+    assert m_res["stereo_preserved_mid_side"] is True
+    assert m_res["reinforced_chest_latm_hits"] >= 3
+    assert -15.2 <= m_res["integrated_lufs"] <= -12.8
+    assert m_res["true_peak_dbtp"] <= -0.5
+    assert m_res["lr_phase_correlation"] >= 0.40
+    sr_o, st_out, _, _ = hds.read_wav_any_depth(str(out_st_wav), return_stereo=True)
+    assert sr_o == sr and st_out.ndim == 2
+    # Confirm true stereo side difference was NOT collapsed to zero!
+    assert float(np.std(st_out[:, 0] - st_out[:, 1])) > 0.01
