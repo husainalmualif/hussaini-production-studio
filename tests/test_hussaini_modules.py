@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=wrong-import-position,too-many-lines,no-member,too-few-public-methods
-"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V66.0 OMNI-ARCHITECT)."""
+"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V67.0 OMNI-ARCHITECT)."""
 
 import os
 import re
@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V66.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 80."""
-    assert hds.SKILL_VERSION == "V66.0 OMNI-ARCHITECT"
+    """Verify V67.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 81."""
+    assert hds.SKILL_VERSION == "V67.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -169,6 +169,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_80_v66_iraqi_makharij_precision_chest_latm_and_stereo_studio_mastering.md",
     )
+    v67_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_81_v67_postmortem_retraction_anti_inversion_axis1_sovereignty_and_word_final_vowel_ban.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -185,13 +191,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v64_module_doc)
     assert os.path.isfile(v65_module_doc)
     assert os.path.isfile(v66_module_doc)
+    assert os.path.isfile(v67_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V66.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V67.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -1853,8 +1860,8 @@ def test_v65_six_pillar_evaluation_vocal_stability_veto_and_4layer_symphony(tmp_
 
 
 def test_v66_iraqi_makharij_pop_drum_gate_and_stereo_karbalaei_master(tmp_path):
-    """Verify V66.0 Module 80: NC52 Iraqi makharij/homograph locks, NC53 pop-drum gate, NC54 stereo Mid-Side master & NC55 prompts."""
-    # 1. NC52: Iraqi homograph & short-vowel locks + Tanween stripping + idempotency
+    """Verify V66.0–V67.0 Modules 80–81: NC56 word-final vowel ban, V57 single-vowel locks, NC54 stereo master & NC58 pure Axis-1."""
+    # 1. NC52 + NC56: Single-internal-vowel Iraqi homograph locks + ZERO word-final vowels ('يا نور عيني', NOT 'نورَ'!)
     raw_ishlon = (
         "[المستهل]\n"
         "(اشلون اعوفك .. عالغبره مطروح)\n"
@@ -1866,39 +1873,50 @@ def test_v66_iraqi_makharij_pop_drum_gate_and_stereo_karbalaei_master(tmp_path):
         "بعدك يبو اليمه .. والهم دليلي\n"
         "ترضى ارجع وحدي .. ودلالي مجروح\n"
     )
-    comp = hds.format_clean_lyrics_for_lyria35(raw_ishlon, dialect="iraqi", target_bpm=64.0)
+    comp = hds.format_clean_lyrics_for_lyria35(raw_ishlon, dialect="iraqi", target_bpm=60.0)
     cl_txt = comp["clean_lyria35_lyrics"]
-    assert "إِشلون" in cl_txt and "أَعوفَك" in cl_txt and "عَالغَبرَه" in cl_txt
-    assert "يا نورَ عيني" in cl_txt and "\u064D" not in cl_txt
-    assert "الرَّمضى" in cl_txt and "وَالصَّدُر" in cl_txt
-    assert "بَعدَك" in cl_txt and "يَبو اليِمَّه" in cl_txt and "وَالهَمّ" in cl_txt
-    assert "تِرضى أَرجَع" in cl_txt and "ودَلّالي" in cl_txt
+    assert "إِشلون" in cl_txt and "اعوفك" in cl_txt and "عالغَبره" in cl_txt
+    assert "يا نور عيني" in cl_txt and "نورَ" not in cl_txt and "\u064D" not in cl_txt
+    assert "الرَمضى" in cl_txt and "والصَدُر" in cl_txt
+    assert "بَعدك" in cl_txt and "يَبو اليِمّه" in cl_txt and "والهَمّ" in cl_txt
+    assert "تِرضى ارجع" in cl_txt and "ودَلّالي" in cl_txt
+    # Verify بالغبره & سكينه fixes
+    fix_extra = hds.format_clean_lyrics_for_lyria35("بالغبره وسكينه", dialect="iraqi")["clean_lyria35_lyrics"]
+    assert "بالغَبره" in fix_extra and "بَال" not in fix_extra and "وسِكينه" in fix_extra
     assert hds.format_clean_lyrics_for_lyria35(cl_txt, dialect="iraqi")["clean_lyria35_lyrics"] == cl_txt
-    assert hds.audit_iraqi_latmiya_preflight_v64(cl_txt, target_bpm=64.0)["v64_iraqi_preflight_passed"] is True
+    assert hds.audit_iraqi_latmiya_preflight_v64(cl_txt, target_bpm=60.0)["v64_iraqi_preflight_passed"] is True
 
-    # Verify audit_iraqi_latmiya_preflight_v64 blocks أَرِدّ, سهرانه, unvocalized عالغبره/والهم & Tanween
+    # NC56: Verify audit_iraqi_latmiya_preflight_v64 HARD-BLOCKS 'يا نورَ عيني' (word-final Fatha -> 'نورا'!), أَرِدّ, سهرانه, etc.
+    noura_bug_poem = "[المستهل]\n(إِشلون أعوفك .. عالغَبره مطروح)\n(يا نورَ عيني .. يا غالي الروح)\n"
+    pf_noura = hds.audit_iraqi_latmiya_preflight_v64(noura_bug_poem, target_bpm=60.0)
+    assert pf_noura["v64_iraqi_preflight_passed"] is False
+    assert any("NC56" in x for x in pf_noura["fusha_grammar_leaks"])
+
     flawed_v65_1 = (
         "[المستهل]\n"
-        "(إِشلون أعوفَك .. عالغبره مطروح)\n"
+        "(إِشلون أعوفك .. عالغبره مطروح)\n"
         "(يا نورٍ عيني .. يا غالي الروح)\n"
         "[الكسرة الأولى]\n"
         "سهرانه عالتلّه .. والهم دليلي\n"
         "تِرضى أَرِدّ وحدي .. ودَلّالي مجروح\n"
     )
-    pf_flawed = hds.audit_iraqi_latmiya_preflight_v64(flawed_v65_1, target_bpm=64.0)
+    pf_flawed = hds.audit_iraqi_latmiya_preflight_v64(flawed_v65_1, target_bpm=60.0)
     assert pf_flawed["v64_iraqi_preflight_passed"] is False
     assert pf_flawed["fusha_grammar_leaks"]
     assert len(pf_flawed["lyria_g2p_cluster_landmines"]) >= 4
 
-    # 2. NC55: Hybrid V66.0 prompt removes 'warm deep emotional' & 'bass cello' while enforcing anti-bass/anti-piano
-    pkg66 = hds.build_multipart_json_and_compose_package_v65(
-        cl_txt, title="إشلون أعوفك", dialect="iraqi", maqam="saba", bpm=64
+    # 2. NC58: Pure Axis-1 Majlis Sovereignty — ZERO instrument names, ZERO 13-item negation list, Baritone anchor restored!
+    pkg67 = hds.build_multipart_json_and_compose_package_v65(
+        cl_txt, title="إشلون أعوفك", dialect="iraqi", maqam="saba_zamzam", bpm=60
     )
-    snd66 = pkg66["part_1_stage1_root_stanza1_only"]["method_2_primary_stage_json"]["sound_description"].lower()
-    assert "warm deep emotional" not in snd66
-    assert "bass cello" not in snd66
-    assert "no electric bass" in snd66 and "no piano" in snd66 and "no pop drum kit" in snd66
-    assert "عَالغَبرَه" in pkg66["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]["lyrics"]
+    p1_json = pkg67["part_1_stage1_root_stanza1_only"]["method_2_primary_stage_json"]
+    snd67 = p1_json["sound_description"].lower()
+    for banned_tok in ("violin", "cello", "ney", "oud", "guitar", "electric bass", "darbuka", "modern", "55-110"):
+        assert banned_tok not in snd67
+    assert "baritone radood" in snd67 and "no high-pitch screaming" in snd67
+    assert "strictly 100% pure human vocal acapella" in snd67
+    assert isinstance(p1_json["lyrics_register_verbatim"], list)
+    assert hds.validate_spectral_occupancy_v63(p1_json)["nc39_passed"] is True
 
     # 3. NC54: True Stereo Mid-Side Karbalaei Studio Mastering preserves stereo width & reinforces <360 Hz chest-latm
     sr = 48000

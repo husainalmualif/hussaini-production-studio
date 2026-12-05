@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V66.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V65.0 OMNI-ARCHITECT & V64.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "2fd6767d16ea59e545613e4c52cb1169df805272",
+    "skill_version": "V67.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V66.0 OMNI-ARCHITECT & V65.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "a68c6ad616b692b42fa64c9a559c22f36ef7e22a",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://www.flowmusic.app/",
     "target_engines": [
@@ -2338,7 +2338,27 @@
       "NC52_iraqi_makharij_and_short_vowel_homograph_locks": "Strip Fusha tanween (ً ٌ ٍ) in colloquial lyrics; lock عَالغَبرَه, الرَّمضى, وَالهَمّ, بَعدَك, دَلّالي, يَبو اليِمَّه, الصَّدُر, إِشلون, يا نورَ عيني; block أَرِدّ (-> أَرجَع) & سهرانه (-> ذَبلانَه).",
       "NC53_pop_drumkit_backbeat_and_pillar4_rhythm_veto": "Catch half-time pop-snare backbeats (tot_s >= 34 and max_ac >= 0.31) and wire NC33 directly into pillar_4_rhythm_and_latm (<= 4.0/10 veto).",
       "NC54_stereo_mid_side_karbalaei_studio_master": "Mode #21 karbalaei_studio_master preserves true stereo Mid-Side separation, suppresses >1.85 kHz rim-clicks, sculpts 1.12-1.75 kHz pharyngeal makharij on Mid, reinforces <360 Hz fleshy bare-palm chest-latm, and high-passes/ducks Side for 100% mono safety.",
-      "NC55_hybrid_anti_bass_anti_piano_studio_prompt": "Ban 'bass' inside 'bowed cello' (prevents Electric Bass) and ban 'warm deep emotional baritone' (prevents Piano/Oud); enforce <=5s immediate unison [المستهل] entry, soaring Karbalaei Jawab responses, crisp pharyngeal ع ح ص ض ظ ق, and explicit bans on piano, electric bass, oud, pop drum kit, snare, hi-hats, darbuka & rim clicks."
+      "NC55_hybrid_anti_bass_anti_piano_studio_prompt": "RETRACTED & SUPERSEDED BY NC58 in V67.0 (naming ney/cello/violins + 13 negated instruments + deleting Baritone caused 6/6 pop-song/violin-solo collapse)."
+    }
+  },
+  "v67_0_module_81_upgrades": {
+    "version": "V67.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_81_v67_postmortem_retraction_anti_inversion_axis1_sovereignty_and_word_final_vowel_ban.md",
+    "v66_batch_honest_retraction": {
+      "tracks_evaluated": 6,
+      "true_scores_range_10": "1.8 - 3.0",
+      "verdict": "ALL_6_REJECTED_COMPLETE_POP_INVERSION_AND_NOURA_VOWEL_ELONGATION",
+      "root_causes_fixed": [
+        "Word-final Fatha on 'يا نورَ عيني' stretched into 'يا نورا عيني' in 6/6 tracks -> banned via NC56 regex",
+        "Naming 'ney, cello, violins' + 13 negated instruments ('no piano, no oud, no snare...') triggered NC1 + NC39 Negative-Prompt Inversion & 45-60s violin/oud/piano solos",
+        "Deleting 'Baritone' & 'no high-pitch screaming' + adding 'passionate soaring Jawab' caused 29.8c-42.9c strained pop tenor vocals",
+        "90.0s truncation in vocal stability scanner hid 1:30-3:00 breakdowns -> removed in NC57"
+      ]
+    },
+    "permanent_negative_constraints_nc56_to_nc58": {
+      "NC56_word_final_short_vowel_ban_and_v57_single_vowel_locks": "Hard regex ban on any word-final short vowel (َ ُ ِ) in colloquial Iraqi lyrics; 0 diacritics on clear stems ('يا نور عيني، أعوفك، جيتك، أرجع، ذبلانه') and 1 internal vowel ONLY on real homographs ('عالغَبره، بالغَبره، الرَمضى، بَعدك، شِفتك، الصَدُر، والهَمّ، دَلّالي، سِكينه').",
+      "NC57_full_duration_stability_register_and_artifact_gate": "Scan 100% of track duration (removed 90s cap), enforce median_vocal_f0 <= 260 Hz & p90_vocal_f0 <= 370 Hz, tot_p < 4 piano notes, pop-clap/snare gate, and Kurd/Nahawand 12-TET collapse veto.",
+      "NC58_pure_axis1_majlis_sovereignty_and_anti_inversion": "Default --build-multipart-package to proven 85-word Pure Axis-1 Karbalaei Majlis formula (Exp 24-A 9.7/10 + V57-A2 d8a6ce81): 100% pure human vocal acapella + static tonic human Ahaat/Zannah + Baritone Qarar-to-Wasat + unison Raddada + heavy muffled bare-palm chest thumping only; zero instrument names, zero 13-item negation list, zero Arabic script inside English Sound."
     }
   }
 }

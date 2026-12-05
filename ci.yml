@@ -1,4 +1,4 @@
-name: Hussaini Production Studio CI (V66.0 OMNI-ARCHITECT Validation)
+name: Hussaini Production Studio CI (V67.0 OMNI-ARCHITECT Validation)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate-skill-and-dsp:
-    name: Validate V66.0 Docs, Pylint, Unit Tests & 21-Mode DSP (Py ${{ matrix.python-version }})
+    name: Validate V67.0 Docs, Pylint, Unit Tests & 21-Mode DSP (Py ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -69,6 +69,7 @@ jobs:
           test -f references/modules/module_78_v64_iraqi_ground_truth_cadence_maqam_orthoepy_and_exp36_repair.md
           test -f references/modules/module_79_v65_six_pillar_evaluation_preconditioning_json_restoration_and_vocal_stability.md
           test -f references/modules/module_80_v66_iraqi_makharij_precision_chest_latm_and_stereo_studio_mastering.md
+          test -f references/modules/module_81_v67_postmortem_retraction_anti_inversion_axis1_sovereignty_and_word_final_vowel_ban.md
           test -f scripts/hussaini_dsp_montage.py
           test -f tests/test_hussaini_modules.py
           ! test -f references/hussaini_os_v48_5_constitution.json
@@ -77,7 +78,7 @@ jobs:
           ! test -f references/modules/module_50_melody_composition_and_24edo_guide_synth.md
           ! test -f references/modules/module_51_6dialects_g2p_and_25_atwar_encyclopedia.md
           ! test -f references/modules/module_52_pro_dsp_dynamic_ahaat_and_multi_ai_router.md
-          python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V66.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V66.0 OMNI-ARCHITECT'"
+          python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V67.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V67.0 OMNI-ARCHITECT'"
 
       - name: Run Pylint Static Analysis
         run: |
