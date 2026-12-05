@@ -10204,16 +10204,59 @@ def build_multipart_json_and_compose_package_v65(
     """
     _ = arrangement_axis
     base_plan = plan_poem_extend_stages(poem_text, target_method="both", bpm=bpm)
-    clean_estehlal = [
-        format_clean_lyrics_for_lyria35(
-            ln, dialect=dialect, target_bpm=float(bpm), strip_chorus_parentheses=True
-        )["clean_lyria35_lyrics"].strip()
-        for ln in base_plan["stage_1_estehlal"]
-        if ln.strip()
-    ]
-    all_blocks = base_plan["extend_stages"]
-    part1_blocks = all_blocks[:2] if len(all_blocks) >= 2 and "B" in all_blocks[1]["stage_code"] else all_blocks[:1]
-    remaining_blocks = all_blocks[len(part1_blocks) :]
+    raw_lines_in = [ln.strip() for ln in (poem_text or "").replace("\\n", "\n").splitlines() if ln.strip()]
+    parsed_secs = []
+    cur_h, cur_ls = None, []
+    for ln in raw_lines_in:
+        if ln.startswith("[") and ln.endswith("]"):
+            if cur_ls:
+                parsed_secs.append((cur_h or "[عام]", cur_ls))
+                cur_ls = []
+            cur_h = ln
+        else:
+            cur_ls.append(ln)
+    if cur_ls:
+        parsed_secs.append((cur_h or "[عام]", cur_ls))
+
+    def _clean_line(raw_line: str, strip_parens: bool = False) -> str:
+        res_txt = format_clean_lyrics_for_lyria35(
+            raw_line, dialect=dialect, target_bpm=float(bpm), strip_chorus_parentheses=strip_parens
+        )["clean_lyria35_lyrics"]
+        return re.sub(r"(?:\s*\.{2,})+$", "", res_txt).strip()
+
+    if len(parsed_secs) >= 2 and any("مستهل" in h or "لازمة" in h for h, _ in parsed_secs):
+        est_src = next((ls for h, ls in parsed_secs if "مستهل" in h or "لازمة" in h), parsed_secs[0][1])
+        clean_estehlal = [_clean_line(ln, strip_parens=True) for ln in est_src if ln.strip()]
+        non_est = [(h, ls) for h, ls in parsed_secs if "مستهل" not in h and "لازمة" not in h]
+        part1_blocks = []
+        idx_start = 0
+        if non_est:
+            h0, ls0 = non_est[0]
+            part1_blocks.append({"section_header": h0, "vertical_lines": ls0[:4]})
+            idx_start = 1
+            if len(non_est) >= 2 and ("كسر" in non_est[1][0] or len(ls0) + len(non_est[1][1]) <= 8):
+                h1, ls1 = non_est[1]
+                part1_blocks.append({"section_header": h1, "vertical_lines": ls1[:3]})
+                idx_start = 2
+        remaining_blocks = []
+        st_num = 2
+        for h_rem, ls_rem in non_est[idx_start:]:
+            is_kasra = "كسر" in h_rem
+            for s_idx in range(0, len(ls_rem), 3):
+                chunk_l = ls_rem[s_idx : s_idx + 3]
+                code_l = f"{st_num}{'B' if (is_kasra or s_idx > 0) else 'A'}"
+                remaining_blocks.append({
+                    "stage_code": code_l,
+                    "section_header": h_rem,
+                    "vertical_lines": chunk_l,
+                })
+                if is_kasra or s_idx > 0:
+                    st_num += 1
+    else:
+        clean_estehlal = [_clean_line(ln, strip_parens=True) for ln in base_plan["stage_1_estehlal"] if ln.strip()]
+        all_blocks = base_plan["extend_stages"]
+        part1_blocks = all_blocks[:2] if len(all_blocks) >= 2 and "B" in all_blocks[1]["stage_code"] else all_blocks[:1]
+        remaining_blocks = all_blocks[len(part1_blocks) :]
 
     bootstrap = build_v63_session_bootstrap_json("track_a", dialect=dialect)
     maqam_label = maqam.replace("_", " ").title()
@@ -10260,14 +10303,7 @@ def build_multipart_json_and_compose_package_v65(
     p1_compose_lines = ["[مقدمة خافتة]", "[المستهل الأول]"] + est_only
 
     for idx_b, blk in enumerate(part1_blocks):
-        clean_blk_lines = [
-            re.sub(
-                r"(?:\s*\.{2,})+$",
-                "",
-                format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"],
-            ).strip()
-            for ln in blk["vertical_lines"]
-        ]
+        clean_blk_lines = [_clean_line(ln) for ln in blk["vertical_lines"]]
         sec_tag = "[النزلة الأولى]" if idx_b == 0 else "[الكسرة الأولى]"
         p1_sections.append({
             "section_tag": sec_tag,
@@ -10350,14 +10386,7 @@ def build_multipart_json_and_compose_package_v65(
 
     isolated_extend_parts = []
     for blk in remaining_blocks:
-        clean_blk_lines = [
-            re.sub(
-                r"(?:\s*\.{2,})+$",
-                "",
-                format_clean_lyrics_for_lyria35(ln, dialect=dialect, target_bpm=float(bpm))["clean_lyria35_lyrics"],
-            ).strip()
-            for ln in blk["vertical_lines"]
-        ]
+        clean_blk_lines = [_clean_line(ln) for ln in blk["vertical_lines"]]
         hdr_clean = re.sub(r"[\u064B-\u0652]", "", blk["section_header"])
         compose_txt = "\n".join([hdr_clean] + clean_blk_lines)
         isolated_extend_parts.append({

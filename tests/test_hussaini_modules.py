@@ -2112,6 +2112,7 @@ def test_v69_flowmusic_mechanics_prefix_glottal_anti_gibberish_outro_and_detrend
     comp69 = p1_root["method_1_secondary_compose"]["lyrics"]
     assert "[مقدمة خافتة]" in comp69 and "[خاتمة صامتة]" in comp69
     assert "(إِشلون أعوفك" not in comp69 and "وبروحي أحزان" in comp69 and "ودَمعي مفضوح" in comp69
+    assert "ضاع الخدر بَعدك .. والجَرح مفتوح" in comp69 and "تِرضى أرجع وحدي" in comp69
     p1_j69 = p1_root["method_2_primary_stage_json"]
     assert p1_j69["target_duration"] == "02:07"
     assert "brief 4-second deep muffled chest thud heartbeat intro" in p1_j69["sound_description"].lower()
