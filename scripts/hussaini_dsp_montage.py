@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines,too-many-return-statements,too-many-branches,too-many-locals,too-many-statements,too-many-arguments,too-many-positional-arguments,no-member,chained-comparison
-"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V67.0 OMNI-ARCHITECT).
+"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V68.0 OMNI-ARCHITECT).
 
 Standalone empirical production engine implementing Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT
-and V52.0–V67.0 field & 177-track empirical upgrades:
+and V52.0–V68.0 field & 177-track empirical upgrades:
 - Single-Source Version Management via root VERSION file & JSON constitution
 - Pure-Python WAV I/O (with transparent FFmpeg MP3/M4A/OGG decoding) + ITU-R BS.1770-4 / EBU R128
   K-Weighted Gated Loudness + 4x True-Peak Limiter
-- Module 67–81 (V52.0–V67.0): V66 Post-Mortem Retraction & Root-Cause Firewall (NC56 Word-Final Vowel
-  Ban preventing 'يا نورَ -> يا نورا', V57 Single-Internal-Vowel Iraqi Homograph Locks, NC57 Full-Duration
-  Vocal Stability/Register & Pop-Clap/Piano Gate, NC58 Pure Axis-1 Karbalaei Majlis Sovereignty with Zero
-  Instrument Names & Zero Negative-Prompt Inversion), Stereo Mid-Side `karbalaei_studio_master` (NC54),
-  Six-Pillar Hussaini Evaluation (--audit-six-pillars, NC48–NC51), 15 Maqams, 19 Fingerprints, & 21-Mode DSP
+- Module 67–82 (V52.0–V68.0): NC59 Medial Epenthetic Kasra `CِC` Elongation Ban (`الخِدِر->الخِدير`,
+  `الجَرِح->الجَريح`) & `مسفوح->مَسكوح` Lexical G2P Guard, NC60 Anti-Whip-Slap Soft Chest Resonance &
+  Multi-Chunk Piano Calibration, NC61 Complete Sacred & Celebratory Vocal Taxonomy (`Latmiya, Na'i` with
+  `Abudhiyah/Darmi/Mimar`, `Mawlid/Jalwat, Tawashih/Ibtihalat/Nasheed, Conservative Islamic Zafah`), and
+  NC62 Vocal-Forward Sovereignty Gate (`lead_to_accompaniment_db >= +1.5 dB`) & 5 Sharia/Waqar Audio Laws.
 """
 
 import argparse
@@ -4294,8 +4294,17 @@ def format_clean_lyrics_for_lyria35(
         "الصبح": "الصُبُح",
         "والصبح": "والصُبُح",
         "الظعن": "الظَعَن",
-        "الدمع": "الدمِع",
-        "الحزن": "الحِزِن",
+        "الدمع": "الدَمع",
+        "والدمع": "والدَمع",
+        "الحزن": "الحُزن",
+        "والحزن": "والحُزن",
+        "الخدر": "الخدر",
+        "والخدر": "والخدر",
+        "الجرح": "الجَرح",
+        "والجرح": "والجَرح",
+        "يبن": "يَبن",
+        "البتوله": "البَتوله",
+        "البتولة": "البَتوله",
         "الگبر": "الگَبُر",
         "ترضى": "تِرضى",
     }
@@ -4818,6 +4827,63 @@ def validate_zuhayri_mawal(lines):
         "rhyme_a_word": end_words[0],
         "rhyme_b_arq_word": end_words[3],
         "end_words": end_words,
+    }
+
+
+def validate_darmi_couplet(lines):
+    """Module 82 (V68.0 — NC61): Validate 2-hemistich Iraqi Popular Darmi couplet for Minbar Na'i.
+
+    In Husseini Minbar Na'i, Al-Darmi (الدارمي / غزال) consists of 2 balanced colloquial hemistichs
+    (~8-15 prosodic syllables each) sharing a unified emotional rhyme tail to depict intimate human
+    moments of Ahl al-Bayt (AS) on free Rubato (0 BPM) Maqam Saba, Lami, or Bayati.
+    """
+    hemistichs = _extract_poem_hemistichs(lines)
+    if len(hemistichs) != 2:
+        return {
+            "is_valid_darmi": False,
+            "hemistich_count": len(hemistichs),
+            "error": "الدارمي الشعبي يتكون من شطرين مكثفين متكافئين بالضبط.",
+        }
+    syls = [count_arabic_syllables(h) for h in hemistichs]
+    tails = [_extract_rhyme_tail_v64(h) for h in hemistichs]
+    rhyme_ok = bool(tails[0]) and tails[0] == tails[1]
+    spread_ok = abs(syls[0] - syls[1]) <= 3 and all(6 <= s <= 16 for s in syls)
+    return {
+        "is_valid_darmi": bool(rhyme_ok and spread_ok),
+        "hemistich_count": 2,
+        "syllable_counts": syls,
+        "rhyme_tails": tails,
+        "rhyme_matched": rhyme_ok,
+        "meter_balanced": spread_ok,
+        "recommended_performance": "0 BPM Free-Rubato Minbar Na'i (Maqam Saba / Lami / Bayati)",
+    }
+
+
+def validate_mimar_stanza(lines):
+    """Module 82 (V68.0 — NC61): Validate 4-line Iraqi Popular Mimar stanza (AAAX ending in -مَر / -ر).
+
+    Al-Mimar (الميمر) is a classic Iraqi folk/Minbar lamentation quatrain where the first 3 hemistichs
+    share a common rhyme/paronomasia and the 4th hemistich resolves on a sorrowful '-mar' / '-ar' cadence.
+    """
+    hemistichs = _extract_poem_hemistichs(lines)
+    if len(hemistichs) != 4:
+        return {
+            "is_valid_mimar": False,
+            "hemistich_count": len(hemistichs),
+            "error": "رباعية الميمر الشعبي تتكون من 4 أشطر (3 أشطر متحدة القافية + قفلة الميمر).",
+        }
+    tails = [_extract_rhyme_tail_v64(h) for h in hemistichs]
+    end_words = [_strip_arabic_diacritics(h.split()[-1]) if h.split() else "" for h in hemistichs]
+    first_three_ok = len(set(tails[:3])) == 1 and bool(tails[0])
+    fourth_mimar_ok = end_words[3].endswith(("مر", "بر", "صبر", "جمر", "عمر", "كسر", "دهر", "شمر", "قبر", "گبر", "نحر", "صدر", "خدر")) or end_words[3].endswith("ر")
+    return {
+        "is_valid_mimar": bool(first_three_ok and fourth_mimar_ok),
+        "hemistich_count": 4,
+        "end_words": end_words,
+        "rhyme_tails": tails,
+        "first_three_matched": first_three_ok,
+        "fourth_mimar_cadence": fourth_mimar_ok,
+        "recommended_performance": "0 BPM Free-Rubato Minbar Na'i or Slow 56 BPM Muthakkal (Maqam Lami / Bayati)",
     }
 
 
@@ -5704,18 +5770,43 @@ def build_vocal_genre_profile(genre="latmiya", dialect="iraqi", maqam=None, bpm=
             "song_leakage_terms_detected": [],
         }
 
-    if g_key == "jalwat":
+    if g_key in ("jalwat", "mawlid"):
         chosen_maqam = (maqam or "ajam").lower()
         chosen_bpm = 98 if bpm is None else int(bpm)
         return {
-            "genre": "jalwat",
+            "genre": g_key,
+            "category": "celebratory_and_spiritual_arts",
             "dialect": dialect,
             "maqam": chosen_maqam,
             "bpm": chosen_bpm,
             "uses_chest_latm": False,
+            "uses_musical_instruments": False,
             "sound_prompt": MULTI_MAQAM_MELODIC_FINGERPRINT_LIBRARY_V60[
                 "v61_qatifi_bahrani_jalwat_mawlid_ajam_rast_98bpm"
             ]["sound_prompt"],
+            "song_leakage_terms_detected": [],
+        }
+
+    if g_key == "zafah":
+        chosen_maqam = (maqam or "rast").lower()
+        chosen_bpm = 104 if bpm is None else int(bpm)
+        return {
+            "genre": "zafah",
+            "category": "celebratory_and_spiritual_arts",
+            "dialect": dialect,
+            "maqam": chosen_maqam,
+            "bpm": chosen_bpm,
+            "uses_chest_latm": False,
+            "uses_musical_instruments": False,
+            "fiqh_non_lahwi_compliant": True,
+            "sound_prompt": (
+                f"Conservative Islamic celebratory wedding Zafah vocal procession, Maqam {chosen_maqam.capitalize()} "
+                f"and joyful Maqam Ajam modulation, steady dignified {chosen_bpm} BPM festive frame-drum Daf and "
+                "natural human vocal percussion pulse, warm commanding Baritone Munshid lead vocal in foreground, "
+                "rich multi-layered joyous male acapella choir harmonies and uplifting human Ahaat pads, spacious "
+                "celebration hall acoustics, strictly 100% human vocal acapella and natural Daf percussion only, "
+                "zero musical instruments, zero piano, zero strings, zero synths, zero club or belly-dance beats"
+            ),
             "song_leakage_terms_detected": [],
         }
 
@@ -7819,8 +7910,11 @@ def detect_piano_and_pop_snare_transients(audio_path_or_mono, sample_rate=None, 
     opening_p = sum(c["rigid_decay_piano_notes"] for c in chunks[:3])
     tot_s = sum(c["coincident_snare_hits"] for c in chunks)
     max_ac = max((c["snare_backbeat_periodicity"] for c in chunks), default=0.0)
-    piano_det = (max_p >= 3) or (tot_p >= 4)
-    # NC53 + NC57 (V67.0): Catch pop-snare/clap backbeats (34+ w/ >=0.31 ac OR 52+ sharp hits w/ >=0.25 ac)
+    # NC60 (V68.0): Scale multi-chunk piano threshold by track length so 180s (9-chunk) pure vocal tracks
+    # with <=4 isolated vocal harmonics (0.44/chunk) are never falsely flagged as piano!
+    multi_chunk_p_thr = max(6, int(math.ceil(0.85 * max(1, len(chunks)))))
+    piano_det = (max_p >= 3) or (tot_p >= multi_chunk_p_thr)
+    # NC53 + NC57 + NC60 (V68.0): Catch pop-snare/clap backbeats & sharp >2.4 kHz whip/palm-slap transients
     snare_det = (
         any(c["snare_flagged"] for c in chunks)
         or (tot_s >= 34 and max_ac >= 0.31)
@@ -7829,6 +7923,7 @@ def detect_piano_and_pop_snare_transients(audio_path_or_mono, sample_rate=None, 
     return {
         "piano_leakage_detected": bool(piano_det),
         "pop_snare_detected": bool(snare_det),
+        "sharp_whip_or_clap_transient_detected": bool(snare_det),
         "passed_nc33_zero_artifact_gate": bool(not piano_det and not snare_det),
         "total_rigid_decay_notes": int(tot_p),
         "opening_60s_piano_notes": int(opening_p),
@@ -8880,15 +8975,25 @@ def master_lyria_studio_latmiya_v66(
         gain_chest = 0.38 if replace_ai_percussion else 0.22
         mid_clean = mid_clean + gain_chest * chest_bed
 
-    # 5. Side-channel Sub-Bass Cleanup (<220 Hz HPF for 100% Mono Safety) & Dynamic Radood Priority Ducking
+    # 5. Side-channel Sub-Bass Cleanup (<220 Hz HPF for 100% Mono Safety) & Vocal-Forward Priority Ducking (NC62)
     if 220.0 < 0.42 * sample_rate:
         side_clean = butter_filter(side_clean, 220.0, sample_rate, btype="high", order=2)
-    side_duck = compute_smart_sidechain_ducking(mid_clean, sample_rate, duck_db=-1.8, threshold_dbfs=-25.0)
+    side_duck = compute_smart_sidechain_ducking(mid_clean, sample_rate, duck_db=-2.2, threshold_dbfs=-25.0)
     side_final = side_clean * side_duck
+    # NC62 (V68.0): Guarantee Vocal-Forward Sovereignty (Radood Mid 300-3400 Hz >= +3.5 dB over Side accompaniment)
+    hi_pres = min(3400.0, 0.43 * sample_rate)
+    if hi_pres > 350.0:
+        m_pres_rms = float(np.sqrt(np.mean(butter_filter(mid_clean, [300.0, hi_pres], sample_rate, btype="band") ** 2))) + 1e-9
+        s_pres_rms = float(np.sqrt(np.mean(butter_filter(side_final, [300.0, hi_pres], sample_rate, btype="band") ** 2))) + 1e-9
+        cur_lead_db = 20.0 * math.log10(m_pres_rms / s_pres_rms)
+        if cur_lead_db < 3.5:
+            atten_lin = 10.0 ** (-(3.5 - cur_lead_db) / 20.0)
+            side_final = side_final * atten_lin
 
     if foley and foley != "none":
+        # NC62: Subservient cinematic Karbala foley (-15 dB below Radood so SFX never overshadows words)
         foley_bed = synthesize_contextual_foley(len(mid_clean), sample_rate, foley_type=foley)
-        mid_clean = mid_clean + 0.35 * foley_bed
+        mid_clean = mid_clean + 0.28 * foley_bed
 
     stereo_rebuilt = np.column_stack((mid_clean + side_final, mid_clean - side_final))
     stereo_tamed = apply_lyria_harshness_tamer_2_4khz(stereo_rebuilt, sample_rate, max_cut_db=2.6)
@@ -8919,6 +9024,7 @@ def master_lyria_studio_latmiya_v66(
     _write_wav_pcm16(output_path, sample_rate, master)
     out_stats = measure_ebu_r128_loudness(master, sample_rate)
     mono_chk = compute_mono_compatibility(master)
+    vf_chk = measure_vocal_forward_waqar_balance_v68(master, sample_rate=sample_rate)
     return {
         "output_path": output_path,
         "sample_rate": sample_rate,
@@ -8936,6 +9042,8 @@ def master_lyria_studio_latmiya_v66(
         "true_peak_dbtp": out_stats["true_peak_dbtp"],
         "lra_lu": out_stats["lra_lu"],
         "lr_phase_correlation": mono_chk["lr_phase_correlation"],
+        "lead_to_accompaniment_db": vf_chk["lead_to_accompaniment_db"],
+        "vocal_forward_waqar_passed": vf_chk["vocal_forward_waqar_passed"],
     }
 
 
@@ -8954,6 +9062,9 @@ def _resolve_v63_track_mode(track_mode: str) -> str:
         "C": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
         "TAWASHIH": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
         "MUWASHAH": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
+        "MAWLID": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
+        "JALWAT": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
+        "ZAFAH": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
     }
     resolved = alias_map.get(key, key)
     if resolved not in FIVE_BAND_SPECTRAL_OCCUPANCY_V63:
@@ -9386,8 +9497,17 @@ def audit_iraqi_latmiya_preflight_v64(poem_text: str, target_bpm: float = 62.0) 
             g2p_landmines.append(f"{tok}: homograph trap read as 'أريد' ('I want') in Lyria 3.5 -> replace with 'أرجع'")
         if plain in ("سهران", "سهرانه", "سهرانة"):
             g2p_landmines.append(f"{tok}: regressive emphatic spread before ر turns س->ص ('صهرانه') -> use 'ذبلانه' or 'حيرانه'")
+        if plain == "مسفوح":
+            g2p_landmines.append(
+                f"{tok}: NC59 Lyria 3.5 lexical confusion trap (sung as 'مَسكوح' in 4/6 Round-4 takes) -> replace with 'مفضوح' or 'ينوح' or 'مجروح'"
+            )
+    medial_kasra_cvcc_traps = ("الخِدِر", "والخِدِر", "الجَرِح", "والجَرِح", "الدمِع", "والدمِع", "الدَمِع", "والدَمِع", "الحِزِن", "والحِزِن", "البِتوله")
     for vtok in vocalized_tokens:
         vplain = re.sub(r"[\u064B-\u0652\u0670]", "", vtok)
+        if any(trap in vtok for trap in medial_kasra_cvcc_traps):
+            g2p_landmines.append(
+                f"{vtok}: NC59 Medial Kasra on CVCC stem stretches into long 'ي' on slow notes ('الخِدير / الجَريح / الدَّميع') -> remove medial Kasra"
+            )
         if vplain in ("أرد", "ارد"):
             g2p_landmines.append(f"{vtok}: homograph trap read as 'أريد' ('I want') in Lyria 3.5 -> replace with 'أرجع'")
         if vplain in ("عالغبره", "عالغبرة") and "غَ" not in vtok:
@@ -9749,6 +9869,106 @@ def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
     }
 
 
+SACRED_AND_CELEBRATORY_ARTS_TAXONOMY_V68 = {
+    "1_elegiac_and_hussaini_arts": {
+        "title_ar": "1. الفنون الرثائية والحسينية (الأداء الشجي والحزين)",
+        "genres": {
+            "nai": {
+                "title_ar": "النعي الحسيني المنبري الحر",
+                "bpm_rule": "0 BPM Free-Tempo Rubato (غير مقيد بإيقاع)",
+                "approved_maqamat": ["saba", "lami", "bayati", "husseini"],
+                "popular_meters": ["الدارمي (--validate-darmi)", "الأبوذية (--validate-abudhiyah)", "الميمر (--validate-mimar)", "الزهيري (--validate-zuhayri)"],
+            },
+            "latmiya": {
+                "title_ar": "الرثاء واللطميات الحسينية (الهادئة الشجية والحماسية الموكبية)",
+                "bpm_rule": "54-68 BPM Muthakkal/Nazla | 74-96 BPM Mawkib/Fazzaiya | 115-140 BPM Shoor",
+                "approved_maqamat": ["saba", "saba_zamzam", "bayati", "bayati_shuri", "hijaz", "lami", "kurd", "nahawand"],
+                "percussion_law": "Deep muffled resonant chest-latm pulse (<400 Hz) synchronized to physical mourning; zero sharp whip-slaps or dance grooves",
+            },
+        },
+    },
+    "2_celebratory_and_spiritual_arts": {
+        "title_ar": "2. الفنون الاحتفالية والروحانية (الأداء المبهج والمديح)",
+        "genres": {
+            "mawlid_jalwat": {
+                "title_ar": "مواليد أهل البيت (ع) والجلوات والأهازيج المبهجة",
+                "bpm_rule": "92-118 BPM Festive Dignified Pulse",
+                "approved_maqamat": ["ajam", "rast", "suznak", "sikah"],
+                "arrangement": "Joyful human choir harmonies + traditional Daf & dignified handclaps; zero lahwi instruments",
+            },
+            "tawashih_ibtihalat_nasheed": {
+                "title_ar": "الأناشيد الإسلامية والتواشيح والابتهالات الروحانية",
+                "bpm_rule": "0 BPM Rubato (Ibtihalat) | 72-96 BPM (Tawashih/Muwashah/Nasheed)",
+                "approved_maqamat": ["rast", "suznak", "hijaz", "husseini", "bayati", "nahawand"],
+                "arrangement": "Masterful vocal Tarab Dini with Bitanah choir or dignified non-lahwi Axis-5 orchestration",
+            },
+            "zafah": {
+                "title_ar": "الزفات الإسلامية المحافظة (الأفراح والمناسبات الاجتماعية)",
+                "bpm_rule": "96-112 BPM Stately Celebratory Procession",
+                "approved_maqamat": ["rast", "ajam", "suznak"],
+                "arrangement": "100% Pure Human Acapella harmonies + vocal percussion + natural Daf frame drums; strictly zero musical instruments",
+            },
+        },
+    },
+}
+
+WAQAR_AND_MODERNIZATION_LAWS_V68 = {
+    "1_non_lahwi_fiqh_gate": "عدم التشبه بمجالس اللهو والغناء (تجنب الألحان والإيقاعات الراقصة أو المبتذلة)",
+    "2_vocal_forward_sovereignty": "تغليب الصوت البشري في المكساج (lead_to_accompaniment_db >= +1.5 dB؛ علوّ ووضوح صوت الرادود فوق الخلفية بعكس الأغاني)",
+    "3_solemn_maqam_selection": "اختيار المقامات الوقورة المناسبة للحزن أو الفرح الشرعي (الصبا، الحجاز، البيات، اللامي، الكرد، النهاوند، الرست، السوزناك)",
+    "4_ergonomic_latm_alignment": "ضبط الإيقاع بما يناسب حركة اللطم الصدري الرزين وحظر صفعات السوط الحادة وإيقاعات القفز",
+    "5_modern_vocal_synth_and_subservient_sfx": "معالجة صوتية متزنة تحفظ الصدق العاطفي + أكابيلا متطورة تحاكي دفء الوتريات بشرياً + مؤثرات درامية خادمة للنص دون طغيان",
+}
+
+
+def measure_vocal_forward_waqar_balance_v68(wav_path_or_stereo, sample_rate=None) -> dict:
+    """Module 82 (V68.0 — NC62): Measure Vocal-Forward Sovereignty (`تغليب الصوت البشري في المكساج`).
+
+    Verifies Sharia/Artistic Waqar Law #2: the centered solo Radood/Munshid vocal (Mid 300-3400 Hz)
+    must remain clearly dominant and intelligible above the stereo accompaniment/reverb bed (Side 300-3400 Hz),
+    unlike secular pop songs where instruments/backing tracks drown out the singer.
+    """
+    if isinstance(wav_path_or_stereo, (str, os.PathLike)):
+        sr, arr, _, _ = read_wav_any_depth(str(wav_path_or_stereo), return_stereo=True)
+    else:
+        if sample_rate is None:
+            raise ValueError("sample_rate is required when passing an in-memory array.")
+        sr = int(sample_rate)
+        arr = np.asarray(wav_path_or_stereo, dtype=np.float64)
+
+    if arr.size < 64:
+        return {
+            "lead_to_accompaniment_db": 18.0,
+            "vocal_forward_waqar_passed": True,
+            "minimum_required_db": 1.5,
+        }
+    if arr.ndim == 1:
+        return {
+            "lead_to_accompaniment_db": 24.0,
+            "vocal_forward_waqar_passed": True,
+            "minimum_required_db": 1.5,
+        }
+
+    mid = 0.5 * (arr[:, 0] + arr[:, 1])
+    side = 0.5 * (arr[:, 0] - arr[:, 1])
+    hi_f = min(3400.0, 0.43 * float(sr))
+    lo_f = min(300.0, 0.25 * float(sr))
+    if hi_f <= lo_f + 40.0:
+        mid_v, side_v = mid, side
+    else:
+        mid_v = butter_filter(mid, [lo_f, hi_f], sr, btype="band", order=2)
+        side_v = butter_filter(side, [lo_f, hi_f], sr, btype="band", order=2)
+
+    mid_rms = float(np.sqrt(np.mean(mid_v**2))) + 1e-9
+    side_rms = float(np.sqrt(np.mean(side_v**2))) + 1e-9
+    ratio_db = round(min(40.0, 20.0 * math.log10(mid_rms / side_rms)), 2)
+    return {
+        "lead_to_accompaniment_db": ratio_db,
+        "vocal_forward_waqar_passed": bool(ratio_db >= 1.5),
+        "minimum_required_db": 1.5,
+    }
+
+
 def evaluate_six_pillars_hussaini_work_v65(
     wav_path: str,
     poem_text: str = "",
@@ -9756,18 +9976,17 @@ def evaluate_six_pillars_hussaini_work_v65(
     target_bpm: float = 60.0,
     pillar_ear_scores=None,
 ) -> dict:
-    """V65.0 (NC48-NC50): Comprehensive 6-Pillar Hussaini Evaluation with Single-Pillar Veto & Credit Gate.
+    """V65.0–V68.0 (NC48-NC62): Comprehensive 6-Pillar Hussaini Evaluation with Single-Pillar Veto & Waqar Gate.
 
     Evaluates all 6 canonical pillars (1. Poetry & Doctrine, 2. Melody & Maqamat, 3. Radood Vocal
-    Performance & Stability, 4. Rhythm & Latm, 5. Choral/Ahaat & SFX, 6. Mixing & Mastering), applies
-    objective DSP ceilings (vocal stability, Maqam ground-truth, NC33 piano/pop artifacts, mono & LUFS),
-    and enforces the Single-Pillar Veto: if ANY pillar < 7.0/10, the track is IMMEDIATELY REJECTED and
-    `allow_credit_spending_on_replace_or_extend` is locked to False!
+    Performance & Stability, 4. Rhythm & Latm, 5. Choral/Ahaat & SFX, 6. Mixing & Mastering + Vocal-Forward
+    Sovereignty), applies objective DSP ceilings, and enforces the Single-Pillar Veto (< 7.0/10).
     """
     gt = audit_latmiya_audio_ground_truth_v64(wav_path, expected_maqam=expected_maqam, target_bpm=target_bpm)
     stab = measure_vocal_stability_and_throat_quality_v65(wav_path)
     art = detect_piano_and_pop_snare_transients(wav_path)
     aud = audit_rendered_audio(wav_path)
+    vf = measure_vocal_forward_waqar_balance_v68(wav_path)
 
     p1_ceil = 9.8
     if poem_text and poem_text.strip():
@@ -9779,7 +9998,7 @@ def evaluate_six_pillars_hussaini_work_v65(
             p1_ceil = min(p1_ceil, 5.5)
 
     p2_ceil = float(gt["audio_music_ceiling_10"])
-    if not art["passed_nc33_zero_artifact_gate"]:
+    if art["piano_leakage_detected"]:
         p2_ceil = min(p2_ceil, 4.0)
     p3_ceil = float(stab["vocal_performance_ceiling_10"])
     p4_ceil = (
@@ -9787,12 +10006,13 @@ def evaluate_six_pillars_hussaini_work_v65(
         if not art["passed_nc33_zero_artifact_gate"]
         else (4.5 if (gt["patter_rush_detected"] or gt["double_time_tempo_drift_detected"]) else 9.6)
     )
-    p5_ceil = 4.5 if not art["passed_nc33_zero_artifact_gate"] else 9.6
+    p5_ceil = 4.5 if art["piano_leakage_detected"] else (6.5 if art["sharp_whip_or_clap_transient_detected"] else 9.6)
     p6_ceil = 9.8
     if (
         aud["mono_compatibility"]["lr_phase_correlation"] < -0.15
         or aud["mono_compatibility"]["mono_energy_retention_db"] < -5.0
         or aud["true_peak_dbtp"] > 0.3
+        or not vf["vocal_forward_waqar_passed"]
     ):
         p6_ceil = min(p6_ceil, 5.5)
 
@@ -9844,6 +10064,7 @@ def evaluate_six_pillars_hussaini_work_v65(
         ),
         "pillars": final_pillars,
         "vocal_stability_telemetry": stab,
+        "vocal_forward_telemetry": vf,
         "ground_truth_telemetry": gt,
     }
 
@@ -9943,14 +10164,16 @@ def build_multipart_json_and_compose_package_v65(
     )
     sound_master = (
         f"Traditional {dialect.capitalize()} Karbalaei Ashura Majlis Latmiya elegy, authentic {dialect_desc} "
-        f"Arabic dialect, Maqam {maqam_label} and Iraqi Maqam Lami microtonal mourning chant, slow heavy "
+        f"Arabic dialect, Maqam {maqam_label} and Iraqi Maqam Lami microtonal mourning chant, slow solemn "
         f"{int(bpm)} BPM Muthakkal processional pulse, immediate rhythmic unison chorus entry from the first "
-        "second with no solo ad-lib intro, commanding deep resonant Iraqi Karbalaei Baritone Radood vocal, "
-        "controlled dignified Qarar-to-Wasat mournful delivery with authentic Karbalaei microtonal Wannah and "
-        "crisp pharyngeal pronunciation, no high-pitch screaming, massive unison male Raddada congregation choir "
-        "with static tonic human Ahaat drone, heavy muffled bare-palm chest thumping only, cavernous Karbala "
-        "shrine hall acoustics, strictly 100% pure human vocal acapella, zero musical instruments, no piano, "
-        "no strings, no drums, no pop singing"
+        "second with no solo ad-lib intro, studio condenser-microphone vocal clarity with commanding deep "
+        "resonant Iraqi Karbalaei Baritone Radood vocal in foreground, controlled dignified Qarar-to-Wasat "
+        "mournful delivery with authentic Karbalaei microtonal Wannah and crisp pharyngeal pronunciation, "
+        "no high-pitch screaming, massive unison male Raddada congregation choir with warm static tonic human "
+        "Ahaat vocal-pad drone, deep low-frequency muffled chest thud pulse only, soft resonant sub-bass "
+        "heartbeat with no sharp slap, no whip crack, and no handclaps, cavernous Karbala shrine dome reverb, "
+        "strictly 100% pure human vocal acapella, zero musical instruments, no piano, no strings, no drums, "
+        "no pop singing"
     )
 
     est_only = [ln for ln in clean_estehlal if not ln.startswith("[")]
@@ -9959,7 +10182,7 @@ def build_multipart_json_and_compose_package_v65(
             "section_tag": "[المستهل الأول]",
             "performer": "Full Unison Male Al-Raddada Congregation Choir with Deep Baritone Radood Anchor",
             "tor_and_maqam": f"Maqam {maqam_label} Qarar/Wasat Unison — {int(bpm)} BPM",
-            "instrumentation_rule": "Strictly 100% pure human vocal acapella and muffled bare-palm chest thumping only",
+            "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
             "lyrics_arabic": est_only,
         }
     ]
@@ -9975,15 +10198,15 @@ def build_multipart_json_and_compose_package_v65(
         p1_sections.append({
             "section_tag": sec_tag,
             "performer": (
-                "Solo Commanding Deep Pharyngeal-Chest Baritone Radood (controlled Qarar-to-Wasat delivery, "
-                "no high-pitch screaming, static tonic human Zannah/Ahaat bed)"
+                "Solo Commanding Deep Pharyngeal-Chest Baritone Radood in Foreground (controlled Qarar-to-Wasat "
+                "delivery, no high-pitch screaming, warm static tonic human Zannah/Ahaat bed)"
             ),
             "tor_and_maqam": (
                 f"Stepwise Karbalaei Muthakkal Tor in Maqam {maqam_label} — {int(bpm)} BPM"
                 if idx_b == 0
                 else f"Hushed Qa'da Drop in Iraqi Maqam Lami & {maqam_label} — {int(bpm)} BPM"
             ),
-            "instrumentation_rule": "Strictly 100% pure human vocal acapella and muffled bare-palm chest thumping only",
+            "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
             "lyrics_arabic": clean_blk_lines,
         })
         p1_verbatim_list.extend([sec_tag] + clean_blk_lines)
@@ -9993,7 +10216,7 @@ def build_multipart_json_and_compose_package_v65(
         "section_tag": "[المستهل الثاني]",
         "performer": "Full Unison Male Al-Raddada Congregation Choir Returning to Qarar Tonic",
         "tor_and_maqam": f"Qarar Tonic Cadence in Maqam {maqam_label} — {int(bpm)} BPM",
-        "instrumentation_rule": "Strictly 100% pure human vocal acapella and muffled bare-palm chest thumping only",
+        "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
         "lyrics_arabic": est_only,
     })
     p1_verbatim_list.extend(["[المستهل الثاني]"] + est_only)
@@ -10010,8 +10233,8 @@ def build_multipart_json_and_compose_package_v65(
             "track_mode": "TRACK_A_PURE_ACAPELLA_LATMIYA",
             "execution_command": (
                 "Execute Stage 1 Root (Stanza 1 ONLY) on Lyria 3.5 with Instrumental OFF. Enforce 100% pure "
-                "human vocal acapella + muffled bare-palm chest thumping ONLY (zero musical instruments). "
-                "Register ONLY the exact Arabic lines from lyrics_register_verbatim."
+                "human vocal acapella + deep low-frequency muffled chest thud pulse ONLY (zero musical instruments, "
+                "no sharp slap, no handclaps). Register ONLY the exact Arabic lines from lyrics_register_verbatim."
             ),
             "title": title,
             "global_bpm": int(bpm),
@@ -10058,8 +10281,8 @@ def build_multipart_json_and_compose_package_v65(
                 "sections": [
                     {
                         "section_tag": hdr_clean,
-                        "performer": "Solo Commanding Deep Pharyngeal-Chest Baritone Radood",
-                        "instrumentation_rule": "Strictly 100% pure human vocal acapella and muffled bare-palm chest thumping only",
+                        "performer": "Solo Commanding Deep Pharyngeal-Chest Baritone Radood in Foreground",
+                        "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
                         "vertical_line_count": len(clean_blk_lines),
                         "lyrics_arabic": clean_blk_lines,
                     }
@@ -10088,7 +10311,7 @@ def build_multipart_json_and_compose_package_v65(
                 {
                     "section_tag": "[المستهل الختامي]",
                     "performer": "100% Cohesive Unison Male Al-Raddada Choir (Qarar Tonic Resolution & Fade)",
-                    "instrumentation_rule": "Strictly 100% pure human vocal acapella and muffled bare-palm chest thumping only",
+                    "instrumentation_rule": "Strictly 100% pure human vocal acapella and deep low-frequency muffled chest thud pulse only (no sharp slap, no handclaps)",
                     "lyrics_arabic": finale_lines,
                 }
             ],
@@ -10228,6 +10451,8 @@ def parse_args(argv=None):
     )
     parser.add_argument("--validate-abudhiyah", default=None, help="Validate 4-line Abudhiyah Jinas")
     parser.add_argument("--validate-zuhayri", default=None, help="Validate 7-line Zuhayri Mawal")
+    parser.add_argument("--validate-darmi", default=None, help="V68.0 (NC61): Validate 2-hemistich Iraqi Popular Darmi couplet")
+    parser.add_argument("--validate-mimar", default=None, help="V68.0 (NC61): Validate 4-line Iraqi Popular Mimar stanza")
     parser.add_argument("--recommend-tor", default=None, help="Recommend Tor, BPM & Sound prompt")
     parser.add_argument(
         "--stage-plan",
@@ -10243,8 +10468,8 @@ def parse_args(argv=None):
     parser.add_argument(
         "--genre",
         default=None,
-        choices=["latmiya", "nai", "nasheed", "jalwat", "ibtihalat", "tawashih", "muwashah", "operetta"],
-        help="Generate genre acoustic profile & Sound prompt (Latmiya, Na'i, Nasheed, Jalwat, Ibtihalat, Tawashih, Muwashah, Operetta)",
+        choices=["latmiya", "nai", "nasheed", "jalwat", "mawlid", "zafah", "ibtihalat", "tawashih", "muwashah", "operetta"],
+        help="Generate genre acoustic profile & Sound prompt (Latmiya, Na'i, Nasheed, Jalwat/Mawlid, Zafah, Ibtihalat, Tawashih, Muwashah, Operetta)",
     )
     parser.add_argument(
         "--dialect",
@@ -10313,6 +10538,7 @@ def parse_args(argv=None):
         help="V65.0 (NC49-NC51): Partition full poem into Part 0 Pre-Conditioning + Part 1 Stanza-1 Root + Isolated 3-Line Extends (JSON & Compose)",
     )
     parser.add_argument("--extract-profile", default=None, help="Reverse-engineer reference WAV/MP3 profile")
+    parser.add_argument("--audit-vocal-forward", default=None, help="V68.0 (NC62): Audit Vocal-Forward Sovereignty (Mid vs Side lead dB)")
     parser.add_argument("--audit-audio", default=None, help="Audit WAV loudness, True Peak, gaps & tail cutoff/loops")
     return parser.parse_args(argv)
 
@@ -10420,6 +10646,14 @@ def main(argv=None):
         print(json.dumps(validate_zuhayri_mawal(args.validate_zuhayri), ensure_ascii=False, indent=2))
         return 0
 
+    if args.validate_darmi is not None:
+        print(json.dumps(validate_darmi_couplet(args.validate_darmi), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.validate_mimar is not None:
+        print(json.dumps(validate_mimar_stanza(args.validate_mimar), ensure_ascii=False, indent=2))
+        return 0
+
     if args.recommend_tor is not None:
         print(json.dumps(recommend_tor_and_rhythm_for_poem(args.recommend_tor), ensure_ascii=False, indent=2))
         return 0
@@ -10471,7 +10705,11 @@ def main(argv=None):
         return 0
 
     if args.plan_v63_workflow is not None:
-        tm = "track_b" if args.genre in ("nasheed", "operetta") else ("track_c" if args.genre in ("tawashih", "ibtihalat", "muwashah", "jalwat") else "track_a")
+        tm = (
+            "track_b"
+            if args.genre in ("nasheed", "operetta")
+            else ("track_c" if args.genre in ("tawashih", "ibtihalat", "muwashah", "jalwat", "mawlid", "zafah") else "track_a")
+        )
         print(
             json.dumps(
                 plan_v63_five_minute_word_budget(
@@ -10569,6 +10807,10 @@ def main(argv=None):
 
     if args.extract_profile is not None:
         print(json.dumps(extract_reference_audio_profile(args.extract_profile), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.audit_vocal_forward is not None:
+        print(json.dumps(measure_vocal_forward_waqar_balance_v68(args.audit_vocal_forward), ensure_ascii=False, indent=2))
         return 0
 
     if args.audit_audio is not None:

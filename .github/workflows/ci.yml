@@ -1,4 +1,4 @@
-name: Hussaini Production Studio CI (V67.0 OMNI-ARCHITECT Validation)
+name: Hussaini Production Studio CI (V68.0 OMNI-ARCHITECT Validation)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate-skill-and-dsp:
-    name: Validate V67.0 Docs, Pylint, Unit Tests & 21-Mode DSP (Py ${{ matrix.python-version }})
+    name: Validate V68.0 Docs, Pylint, Unit Tests & 21-Mode DSP (Py ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,6 +70,7 @@ jobs:
           test -f references/modules/module_79_v65_six_pillar_evaluation_preconditioning_json_restoration_and_vocal_stability.md
           test -f references/modules/module_80_v66_iraqi_makharij_precision_chest_latm_and_stereo_studio_mastering.md
           test -f references/modules/module_81_v67_postmortem_retraction_anti_inversion_axis1_sovereignty_and_word_final_vowel_ban.md
+          test -f references/modules/module_82_v68_round4_postmortem_medial_kasra_ban_vocal_forward_waqar_and_zafah_taxonomy.md
           test -f scripts/hussaini_dsp_montage.py
           test -f tests/test_hussaini_modules.py
           ! test -f references/hussaini_os_v48_5_constitution.json
@@ -78,7 +79,7 @@ jobs:
           ! test -f references/modules/module_50_melody_composition_and_24edo_guide_synth.md
           ! test -f references/modules/module_51_6dialects_g2p_and_25_atwar_encyclopedia.md
           ! test -f references/modules/module_52_pro_dsp_dynamic_ahaat_and_multi_ai_router.md
-          python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V67.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V67.0 OMNI-ARCHITECT'"
+          python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V68.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V68.0 OMNI-ARCHITECT'"
 
       - name: Run Pylint Static Analysis
         run: |
@@ -104,6 +105,10 @@ jobs:
           python scripts/hussaini_dsp_montage.py --recommend-tor "يَا بُويِي إِشْحَالِكْ وَنِّتِي"
           python scripts/hussaini_dsp_montage.py --genre latmiya --maqam-drone saba --bpm 60
           python scripts/hussaini_dsp_montage.py --genre jalwat --dialect qatifi --bpm 98
+          python scripts/hussaini_dsp_montage.py --genre mawlid --dialect iraqi --bpm 100
+          python scripts/hussaini_dsp_montage.py --genre zafah --dialect iraqi --maqam-drone rast --bpm 104
+          python scripts/hussaini_dsp_montage.py --validate-darmi "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان"
+          python scripts/hussaini_dsp_montage.py --validate-mimar "يا دار وين احبابنا الطيبين\nراحوا وظلت وحشة الصيوانين\nبچيت عليهم بالدمع والعلين\nظليت وحدي ومهجتي عالجمر"
           python scripts/hussaini_dsp_montage.py --genre muwashah --maqam-drone suznak --bpm 74
           python scripts/hussaini_dsp_montage.py --genre nai --dialect qatifi --bpm 0
           python scripts/hussaini_dsp_montage.py --genre operetta --maqam-drone nahawand --bpm 78
@@ -122,6 +127,7 @@ jobs:
           python scripts/hussaini_dsp_montage.py --extract-profile /tmp/in_16000.wav
           python scripts/hussaini_dsp_montage.py --audit-ground-truth /tmp/in_16000.wav --maqam-drone lami --bpm 62
           python scripts/hussaini_dsp_montage.py --audit-six-pillars /tmp/in_16000.wav --maqam-drone lami --bpm 62
+          python scripts/hussaini_dsp_montage.py --audit-vocal-forward /tmp/in_stereo.wav
           python scripts/hussaini_dsp_montage.py --detect-artifacts /tmp/in_16000.wav
           python scripts/hussaini_dsp_montage.py --detect-tail-loop /tmp/in_16000.wav
           for sr in 8000 16000 44100 48000; do

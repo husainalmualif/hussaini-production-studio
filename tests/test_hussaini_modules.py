@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V67.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 81."""
-    assert hds.SKILL_VERSION == "V67.0 OMNI-ARCHITECT"
+    """Verify V68.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 82."""
+    assert hds.SKILL_VERSION == "V68.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -175,6 +175,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_81_v67_postmortem_retraction_anti_inversion_axis1_sovereignty_and_word_final_vowel_ban.md",
     )
+    v68_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_82_v68_round4_postmortem_medial_kasra_ban_vocal_forward_waqar_and_zafah_taxonomy.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -192,13 +198,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v65_module_doc)
     assert os.path.isfile(v66_module_doc)
     assert os.path.isfile(v67_module_doc)
+    assert os.path.isfile(v68_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V67.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V68.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -1950,3 +1957,101 @@ def test_v66_iraqi_makharij_pop_drum_gate_and_stereo_karbalaei_master(tmp_path):
     assert sr_o == sr and st_out.ndim == 2
     # Confirm true stereo side difference was NOT collapsed to zero!
     assert float(np.std(st_out[:, 0] - st_out[:, 1])) > 0.01
+
+
+def test_v68_medial_kasra_ban_anti_whip_slap_zafah_darmi_mimar_and_vocal_forward_waqar(tmp_path):
+    """Verify V68.0 Module 82 (NC59-NC62): Medial-Kasra & مسفوح ban, soft chest thud, Zafah/Darmi/Mimar & Vocal-Forward Waqar."""
+    # 1. NC59: Medial Epenthetic Kasra CِC Elongation Ban ('الخِدِر->الخدر', 'الجَرِح->الجَرح', 'الدمِع->الدَمع', 'يبن البتوله->يَبن البَتوله')
+    healed = hds.format_clean_lyrics_for_lyria35(
+        "يبن البتوله والدمِع مفضوح .. ضاع الخِدِر بعدك والجَرِح مفتوح",
+        dialect="iraqi",
+        target_bpm=60.0,
+    )["clean_lyria35_lyrics"]
+    assert "يَبن البَتوله" in healed
+    assert "والدَمع" in healed and "الدمِع" not in healed
+    assert "الخدر" in healed and "الخِدِر" not in healed
+    assert "والجَرح" in healed and "والجَرِح" not in healed
+
+    # Verify audit_iraqi_latmiya_preflight_v64 blocks 'مسفوح' (sung 'مَسكوح' in 4/6 takes) & explicit medial Kasra 'الخِدِر / الجَرِح'
+    bad_r4 = (
+        "[المستهل]\n"
+        "(إِشلون أعوفك .. عالغَبره مطروح)\n"
+        "(يَبن البَتوله .. والدمِع مسفوح)\n"
+        "[النزلة الأولى]\n"
+        "ضاع الخِدِر بَعدك .. والجَرِح مفتوح\n"
+    )
+    pf_r4 = hds.audit_iraqi_latmiya_preflight_v64(bad_r4, target_bpm=60.0)
+    assert pf_r4["v64_iraqi_preflight_passed"] is False
+    assert any("مسفوح" in lm for lm in pf_r4["lyria_g2p_cluster_landmines"])
+    assert sum(1 for lm in pf_r4["lyria_g2p_cluster_landmines"] if "NC59 Medial Kasra" in lm) >= 3
+
+    clean_v68 = (
+        "[المستهل]\n"
+        "(إِشلون أعوفك .. عالغَبره مطروح)\n"
+        "(يَبن البَتوله .. ودَمْعي مفضوح)\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الخيمه .. مفجوعه بأحزان\n"
+        "شِفتك على الرَمضى .. غافي وعطشان\n"
+        "ناديت يا خويه .. والصَدُر نيران\n"
+        "ضاع الخدر بَعدك .. والجَرح مفتوح\n"
+    )
+    assert hds.audit_iraqi_latmiya_preflight_v64(clean_v68, target_bpm=60.0)["v64_iraqi_preflight_passed"] is True
+
+    # 2. NC60: Soft low-frequency chest thud prompt (zero 'bare-palm' whip-slap trigger) & 180s multi-chunk piano calibration
+    pkg68 = hds.build_multipart_json_and_compose_package_v65(
+        clean_v68, title="إشلون أعوفك", dialect="iraqi", maqam="saba_zamzam", bpm=60
+    )
+    snd68 = pkg68["part_1_stage1_root_stanza1_only"]["method_2_primary_stage_json"]["sound_description"].lower()
+    assert "deep low-frequency muffled chest thud pulse only" in snd68
+    assert "no sharp slap" in snd68 and "no whip crack" in snd68 and "no handclaps" in snd68
+    assert "bare-palm" not in snd68
+
+    # 3. NC61: Complete 2-Wing Sacred/Celebratory Taxonomy ('zafah', 'mawlid', '--validate-darmi', '--validate-mimar')
+    assert "1_elegiac_and_hussaini_arts" in hds.SACRED_AND_CELEBRATORY_ARTS_TAXONOMY_V68
+    assert "2_celebratory_and_spiritual_arts" in hds.SACRED_AND_CELEBRATORY_ARTS_TAXONOMY_V68
+    assert len(hds.WAQAR_AND_MODERNIZATION_LAWS_V68) == 5
+
+    zaf = hds.build_vocal_genre_profile(genre="zafah", dialect="iraqi", maqam="rast", bpm=104)
+    assert zaf["uses_chest_latm"] is False
+    assert zaf["uses_musical_instruments"] is False
+    assert zaf["fiqh_non_lahwi_compliant"] is True
+    assert "zero musical instruments" in zaf["sound_prompt"].lower()
+
+    maw = hds.build_vocal_genre_profile(genre="mawlid", dialect="bahrani", maqam="ajam", bpm=100)
+    assert maw["uses_chest_latm"] is False and maw["uses_musical_instruments"] is False
+
+    darmi_ok = hds.validate_darmi_couplet("يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان")
+    assert darmi_ok["is_valid_darmi"] is True
+    assert hds.validate_darmi_couplet("شطر يتيم فقط")["is_valid_darmi"] is False
+
+    mimar_ok = hds.validate_mimar_stanza(
+        "يا دار وين احبابنا الطيبين\nراحوا وظلت وحشة الصيوانين\nبچيت عليهم بالدمع والعلين\nظليت وحدي ومهجتي عالجمر"
+    )
+    assert mimar_ok["is_valid_mimar"] is True
+    assert hds.validate_mimar_stanza("سطر واحد\nسطر ثاني")["is_valid_mimar"] is False
+
+    # 4. NC62: Vocal-Forward Sovereignty Gate (blocks buried vocals < +1.5 dB; karbalaei_studio_master enforces >= +3.5 dB!)
+    sr = 16000
+    t_arr = np.linspace(0.0, 4.0, 4 * sr, endpoint=False)
+    buried_mid = 0.08 * np.sin(2.0 * np.pi * 220.0 * t_arr) + 0.05 * np.sin(2.0 * np.pi * 900.0 * t_arr)
+    loud_side = 0.30 * np.sin(2.0 * np.pi * 650.0 * t_arr + 0.6)
+    st_buried = np.column_stack((buried_mid + loud_side, buried_mid - loud_side))
+    vf_bad = hds.measure_vocal_forward_waqar_balance_v68(st_buried, sample_rate=sr)
+    assert vf_bad["lead_to_accompaniment_db"] < 1.5
+    assert vf_bad["vocal_forward_waqar_passed"] is False
+
+    buried_wav = tmp_path / "buried_pop_mix.wav"
+    repaired_wav = tmp_path / "vocal_forward_master.wav"
+    wavfile.write(str(buried_wav), sr, np.clip(st_buried * 32767, -32768, 32767).astype(np.int16))
+    ev_buried = hds.evaluate_six_pillars_hussaini_work_v65(str(buried_wav), expected_maqam="bayati", target_bpm=60.0)
+    assert "pillar_6_mixing_and_mastering" in ev_buried["failed_pillars"]
+
+    m_vf = hds.process_audio_file(str(buried_wav), str(repaired_wav), mode="karbalaei_studio_master", bpm=60.0)
+    assert m_vf["vocal_forward_waqar_passed"] is True
+    assert m_vf["lead_to_accompaniment_db"] >= 2.5
+
+    assert hds.main(["--genre", "zafah", "--dialect", "iraqi", "--maqam-drone", "rast", "--bpm", "104"]) == 0
+    assert hds.main(["--genre", "mawlid", "--dialect", "bahrani", "--bpm", "100"]) == 0
+    assert hds.main(["--validate-darmi", "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان"]) == 0
+    assert hds.main(["--validate-mimar", "يا دار وين احبابنا الطيبين\\nراحوا وظلت وحشة الصيوانين\\nبچيت عليهم بالدمع والعلين\\nظليت وحدي ومهجتي عالجمر"]) == 0
+    assert hds.main(["--audit-vocal-forward", str(repaired_wav)]) == 0
