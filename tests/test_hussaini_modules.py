@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V69.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 83."""
-    assert hds.SKILL_VERSION == "V69.0 OMNI-ARCHITECT"
+    """Verify V70.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 84."""
+    assert hds.SKILL_VERSION == "V70.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -187,6 +187,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_83_v69_round5_flowmusic_mechanics_prefix_glottal_and_anti_gibberish_outro.md",
     )
+    v70_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_84_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts_engine.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -206,13 +212,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v67_module_doc)
     assert os.path.isfile(v68_module_doc)
     assert os.path.isfile(v69_module_doc)
+    assert os.path.isfile(v70_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V69.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V70.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2132,3 +2139,97 @@ def test_v69_flowmusic_mechanics_prefix_glottal_anti_gibberish_outro_and_detrend
     assert stab_glide["median_vocal_f0_hz"] > 240.0
     assert stab_glide["strained_throat_harshness"] is False
     assert stab_glide["stability_passed"] is True
+
+
+def test_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts():
+    """Verify V70.0 Module 84 (NC66-NC69): Fusha Qaf firewall, NC67 self-veto fix, NC68 clean Extend & NC69 4 Sacred Arts."""
+    # 1. NC66: Fusha Qaf sovereignty — Classical Arabic 'قلبي / أقول / حقه / قبلك' MUST NEVER turn into colloquial 'گ'!
+    fusha_tw = hds.format_clean_lyrics_for_lyria35(
+        "يا ربّ قلبي بالرجاء يقول .. الصبر في درب الهدى مقبول",
+        dialect="fusha",
+        target_bpm=74.0,
+    )["clean_lyria35_lyrics"]
+    assert "قلبي" in fusha_tw and "يقول" in fusha_tw and "الصبر" in fusha_tw
+    assert "گ" not in fusha_tw and "الصَبُر" not in fusha_tw
+
+    # Expanded NC63-A/NC66 prefix-glottal healing in colloquial Iraqi
+    iq_glottal = hds.format_clean_lyrics_for_lyria35(
+        "شلت الجرح بإيدي .. وبأحزاني صحت بأنين وبألم",
+        dialect="iraqi",
+        target_bpm=60.0,
+    )["clean_lyria35_lyrics"]
+    assert "بيدي" in iq_glottal and "وبروحي أحزاني" in iq_glottal
+    assert "بالأنين" in iq_glottal and "بالألم" in iq_glottal
+
+    # 2. NC67 + NC68: Unwrapped V70 Mustahal passes nc63_v69_round5_ready=True, symmetric 34s Mustahals & clean Extend sound
+    ishlon_full = (
+        "[المستهل]\n"
+        "(إِشلون أعوفك .. عالغَبره مطروح)\n"
+        "(يا نور عيني .. يا غالي الروح)\n"
+        "(يَبن البَتوله .. ودَمْعي مفضوح)\n"
+        "(يا نور عيني .. يا غالي الروح)\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الخيمه .. مفجوعه بأحزان\n"
+        "شِفتك على الرَمضى .. غافي وعطشان\n"
+        "ناديت يا خويه .. والصَدُر نيران\n"
+        "ضاع الخدر بَعدك .. والجَرح مفتوح\n"
+        "[الكسرة الأولى]\n"
+        "بَعدك يَبو اليِمّه .. ياهو يجيلي\n"
+        "ذبلانه عالتَلّه .. والهَمّ دليلي\n"
+        "تِرضى أرجع وحدي .. ودَلّالي مجروح\n"
+        "[النزلة الثانية]\n"
+        "يمّك وگف دَمعي .. يحرس جراحك\n"
+        "يا خويه ما يطفى .. نوحي بصياحك\n"
+        "عالتَلّه أتانيّك .. يمتى صباحك\n"
+    )
+    lat_pkg = hds.build_omni_sacred_vocal_package_v70(
+        ishlon_full, genre="latmiya", title="إشلون أعوفك", dialect="iraqi", maqam="saba_zamzam", bpm=60
+    )
+    assert lat_pkg["preflight_orthoepy_and_prosody_audit"]["v64_iraqi_preflight_passed"] is True
+    assert lat_pkg["preflight_orthoepy_and_prosody_audit"]["nc63_v69_round5_ready"] is True
+    p1_lat = lat_pkg["flowmusic_package"]["part_1_stage1_root_stanza1_only"]
+    assert "[Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]" in p1_lat["method_2_primary_stage_json"]["sound_description"]
+    canon_lyrics = p1_lat["method_1_secondary_compose"]["compose_canonical_lyria35_lyrics"]
+    assert "[Chorus]" in canon_lyrics and "[Verse 1]" in canon_lyrics and "[Bridge]" in canon_lyrics
+    assert "[Intro]" not in canon_lyrics and "[Outro]" not in canon_lyrics
+    ext_parts = lat_pkg["flowmusic_package"]["parts_2_to_n_isolated_3line_extends"]
+    assert len(ext_parts) >= 1
+    ext_snd = ext_parts[0]["method_2_primary_extend_json"]["sound_description"].lower()
+    assert "4-second" not in ext_snd and "2:05" not in ext_snd
+
+    # 3. NC69: Test Na'i (0 BPM Abudhiyah), Tawashih (Fusha Hijaz), and Nasheed (Fusha Bayati) packages & CLI
+    nai_pkg = hds.build_omni_sacred_vocal_package_v70(
+        "أَنَا المَهْضُومُ يَا زَهْرَاءُ وَجْدِي\nعَلَى الخَدَّيْنِ دَمْعُ العَيْنِ وَجْدِي\nبِأَرْضِ الطَّفِّ ظَامِي القَلْبِ وَجْدِي\nغَرِيبُ الدَّارِ مَسْلُوبُ الهَوِيَّه",
+        genre="nai",
+        dialect="iraqi",
+        maqam="lami",
+        bpm=0,
+    )
+    assert nai_pkg["detected_nai_meter"] == "abudhiyah"
+    assert nai_pkg["bpm"] == 0 and "lami" in nai_pkg["method_2_primary_stage_json"]["sound_description"].lower()
+
+    tw_pkg = hds.build_omni_sacred_vocal_package_v70(
+        "[المطلع]\nمولاي صلّ وسلّم دائماً أبدا .. على حبيبك خير الخلق كلّهم\n[الدور]\nيا ربّ قلبي بباب الجود يبتهل .. يقول أنت رجائي حين أرتحل",
+        genre="tawashih",
+        dialect="fusha",
+        maqam="hijaz",
+        bpm=74,
+    )
+    assert tw_pkg["nc66_fusha_qaf_firewall_active"] is True
+    assert "قلبي" in tw_pkg["method_1_secondary_compose"]["lyrics"]
+    assert "يقول" in tw_pkg["method_1_secondary_compose"]["lyrics"]
+    assert "گ" not in tw_pkg["method_1_secondary_compose"]["lyrics"]
+
+    ns_pkg = hds.build_omni_sacred_vocal_package_v70(
+        "[اللازمة]\nنور الهدى في قلبي أشرقا\n[المقطع الأول]\nيقول فؤادي للورى صادقاً",
+        genre="nasheed",
+        dialect="fusha",
+        maqam="bayati",
+        bpm=90,
+    )
+    assert ns_pkg["nc66_fusha_qaf_firewall_active"] is True
+    assert "قلبي" in ns_pkg["method_1_secondary_compose"]["lyrics"]
+
+    assert hds.main(["--build-sacred-package", "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان", "--genre", "nai", "--maqam-drone", "lami"]) == 0
+    assert hds.main(["--build-sacred-package", "[المطلع]\nيا رب قلبي يقول الله", "--genre", "tawashih", "--dialect", "fusha"]) == 0
+    assert hds.main(["--build-sacred-package", "[اللازمة]\nنور الهدى في قلبي", "--genre", "nasheed", "--dialect", "fusha"]) == 0
