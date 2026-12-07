@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V70.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V69.0 OMNI-ARCHITECT & V68.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "2b6c2c3242ebc6d3ba94117e77ebfa128c02b2a9",
+    "skill_version": "V71.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V70.0 OMNI-ARCHITECT & V69.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "036592ca7b844e5aed067e6119ad08b74a19ecbc",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://www.flowmusic.app/",
     "target_engines": [
@@ -2118,8 +2118,14 @@
     "masterwork_177_mp3_direction_blueprints": {
       "tracks_in_library": 177,
       "deep_anatomy_sample": 10,
-      "pitch_arc_range_semitones": [6.8, 11.9],
-      "stereo_expansion_range_db": [3.1, 6.2],
+      "pitch_arc_range_semitones": [
+        6.8,
+        11.9
+      ],
+      "stereo_expansion_range_db": [
+        3.1,
+        6.2
+      ],
       "blueprints": [
         "vintage_telephone_intro_to_full_drop (300-2800Hz Al-Akraf intro)",
         "cadential_qada_rhythm_mute_shift (الكعدة الحسينية)",
@@ -2205,8 +2211,22 @@
       "ajam"
     ],
     "multi_maqam_melodic_fingerprint_count": 16,
-    "supported_dialects": ["iraqi", "bahrani", "qatifi", "iraqi_bahrani", "fusha"],
-    "supported_sacred_genres": ["latmiya", "nai", "nasheed", "jalwat", "ibtihalat", "tawashih", "muwashah"],
+    "supported_dialects": [
+      "iraqi",
+      "bahrani",
+      "qatifi",
+      "iraqi_bahrani",
+      "fusha"
+    ],
+    "supported_sacred_genres": [
+      "latmiya",
+      "nai",
+      "nasheed",
+      "jalwat",
+      "ibtihalat",
+      "tawashih",
+      "muwashah"
+    ],
     "v61_live_experiments_lab": {
       "experiments_executed": 3,
       "total_cumulative_flow_experiments": 32,
@@ -2229,7 +2249,16 @@
     "module_reference": "references/modules/module_76_v62_waqar_fiqh_orchestral_six_families_qarid_atwar_and_multi_platform_lufs.md",
     "source_research_absorbed": "موسيقى الوقار والشجن (code_artifact (1).html) — Fiqh Waqar criterion, Axis-5 6 orchestral families, Qarid Atwar, Dialect-Hybrid Operettas & Multi-Platform EBU R128",
     "multi_maqam_melodic_fingerprint_count": 19,
-    "supported_sacred_genres": ["latmiya", "nai", "nasheed", "jalwat", "ibtihalat", "tawashih", "muwashah", "operetta"],
+    "supported_sacred_genres": [
+      "latmiya",
+      "nai",
+      "nasheed",
+      "jalwat",
+      "ibtihalat",
+      "tawashih",
+      "muwashah",
+      "operetta"
+    ],
     "orchestral_six_families_count": 6,
     "multi_platform_lufs_targets": {
       "streaming": -14.0,
@@ -2267,8 +2296,14 @@
     },
     "iraqi_basim_10track_5cent_ground_truth": {
       "tracks_analyzed": 10,
-      "stepwise_conjunct_motion_pct_range": [58.9, 81.4],
-      "microtonal_non_12tet_pct_range": [16.8, 30.1],
+      "stepwise_conjunct_motion_pct_range": [
+        58.9,
+        81.4
+      ],
+      "microtonal_non_12tet_pct_range": [
+        16.8,
+        30.1
+      ],
       "mandatory_iraqi_phonetics": [
         "100% merged emphatic interdental [ðˤ] (ظ) for both ض and ظ",
         "Majhul monophthongs [ē/ī] and [ō] (حْسِين، زِينَب، وِين، لِيل، اليُوم)",

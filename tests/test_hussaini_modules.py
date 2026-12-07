@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V70.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 84."""
-    assert hds.SKILL_VERSION == "V70.0 OMNI-ARCHITECT"
+    """Verify V71.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 85."""
+    assert hds.SKILL_VERSION == "V71.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -193,6 +193,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_84_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts_engine.md",
     )
+    v71_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_85_v71_round7_medial_gemination_ban_zero_inversion_and_kasra_wannah_mastery.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -213,13 +219,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v68_module_doc)
     assert os.path.isfile(v69_module_doc)
     assert os.path.isfile(v70_module_doc)
+    assert os.path.isfile(v71_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V70.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V71.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2233,3 +2240,71 @@ def test_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts():
     assert hds.main(["--build-sacred-package", "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان", "--genre", "nai", "--maqam-drone", "lami"]) == 0
     assert hds.main(["--build-sacred-package", "[المطلع]\nيا رب قلبي يقول الله", "--genre", "tawashih", "--dialect", "fusha"]) == 0
     assert hds.main(["--build-sacred-package", "[اللازمة]\nنور الهدى في قلبي", "--genre", "nasheed", "--dialect", "fusha"]) == 0
+
+
+def test_v71_round7_medial_gemination_ban_zero_inversion_and_kasra_wannah_mastery(tmp_path):
+    """Verify V71.0 Module 85 (NC70-NC74): medial-vowel gemination ban, zero-inversion acoustics, [Verse 2] outline & studio master."""
+    # 1. NC70: Medial short vowels on plain stems ('كفَن', 'سَنَد', 'تِقبَل', 'الدُخّان', 'التِربان') are caught as G2P gemination/glide traps
+    pf_bad = hds.audit_iraqi_latmiya_preflight_v64(
+        "[المستهل]\nظَلّيت وحدي .. بليل الظلام\n[النزلة الأولى]\nجيتك من الدُخّان .. ودَلّالي مذبوح\n"
+        "شفتك على التِربان .. ومغَطّى بجروح\nأمسح دماك بدمع .. والعَبره ما تروح\nجسمك بلايا كفَن .. مطروح بالسهام\n",
+        target_bpm=60.0,
+        allow_unwrapped_mustahal=True,
+    )
+    assert pf_bad["v64_iraqi_preflight_passed"] is False
+    joined_traps = " | ".join(pf_bad["lyria_g2p_cluster_landmines"])
+    assert "كفَن" in joined_traps and "الدُخّان" in joined_traps and "التِربان" in joined_traps
+
+    # Clean V71 poem with plain unambiguous stems + surgical homograph locks ('والعَبره', 'دَلّالي', 'عالتُربه', 'ظَلّيت') passes 100%!
+    clean_v71_poem = (
+        "[المستهل]\n"
+        "ظليت وحدي .. بليل الظلام\n"
+        "عالتربه جسمك .. وتصيح الأيتام\n"
+        "صدرك كسير .. ومرضوضه العظام\n"
+        "عالتربه جسمك .. وتصيح الأيتام\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الدخان .. ودلالي مذبوح\n"
+        "شفتك على التربان .. ومغطى بجروح\n"
+        "أمسح دماك بدمع .. والعبره ما تروح\n"
+        "جسمك بلايا كفن .. مطروح بسهام\n"
+        "[الكسرة الأولى]\n"
+        "رقيه تلوذ بثوبي .. وتنادي عالماي\n"
+        "ترجف بليل الخوف .. وما ظل سند وياي\n"
+        "خويه بظلام الطف .. ما تقبل تنام\n"
+        "[النزلة الثانية]\n"
+        "صديت للمشرعه .. أنخى أبو الجود\n"
+        "يم النهر طايح .. ومقطوعه الزنود\n"
+        "والعيله بالصحرا .. تنتظره يعود\n"
+    )
+    pkg71 = hds.build_omni_sacred_vocal_package_v70(
+        clean_v71_poem, genre="latmiya", title="ظليت وحدي بليل الظلام", dialect="iraqi", maqam="saba_zamzam", bpm=60
+    )
+    assert pkg71["preflight_orthoepy_and_prosody_audit"]["v64_iraqi_preflight_passed"] is True
+    assert pkg71["preflight_orthoepy_and_prosody_audit"]["nc63_v69_round5_ready"] is True
+
+    # 2. NC71 + NC72 + NC73: Zero-inversion positive sound prompt, monophonic Zannah, [Verse 2] anti-cutoff & zero silent Arabic tags
+    m1 = pkg71["flowmusic_package"]["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
+    pos_snd = m1["sound_v71_zero_inversion_positive"].lower()
+    for banned_neg_token in ("piano", "oud", "strings", "drums", "whip", "slap", "handclaps", "vocal-pad"):
+        assert banned_neg_token not in pos_snd
+    assert "monophonic human zannah" in pos_snd
+    assert "[Intro] -> [Chorus] -> [Verse 1] -> [Verse 2] -> [Chorus] -> [Outro]" in m1["sound_v71_zero_inversion_positive"]
+    v2_lyrics = m1["compose_v71_verse2_no_bridge_cutoff_lyrics"]
+    assert "[Verse 2]" in v2_lyrics and "[Bridge]" not in v2_lyrics
+    assert "والعَبره" in v2_lyrics and "عالتُربه" in v2_lyrics and "ظَلّيت" in v2_lyrics and "دَلّالي" in v2_lyrics
+    assert "كفَن" not in v2_lyrics and "كفن" in v2_lyrics
+    j_verb = m1["json_v71_zero_stage_leak_verbatim"]
+    assert "[مقدمة خافتة]" not in j_verb and "[خاتمة صامتة]" not in j_verb
+
+    # 3. NC74: Upgraded karbalaei_studio_master (215 Hz mud cleanup + 62 Hz chest warmth + >= 3.8 dB Vocal-Forward)
+    sr = 44100
+    t_s = np.linspace(0.0, 2.0, sr * 2, endpoint=False)
+    lead_sig = 0.25 * np.sin(2.0 * np.pi * 196.0 * t_s) + 0.08 * np.sin(2.0 * np.pi * 62.0 * t_s)
+    side_sig = 0.06 * np.sin(2.0 * np.pi * 392.0 * t_s)
+    in_wav = tmp_path / "v71_in.wav"
+    out_wav = tmp_path / "v71_master.wav"
+    stereo_pcm = np.clip(np.column_stack((lead_sig + side_sig, lead_sig - side_sig)) * 32767.0, -32767, 32767).astype(np.int16)
+    wavfile.write(str(in_wav), sr, stereo_pcm)
+    res_m = hds.master_lyria_studio_latmiya_v66(str(in_wav), str(out_wav), bpm=60.0, no_synth_rhythm=True)
+    assert res_m["vocal_forward_waqar_passed"] is True
+    assert res_m["lead_to_accompaniment_db"] >= 3.8

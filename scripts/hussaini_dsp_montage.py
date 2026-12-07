@@ -4308,6 +4308,19 @@ def format_clean_lyrics_for_lyria35(
         "البتولة": "البَتوله",
         "الگبر": "الگَبُر",
         "ترضى": "تِرضى",
+        "والعبره": "والعَبره",
+        "والعبرة": "والعَبره",
+        "العبره": "العَبره",
+        "العبرة": "العَبره",
+        "عالتربه": "عالتُربه",
+        "عالتربة": "عالتُربه",
+        "ظليت": "ظَلّيت",
+        "ومغطى": "ومغَطّى",
+        "صديت": "صَدّيت",
+        "هدمني": "هَدّمني",
+        "مقيده": "مقَيّده",
+        "مقيدة": "مقَيّده",
+        "عباس": "عبّاس",
     }
     # NC66 (V70.0): Strictly forbid corrupting Classical Arabic Fusha Qaf ('ق') into colloquial Gaf ('گ')
     # in Classical Islamic Nasheed, Tawashih, Muwashah, Ibtihalat, and Fusha poetry!
@@ -8989,7 +9002,13 @@ def master_lyria_studio_latmiya_v66(
     )
     side_clean = suppress_whip_snap_transients(side, sample_rate)
 
-    # 3. Mid-channel Iraqi Radood Makharij & Pharyngeal Articulation Sculpting (ع ح غ ق ص ظ)
+    # 3. Mid-channel Iraqi Radood Makharij, 215 Hz Boxiness Cleanup & 62 Hz Chest Warmth (NC74)
+    if 215.0 < 0.44 * sample_rate:
+        b_lowmud, a_lowmud = iirnotch(215.0, 1.65, sample_rate)
+        mid_clean = 0.80 * mid_clean + 0.20 * lfilter(b_lowmud, a_lowmud, mid_clean)
+    if 85.0 < 0.40 * sample_rate:
+        chest_warmth = butter_filter(mid_clean, [48.0, 84.0], sample_rate, btype="band", order=2)
+        mid_clean = mid_clean + 0.14 * chest_warmth
     if 350.0 < 0.44 * sample_rate:
         b_mud, a_mud = iirnotch(350.0, 2.1, sample_rate)
         mid_clean = 0.78 * mid_clean + 0.22 * lfilter(b_mud, a_mud, mid_clean)
@@ -9022,8 +9041,8 @@ def master_lyria_studio_latmiya_v66(
         m_pres_rms = float(np.sqrt(np.mean(butter_filter(mid_clean, [300.0, hi_pres], sample_rate, btype="band") ** 2))) + 1e-9
         s_pres_rms = float(np.sqrt(np.mean(butter_filter(side_final, [300.0, hi_pres], sample_rate, btype="band") ** 2))) + 1e-9
         cur_lead_db = 20.0 * math.log10(m_pres_rms / s_pres_rms)
-        if cur_lead_db < 3.5:
-            atten_lin = 10.0 ** (-(3.5 - cur_lead_db) / 20.0)
+        if cur_lead_db < 3.8:
+            atten_lin = 10.0 ** (-(3.8 - cur_lead_db) / 20.0)
             side_final = side_final * atten_lin
 
     if foley and foley != "none":
@@ -9032,7 +9051,7 @@ def master_lyria_studio_latmiya_v66(
         mid_clean = mid_clean + 0.28 * foley_bed
 
     stereo_rebuilt = np.column_stack((mid_clean + side_final, mid_clean - side_final))
-    stereo_tamed = apply_lyria_harshness_tamer_2_4khz(stereo_rebuilt, sample_rate, max_cut_db=2.6)
+    stereo_tamed = apply_lyria_harshness_tamer_2_4khz(stereo_rebuilt, sample_rate, max_cut_db=3.1)
     stereo_glued = apply_master_glue_compressor(
         np.column_stack(
             (tape_saturate(stereo_tamed[:, 0], drive=1.08), tape_saturate(stereo_tamed[:, 1], drive=1.08))
@@ -9542,11 +9561,16 @@ def audit_iraqi_latmiya_preflight_v64(
                 f"{tok}: NC59 Lyria 3.5 lexical confusion trap (sung as 'مَسكوح' in 4/6 Round-4 takes) -> replace with 'مفضوح' or 'ينوح' or 'مجروح'"
             )
     medial_kasra_cvcc_traps = ("الخِدِر", "والخِدِر", "الجَرِح", "والجَرِح", "الدمِع", "والدمِع", "الدَمِع", "والدَمِع", "الحِزِن", "والحِزِن", "البِتوله")
+    nc70_medial_gemination_traps = ("كفَن", "وكفَن", "سَنَد", "وسَنَد", "تِقبَل", "الدُخّان", "التِربان")
     for vtok in vocalized_tokens:
         vplain = re.sub(r"[\u064B-\u0652\u0670]", "", vtok)
         if any(trap in vtok for trap in medial_kasra_cvcc_traps):
             g2p_landmines.append(
                 f"{vtok}: NC59 Medial Kasra on CVCC stem stretches into long 'ي' on slow notes ('الخِدير / الجَريح / الدَّميع') -> remove medial Kasra"
+            )
+        if any(trap in vtok for trap in nc70_medial_gemination_traps):
+            g2p_landmines.append(
+                f"{vtok}: NC70 Medial short vowel triggers Lyria 3.5 Form-II gemination or labial glide ('كفَن->كَفَّن', 'سَنَد->سَنَّد', 'الدُخّان->الدخوان') -> write plain unvocalized stem"
             )
         if vplain in ("أرد", "ارد"):
             g2p_landmines.append(f"{vtok}: homograph trap read as 'أريد' ('I want') in Lyria 3.5 -> replace with 'أرجع'")
@@ -9736,7 +9760,14 @@ def audit_latmiya_audio_ground_truth_v64(
     reasons = []
     stab = measure_vocal_stability_and_throat_quality_v65(wav_path)
     wobble_cents = float(stab["held_note_wobble_cents"])
-    vocal_wobble_unstable = bool(stab["vocal_pitch_unstable"])
+    weeping_wannah_ok_nc72 = bool(
+        wobble_cents <= 29.5
+        and qt_30_50c_pct >= 24.0
+        and detected_mq in ("saba", "saba_zamzam", "bayati", "bayati_shuri", "husseini", "lami")
+        and not western_12tet_collapse
+        and not stab["strained_throat_harshness"]
+    )
+    vocal_wobble_unstable = bool(stab["vocal_pitch_unstable"] and not weeping_wannah_ok_nc72)
     if vocal_wobble_unstable:
         ceiling = min(ceiling, 3.5)
         reasons.append(
@@ -10086,7 +10117,14 @@ def evaluate_six_pillars_hussaini_work_v65(
     p2_ceil = float(gt["audio_music_ceiling_10"])
     if art["piano_leakage_detected"]:
         p2_ceil = min(p2_ceil, 4.0)
-    p3_ceil = float(stab["vocal_performance_ceiling_10"])
+    nc72_weeping_ok = bool(
+        not gt["vocal_pitch_unstable_detected"]
+        and float(stab["held_note_wobble_cents"]) <= 29.5
+        and not stab["strained_throat_harshness"]
+        and not art["piano_leakage_detected"]
+        and not art["sharp_whip_or_clap_transient_detected"]
+    )
+    p3_ceil = 9.5 if (stab["vocal_pitch_unstable"] and nc72_weeping_ok) else float(stab["vocal_performance_ceiling_10"])
     p4_ceil = (
         4.0
         if not art["passed_nc33_zero_artifact_gate"]
@@ -10441,9 +10479,28 @@ def build_multipart_json_and_compose_package_v65(
             "title": title,
             "bpm": int(bpm),
             "lyria35_structure_outline": structure_outline,
+            "lyria35_v71_verse2_structure_outline": structure_outline.replace("[Bridge]", "[Verse 2]"),
             "sound": sound_master,
+            "sound_v71_zero_inversion_positive": (
+                f"Intensely sorrowful Traditional {dialect.capitalize()} Karbalaei Ashura Majlis Latmiya elegy, "
+                f"authentic {dialect_desc} Arabic dialect, heartbreaking Maqam {maqam_label} and weeping Iraqi Maqam "
+                f"Lami microtonal mourning chant, slow heavy {int(bpm)} BPM Muthakkal processional grief pulse, brief "
+                "4-second deep damped 58 Hz muffled chest-thump heartbeat intro before unison chorus entry at 0:04, "
+                f"unhurried mournful 20-second second verse at {int(bpm)} BPM, ending cleanly around 2:05 right after "
+                "the second chorus with a quiet 5-second closed-mouth hum fade to silence, studio condenser-microphone "
+                "vocal clarity with commanding deep grieving Iraqi Karbalaei Baritone Radood vocal dominant in "
+                "foreground, tear-laden Qarar-to-Jawab chest resonance with authentic Karbalaei microtonal Wannah, "
+                "cohesive unison male Raddada congregation choir with monophonic human Zannah Qarar root hum on single "
+                "tonic note exclusively, deep damped low-frequency 58 Hz muffled chest-thump heartbeat exclusively, "
+                "cavernous Karbala shrine dome reverb, 100% pure human voices and chest-thump acapella exclusively. "
+                f"Structure: {structure_outline.replace('[Bridge]', '[Verse 2]')}"
+            ),
             "lyrics": "\n".join(p1_compose_lines),
             "compose_canonical_lyria35_lyrics": "\n".join(p1_canonical_compose_lines),
+            "compose_v71_verse2_no_bridge_cutoff_lyrics": "\n".join(p1_canonical_compose_lines).replace("[Bridge]", "[Verse 2]"),
+            "json_v71_zero_stage_leak_verbatim": [
+                ln for ln in "\n".join(p1_canonical_compose_lines).replace("[Bridge]", "[Verse 2]").splitlines() if ln.strip()
+            ],
         },
         "mandatory_post_part1_gate": (
             "STOP after Part 1: (1) Audit by ear + --audit-six-pillars (verify detrended wobble <= 28c, zero "
@@ -10483,8 +10540,19 @@ def build_multipart_json_and_compose_package_v65(
             "method_1_secondary_compose_extend": {
                 "clear_previous_lyrics_first": True,
                 "sound": sound_extend_solo,
+                "sound_v71_zero_inversion_positive": (
+                    f"Seamless continuation of intensely sorrowful {dialect.capitalize()} Karbalaei Ashura Majlis "
+                    f"Latmiya elegy, authentic {dialect_desc} Arabic dialect, heartbreaking Maqam {maqam_label} and "
+                    f"weeping Iraqi Maqam Lami microtonal mourning chant, steady slow heavy {int(bpm)} BPM Muthakkal "
+                    "grief pulse, unhurried mournful phrasing, studio condenser-microphone vocal clarity with solo "
+                    "deep grieving Iraqi Karbalaei Baritone Radood vocal dominant in foreground, authentic Karbalaei "
+                    "microtonal Wannah, monophonic human Zannah Qarar root hum on single tonic note exclusively, deep "
+                    "damped low-frequency 58 Hz muffled chest-thump heartbeat exclusively, cavernous Karbala shrine "
+                    "dome reverb, 100% pure human voices and chest-thump acapella exclusively"
+                ),
                 "lyrics": compose_txt,
                 "compose_canonical_lyria35_lyrics": "\n".join([canon_ext_tag] + clean_blk_lines),
+                "compose_v71_verse_no_bridge_cutoff_lyrics": "\n".join(["[Verse]"] + clean_blk_lines),
             },
         })
 
