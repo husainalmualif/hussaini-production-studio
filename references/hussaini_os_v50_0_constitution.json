@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V71.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V70.0 OMNI-ARCHITECT & V69.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "036592ca7b844e5aed067e6119ad08b74a19ecbc",
+    "skill_version": "V72.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V71.0 OMNI-ARCHITECT & V70.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "1623440880c54fdb11ca2516c661fd20204ff303",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://www.flowmusic.app/",
     "target_engines": [

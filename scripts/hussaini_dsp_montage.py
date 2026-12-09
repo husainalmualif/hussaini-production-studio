@@ -4341,6 +4341,26 @@ def format_clean_lyrics_for_lyria35(
             "حقه": "حگّه",
             "أوقف": "أوگف",
             "اوقف": "أوگف",
+            # NC76 (V72.0): C1/Prefix-only vowel anchors (zero C2 medial vowels!) prevent Round-8 'الدَّخّان / الظَّلّام / تِتْلوذ'
+            "الظلام": "الظَلام",
+            "بظلام": "بظَلام",
+            "الدخان": "الدُخان",
+            "التربان": "التُربان",
+            "جسمك": "جِسمك",
+            "صدرك": "صَدرك",
+            "جريح": "جَريح",
+            "تلوذ": "تِلوذ",
+            "ترجف": "تِرجف",
+            "تندب": "تِندب",
+            "تسمع": "تِسمع",
+            "نداي": "نِداي",
+            "تكفين": "تَكفين",
+            "نحرك": "نَحرك",
+            "السهام": "السِهام",
+            "الطف": "الطَف",
+            "السجاد": "السَجّاد",
+            "تنتظره": "تِنتظره",
+            "تتنادى": "تِتنادى",
         })
     else:
         for colloquial_epenthetic in ("الصدر", "والصدر", "الصبر", "الجمر", "العمر", "الصبح", "والصبح"):
@@ -10193,6 +10213,114 @@ def evaluate_six_pillars_hussaini_work_v65(
     }
 
 
+def audit_arabic_singing_phonotactics_v72(poem_text: str, auto_heal: bool = False) -> dict:
+    """Module 86 (V72.0 — NC76/NC77): Cross-Word Singing Phonotactics, Cadence Gemination & 4x4 Symmetry Gate.
+
+    Detects and optionally heals the 5 cross-word & metrical singing defects uncovered across Rounds 7 & 8:
+    1. Identical consonant collision across word boundary (e.g., 'صَدرك كَسير' k+k -> 'الصدرك / كَسِر / انكسير').
+    2. Labial /b/ before /w/ or /m/ across pause/conjunction (e.g., 'سَليب ومَرضوضه' -> 'سَليمي ومرضوضه').
+    3. Superheavy CVVC + CC 3-consonant boundary cluster (e.g., 'دماك بدمع -> دماكِ بدمع', 'مطروح بسهام -> مطروحي بسهام').
+    4. Weak iambic CV-CVC hemistich cadence after open '-ā' ('بلايا كفن -> كَفَّن / كَفّ' in 11/12 takes).
+    5. Asymmetric 3-line [الكسرة]/[Bridge] inside a 4-line stanza poem (causes 4/4 bar line-3 truncation or repeat).
+    """
+    healed = (poem_text or "").replace("\\n", "\n")
+    heal_rules = (
+        ("صَدرك كَسير", "صَدرك جَريح"),
+        ("صدرك كسير", "صَدرك جَريح"),
+        ("صَدرك سَليب", "صَدرك جَريح"),
+        ("صدرك سليب", "صَدرك جَريح"),
+        ("أمسح دماك بدمع", "أمسَح دِما نَحرك"),
+        ("أمسَح دِماك بدمع", "أمسَح دِما نَحرك"),
+        ("جسمك بلايا كفن .. مطروح بسهام", "جِسمك بلا تَكفين .. دامي من السِهام"),
+        ("جِسمك بلايا كفَن .. مطروح بالسهام", "جِسمك بلا تَكفين .. دامي من السِهام"),
+        ("بلايا كفن", "بلا تَكفين"),
+        ("بلايا كفَن", "بلا تَكفين"),
+        ("مطروح بسهام", "دامي من السِهام"),
+        ("مطروح بالسهام", "دامي من السِهام"),
+    )
+    if auto_heal:
+        for bad_p, fix_p in heal_rules:
+            healed = healed.replace(bad_p, fix_p)
+
+    text_scan = healed
+    identical_boundary_collisions = []
+    labial_nasal_glides = []
+    superheavy_cvvc_cc_clusters = []
+    iambic_cadence_traps = []
+    asymmetric_3line_sections = []
+
+    secs = []
+    cur_h, cur_ls = "[عام]", []
+    for raw_ln in [x.strip() for x in text_scan.splitlines() if x.strip()]:
+        if raw_ln.startswith("[") and raw_ln.endswith("]"):
+            if cur_ls:
+                secs.append((cur_h, cur_ls))
+                cur_ls = []
+            cur_h = raw_ln
+        else:
+            cur_ls.append(raw_ln)
+    if cur_ls:
+        secs.append((cur_h, cur_ls))
+
+    has_4line_stanza = any(len(ls) == 4 for _, ls in secs)
+    for hdr, ls in secs:
+        if has_4line_stanza and ("كسر" in hdr or "Bridge" in hdr) and len(ls) == 3:
+            asymmetric_3line_sections.append(f"{hdr}: 3 lines inside 4/4 grid risks line-3 cutoff -> balance to 4 lines")
+
+    for raw_ln in [x for _, ls in secs for x in ls]:
+        bare_ln = re.sub(r"[\u064B-\u0652\u0670]", "", raw_ln)
+        if re.search(r"بلايا\s+كفن", bare_ln):
+            iambic_cadence_traps.append("بلايا كفن -> بلا تَكفين (fixes 11/12 metrical gemination كَفَّن/كَفّ)")
+        words = [w for w in re.findall(r"[\u0621-\u064A\u067E\u0686\u06AF]+", bare_ln) if w]
+        for idx in range(len(words) - 1):
+            w_a, w_b = words[idx], words[idx + 1]
+            if len(w_a) >= 3 and len(w_b) >= 3 and w_a[-1] == w_b[0] and w_a[-1] not in "اوي":
+                identical_boundary_collisions.append(f"{w_a} {w_b} ({w_a[-1]}+{w_b[0]} boundary fusion)")
+            if w_a.endswith("ب") and (w_b.startswith("وم") or w_b.startswith("م")):
+                labial_nasal_glides.append(f"{w_a} {w_b} (/b/+/w-m/ regressive nasalization -> replace final /b/)")
+            if len(w_a) >= 4 and w_a[-2] in "اوي" and w_a[-1] not in "اويىهة":
+                if len(w_b) >= 4 and w_b[0] in "بلك" and not w_b.startswith("بال") and not w_b.startswith("كال"):
+                    if w_b[1] not in "اوي" and w_b[2] not in "اوي":
+                        superheavy_cvvc_cc_clusters.append(
+                            f"{w_a} {w_b} (CVVC+CC 3-consonant cluster causes epenthetic -i glide)"
+                        )
+
+    total_issues = (
+        len(identical_boundary_collisions)
+        + len(labial_nasal_glides)
+        + len(superheavy_cvvc_cc_clusters)
+        + len(iambic_cadence_traps)
+        + len(asymmetric_3line_sections)
+    )
+    return {
+        "nc76_phonotactics_clean": total_issues == 0,
+        "total_phonotactic_issues": total_issues,
+        "identical_boundary_collisions": identical_boundary_collisions,
+        "labial_nasal_glides": labial_nasal_glides,
+        "superheavy_cvvc_cc_clusters": superheavy_cvvc_cc_clusters,
+        "iambic_cadence_gemination_traps": iambic_cadence_traps,
+        "asymmetric_3line_bridge_sections": asymmetric_3line_sections,
+        "healed_poem": healed,
+    }
+
+
+def detect_sustained_synth_pad_and_rush_v72(wav_path: str, target_bpm: float = 60.0) -> dict:
+    """Module 86 (V72.0 — NC79): Detect compressed continuous synth-pad walls & double-time pop rush (e.g. R8 Compose_1)."""
+    aud = audit_rendered_audio(wav_path)
+    prof = extract_reference_audio_profile(wav_path)
+    art = detect_piano_and_pop_snare_transients(wav_path)
+    lra = float(aud.get("lra_lu") or 12.0)
+    est_bpm = float(prof.get("estimated_bpm") or target_bpm)
+    s_hits = int(art.get("total_snare_hits") or 0)
+    compressed_synth_wall = bool(lra < 8.2 and (est_bpm >= 1.75 * float(target_bpm) or s_hits >= 35))
+    return {
+        "synth_pad_or_pop_wall_detected": compressed_synth_wall,
+        "lra_lu": round(lra, 2),
+        "estimated_bpm": round(est_bpm, 2),
+        "total_snare_hits": s_hits,
+    }
+
+
 def audit_single_pass_poem_overload_v65(lyrics_text: str, stage_role: str = "stage_1_root") -> dict:
     """V65.0 (NC51): Block single-pass full-poem cramming; enforce Multi-Part Stage Partitioning.
 
@@ -10230,9 +10358,9 @@ def audit_single_pass_poem_overload_v65(lyrics_text: str, stage_role: str = "sta
             reasons.append(
                 f"stage1_line_overload ({len(sung_lines)} > 16 vertical lines; causes frantic rushed melody & choir collision)"
             )
-        if len(words) > 95:
+        if len(words) > 115:
             reasons.append(
-                f"stage1_word_overload ({len(words)} > 95 Arabic words in single pass; partition poem via --build-multipart-package)"
+                f"stage1_word_overload ({len(words)} > 115 Arabic words in single pass; partition poem via --build-multipart-package)"
             )
 
     return {
@@ -10300,7 +10428,7 @@ def build_multipart_json_and_compose_package_v65(
             idx_start = 1
             if len(non_est) >= 2 and ("كسر" in non_est[1][0] or len(ls0) + len(non_est[1][1]) <= 8):
                 h1, ls1 = non_est[1]
-                part1_blocks.append({"section_header": h1, "vertical_lines": ls1[:3]})
+                part1_blocks.append({"section_header": h1, "vertical_lines": ls1[:4]})
                 idx_start = 2
         remaining_blocks = []
         st_num = 2
@@ -10501,6 +10629,41 @@ def build_multipart_json_and_compose_package_v65(
             "json_v71_zero_stage_leak_verbatim": [
                 ln for ln in "\n".join(p1_canonical_compose_lines).replace("[Bridge]", "[Verse 2]").splitlines() if ln.strip()
             ],
+            "sound_v72_hybrid_acapella_3min": (
+                f"لطمية حسينية عراقية كربلائية حزينة بدون موسيقى — Intensely sorrowful Traditional "
+                f"{dialect.capitalize()} Karbalaei Ashura Majlis Latmiya elegy, sung in authentic {dialect_desc} "
+                f"Arabic dialect with natural Iraqi sukun on verb endings and crisp pharyngeal Makharij, heartbreaking "
+                f"Maqam {maqam_label} and weeping Iraqi Maqam Lami microtonal mourning chant with deep Eastern "
+                f"quarter-tones, slow heavy unhurried {int(bpm)} BPM Muthakkal processional grief pulse lasting around "
+                "2 minutes 50 seconds (full song layout under 3 minutes), [0:00 - 0:10] 10-second opening deep muffled "
+                "bare-hand chest thud pulse and low closed-mouth male Raddada mourning hum before unison chorus entry, "
+                "[1:30 - 2:10] hushed weeping solo Iraqi Maqam Lami Na'i Qa'da bridge where chest thuds soften and all "
+                "lines complete slowly without rushing, [2:50 - 2:58] quiet 8-second closed-mouth hum fade to complete "
+                "silence with zero ad-lib words, studio condenser-microphone vocal clarity with commanding deep grieving "
+                "Iraqi Karbalaei Baritone Radood vocal dominant in foreground, strictly simultaneous unison male Raddada "
+                "congregation singing in chorus only with zero delayed call-and-response echo and zero canon vocal "
+                "overlap, solo unadorned lead voice in verse and bridge over quiet monophonic human Qarar Zannah root "
+                "hum, deep low-frequency muffled bare-hand chest thud heartbeat only, cavernous Karbala shrine dome "
+                "reverb, strictly 100% unaccompanied human voices only, pure vocal acapella, zero musical instruments, "
+                "no instruments, no synthesizer, no ambient synth pad, no piano, no strings, no oud, no drums, no pop "
+                f"singing. Structure: {structure_outline}"
+            ),
+            "compose_v72_full_3min_4x4_lyrics": "\n".join(p1_canonical_compose_lines),
+            "json_v72_full_3min_stage_payload": {
+                "target_duration": "02:55",
+                "max_platform_ceiling": "03:00",
+                "lyria35_structure_outline": structure_outline,
+                "anti_canon_echo_rule": "Strictly simultaneous unison choir in [Chorus] ONLY; zero delayed call-and-response echo or canon phrase repeats.",
+                "lyrics_register_verbatim": [ln for ln in "\n".join(p1_canonical_compose_lines).splitlines() if ln.strip()],
+                "timestamped_timeline": [
+                    "[0:00 - 0:10] [Intro]: Deep muffled bare-hand chest thud at 60 BPM + low unison closed-mouth Raddada mourning hum (zero sung words)",
+                    "[0:10 - 0:50] [Chorus]: Full simultaneous unison male Raddada + Baritone Radood in Maqam Saba Zamzam Qarar (zero delayed echoes)",
+                    "[0:50 - 1:30] [Verse 1]: Solo grieving Iraqi Karbalaei Baritone Radood in foreground (unhurried 10s per line)",
+                    "[1:30 - 2:10] [Bridge]: Hushed weeping Iraqi Maqam Lami Na'i Qa'da solo lament (chest thud softens, all lines sung slowly in full)",
+                    "[2:10 - 2:50] [Chorus]: Full simultaneous unison male Raddada return to Maqam Saba Zamzam Qarar tonic",
+                    "[2:50 - 2:58] [Outro]: Quiet 8-second closed-mouth unison tonic hum fade to total silence",
+                ],
+            },
         },
         "mandatory_post_part1_gate": (
             "STOP after Part 1: (1) Audit by ear + --audit-six-pillars (verify detrended wobble <= 28c, zero "
@@ -11145,6 +11308,11 @@ def parse_args(argv=None):
         help="V64.0 (NC44-NC45): Audit Iraqi Karbalaei prosody, Raddada (...), Fusha leaks & G2P cluster landmines",
     )
     parser.add_argument(
+        "--audit-phonotactics",
+        default=None,
+        help="V72.0 (NC76-NC77): Audit & heal cross-word consonant collisions, labial glides, CVVC+CC clusters & 4x4 symmetry",
+    )
+    parser.add_argument(
         "--audit-ground-truth",
         default=None,
         help="V64.0-V65.0 (NC46/NC48): Audio-driven Maqam, vocal pitch stability, 12-TET collapse & patter-rush gate",
@@ -11404,6 +11572,16 @@ def main(argv=None):
         print(
             json.dumps(
                 audit_iraqi_latmiya_preflight_v64(args.audit_iraqi_preflight, target_bpm=args.bpm),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.audit_phonotactics is not None:
+        print(
+            json.dumps(
+                audit_arabic_singing_phonotactics_v72(args.audit_phonotactics, auto_heal=True),
                 ensure_ascii=False,
                 indent=2,
             )

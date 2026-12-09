@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V71.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 85."""
-    assert hds.SKILL_VERSION == "V71.0 OMNI-ARCHITECT"
+    """Verify V72.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 86."""
+    assert hds.SKILL_VERSION == "V72.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -199,6 +199,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_85_v71_round7_medial_gemination_ban_zero_inversion_and_kasra_wannah_mastery.md",
     )
+    v72_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_86_v72_round8_regression_cure_hybrid_acapella_c1_anchors_phonotactics_and_3min_4x4_architecture.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -220,13 +226,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v69_module_doc)
     assert os.path.isfile(v70_module_doc)
     assert os.path.isfile(v71_module_doc)
+    assert os.path.isfile(v72_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V71.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V72.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2308,3 +2315,69 @@ def test_v71_round7_medial_gemination_ban_zero_inversion_and_kasra_wannah_master
     res_m = hds.master_lyria_studio_latmiya_v66(str(in_wav), str(out_wav), bpm=60.0, no_synth_rhythm=True)
     assert res_m["vocal_forward_waqar_passed"] is True
     assert res_m["lead_to_accompaniment_db"] >= 3.8
+
+
+def test_v72_round8_regression_cure_full_3min_architecture_and_phonotactics():
+    """Verify V72.0 Module 86 (NC75-NC79): Hybrid acapella gate, C1 anchors, cross-word phonotactics & 3-min 4x4 layout."""
+    # 1. NC76: Detect all 5 Round-7/Round-8 cross-word & metrical singing traps before auto-healing
+    flawed_poem = (
+        "[المستهل]\n"
+        "ظَلّيت وحدي .. بليل الظلام\n"
+        "عالتُربه جسمك .. وتصيح الأيتام\n"
+        "صَدرك كَسير .. ومَرضوضه العظام\n"
+        "صَدرك سَليب .. ومَرضوضه العظام\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الدخان .. ودَلّالي مذبوح\n"
+        "شفتك على التربان .. ومغَطّى بجروح\n"
+        "أمسح دماك بدمع .. والعَبره ما تروح\n"
+        "جسمك بلايا كفن .. مطروح بسهام\n"
+        "[الكسرة الأولى]\n"
+        "رُقيّه تلوذ بثوبي .. وتنادي عالماي\n"
+        "ترجف بليل الخوف .. وما ظل سند وياي\n"
+        "خويه بظلام الطف .. ما تقبل تنام\n"
+    )
+    ph_raw = hds.audit_arabic_singing_phonotactics_v72(flawed_poem, auto_heal=False)
+    assert ph_raw["nc76_phonotactics_clean"] is False
+    assert ph_raw["identical_boundary_collisions"]  # صدرك كسير (ك+ك)
+    assert ph_raw["labial_nasal_glides"]  # سليب ومرضوضه (ب+وم)
+    assert ph_raw["superheavy_cvvc_cc_clusters"]  # دماك بدمع & مطروح بسهام
+    assert ph_raw["iambic_cadence_gemination_traps"]  # بلايا كفن
+    assert ph_raw["asymmetric_3line_bridge_sections"]  # 3-line الكسرة inside 4-line poem
+
+    # 2. Auto-heal + 4x4 symmetric 16-line V72 poem passes 100% clean phonotactics & preflight!
+    v72_symmetric_poem = (
+        "[المستهل]\n"
+        "ظليت وحدي .. بليل الظلام\n"
+        "عالتربه جسمك .. وتصيح الأيتام\n"
+        "صدرك جريح .. ومرضوضه العظام\n"
+        "عالتربه جسمك .. وتصيح الأيتام\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الدخان .. ودلالي مذبوح\n"
+        "شفتك على التربان .. ومغطى بجروح\n"
+        "أمسح دما نحرك .. والعبره ما تروح\n"
+        "جسمك بلا تكفين .. دامي من السهام\n"
+        "[الكسرة الأولى]\n"
+        "رقيه تلوذ بثوبي .. وتنادي عالماي\n"
+        "ترجف بليل الخوف .. وما ظل سند وياي\n"
+        "تندب يبو السجاد .. ما تسمع نداي\n"
+        "خويه بظلام الطف .. ما تقبل تنام\n"
+    )
+    ph_clean = hds.audit_arabic_singing_phonotactics_v72(v72_symmetric_poem, auto_heal=True)
+    assert ph_clean["nc76_phonotactics_clean"] is True
+    pkg72 = hds.build_omni_sacred_vocal_package_v70(
+        v72_symmetric_poem, genre="latmiya", title="ظليت وحدي بليل الظلام", dialect="iraqi", maqam="saba_zamzam", bpm=60
+    )
+    assert pkg72["preflight_orthoepy_and_prosody_audit"]["v64_iraqi_preflight_passed"] is True
+    m1_72 = pkg72["flowmusic_package"]["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
+    snd72 = m1_72["sound_v72_hybrid_acapella_3min"]
+    assert "لطمية حسينية عراقية كربلائية" in snd72
+    assert "zero musical instruments" in snd72.lower() and "no synthesizer" in snd72.lower()
+    assert "58 hz" not in snd72.lower() and "whip" not in snd72.lower() and "vocal-pad" not in snd72.lower()
+    assert "zero delayed call-and-response echo" in snd72.lower()
+    assert "[Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]" in snd72
+
+    lyr72 = m1_72["compose_v72_full_3min_4x4_lyrics"]
+    assert "الظَلام" in lyr72 and "الدُخان" in lyr72 and "التُربان" in lyr72 and "تِلوذ" in lyr72
+    assert "صَدرك جَريح" in lyr72 and "تَكفين" in lyr72 and "تِندب يَبو السَجّاد" in lyr72
+    assert "[Bridge]" in lyr72 and m1_72["json_v72_full_3min_stage_payload"]["target_duration"] == "02:55"
+    assert hds.main(["--audit-phonotactics", flawed_poem]) == 0
