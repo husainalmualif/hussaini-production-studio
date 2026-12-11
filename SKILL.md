@@ -1,6 +1,6 @@
 ---
 name: hussaini-production-studio
-description: "Comprehensive Hussaini & Islamic sacred/celebratory vocal audio production (V73.0 OMNI-ARCHITECT): Four Canonical Sacred Arts — Dual-Style Latmiya (Pure Axis-1 Traditional Majlis + Contemporary Flagship Modern Studio Vocal-Symphony NC82), Minbar Na'i 0 BPM Rubato (Abudhiyah, Darmi, Mimar, Zuhayri), Classical Tawashih/Muwashah/Ibtihalat (Fusha Qaf Firewall NC66 + Antiphonal Bitanah), and Dignified Nasheed/Mawlid/Zafah (NC69); Iraqi Makharij & Dialect Micro-Precision (NC81), Creative Melodic Freedom Architecture (NC83), Compose Verbatim Sovereignty (NC84), Hybrid Acapella Firewall (NC75) & 21-Mode Stereo Mastering (NC74/NC80)."
+description: "[Hussaini Sacred V73] Iraqi/Fusha Latmiya (Majlis & Modern), 0-BPM Nai, Tawashih/Ibtihalat & Nasheed on flowmusic.app + 6-Pillar DSP master."
 ---
 # Hussaini Production Studio (V73.0 OMNI-ARCHITECT)
 
