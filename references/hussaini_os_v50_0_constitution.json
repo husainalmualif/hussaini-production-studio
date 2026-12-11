@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V72.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V71.0 OMNI-ARCHITECT & V70.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "1623440880c54fdb11ca2516c661fd20204ff303",
+    "skill_version": "V73.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V72.0 OMNI-ARCHITECT & V71.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "931122a922cf53b6235a48988f4a7d7144582afb",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://www.flowmusic.app/",
     "target_engines": [
@@ -2408,6 +2408,21 @@
         "NC64_flowmusic_platform_architecture_and_outro_cap": "Add 4s '[مقدمة خافتة]' before 0:04 entry + target duration 02:07 + '[خاتمة صامتة]' stop cue in Sound & Lyrics to stop improvised pseudo-Arabic gibberish tails; codify Flow Music Producer Chat, Instructions, Memories=OFF across genres, Flows, Spaces (.fmx), Upload Audio, Remix > Replace/Trim, Split Stems.",
         "NC65_detrended_basim_ground_truth_calibration": "Linear-detrended 240ms pitch wobble passes 5/5 real Basim Karbalaei recordings (11.56c-27.90c <= 28.0c) and 7/7 clean Round-5 takes (20.69c-25.91c) while catching erratic Compose #3 (30.83c) and synthetic shaky tests (37.75c)."
       }
+    }
+  },
+  "v73_0_module_87_upgrades": {
+    "version": "V73.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_87_v73_round9_makharij_precision_modern_studio_latmiya_and_creative_melodic_freedom.md",
+    "round9_six_track_forensic_benchmark": {
+      "tracks_evaluated": "6 (3 Compose > Lyrics + 3 JSON on flowmusic.app)",
+      "winner": "Compose_1 (Compose/ظلّيت وحدي.mp3 — 9.75/10 RELEASE_READY_SIX_PILLAR_PASS, wobble=22.38c, VF=+8.81 dB, 16/16 complete lines)",
+      "channel_finding_nc84": "Compose > Lyrics achieved 3/3 (100%) verbatim 16-line adherence and 0 intro/outro hallucinations, whereas top-level chat JSON risked LLM poem rewriting (JSON_3) and intro/outro choir vocables (JSON_1)."
+    },
+    "permanent_constraints_nc81_to_nc84": {
+      "NC81_iraqi_makharij_and_dialect_micro_precision": "Block 'دما + نـ' Tanween nasalization ('دِما نَحرك -> دِمَنْ نَحرك' -> 'أمسَح دِما شيبك'), strip initial kasra on 'جسمك' & heal 'عالتُربه جِسمك -> عالتُربه طايح' / 'جسمك بلا -> مَرمي بلا' (eliminates Iraqi 'چِسمك' homophone), heal 'ما تقبل تنام -> ما تِرضى تنام', and Fatha-lock 'وما ظَل'.",
+      "NC82_dual_style_modern_studio_latmiya_engine": "Support --latmiya-style traditional_majlis | modern_studio (Contemporary Flagship Studio Vocal-Symphony on Maqam Kurd & Nahawand-Bayati, deep studio sub-bass chest-latm heartbeat, lush synchronized male choir harmonies & human vocal-string pads emulating cello warmth without triggering 45s instrument solos or pop drums).",
+      "NC83_creative_melodic_freedom_architecture": "Streamline V73 Sound prompts (~125 words, zero inline timestamp bloat) to grant Lyria 3.5 full creative room for memorable Qarar-to-Jawab chorus hooks, flowing verse phrasing, and tearful bridge breakdowns while locking warm Baritone pitch stability (<= 24c).",
+      "NC84_compose_primary_verbatim_sovereignty": "Promote Compose > Lyrics to Primary Path for single-pass ~3:00 tracks and enforce STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS in JSON payloads."
     }
   }
 }

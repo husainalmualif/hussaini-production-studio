@@ -56,8 +56,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V72.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 86."""
-    assert hds.SKILL_VERSION == "V72.0 OMNI-ARCHITECT"
+    """Verify V73.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 87."""
+    assert hds.SKILL_VERSION == "V73.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -205,6 +205,12 @@ def test_single_source_version_and_v50_architecture():
         "modules",
         "module_86_v72_round8_regression_cure_hybrid_acapella_c1_anchors_phonotactics_and_3min_4x4_architecture.md",
     )
+    v73_module_doc = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_87_v73_round9_makharij_precision_modern_studio_latmiya_and_creative_melodic_freedom.md",
+    )
     assert os.path.isfile(v50_module_doc)
     assert os.path.isfile(v51_module_doc)
     assert os.path.isfile(v52_module_doc)
@@ -227,13 +233,14 @@ def test_single_source_version_and_v50_architecture():
     assert os.path.isfile(v70_module_doc)
     assert os.path.isfile(v71_module_doc)
     assert os.path.isfile(v72_module_doc)
+    assert os.path.isfile(v73_module_doc)
 
     constitution = hds.load_v50_0_constitution()
     assert (
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V72.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V73.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2381,3 +2388,85 @@ def test_v72_round8_regression_cure_full_3min_architecture_and_phonotactics():
     assert "صَدرك جَريح" in lyr72 and "تَكفين" in lyr72 and "تِندب يَبو السَجّاد" in lyr72
     assert "[Bridge]" in lyr72 and m1_72["json_v72_full_3min_stage_payload"]["target_duration"] == "02:55"
     assert hds.main(["--audit-phonotactics", flawed_poem]) == 0
+
+
+def test_v73_round9_makharij_precision_modern_studio_and_creative_melodic_freedom():
+    """Verify V73.0 Module 87 (NC81-NC84): Round-9 Iraqi Makharij traps, Modern Studio style & Creative Melodic prompts."""
+    # 1. NC81: Detect all 4 Round-9 Iraqi G2P & dialect collisions before healing
+    round9_poem = (
+        "[المستهل]\n"
+        "ظَلّيت وحدي .. بليل الظَلام\n"
+        "عالتُربه جِسمك .. وتصيح الأيتام\n"
+        "صَدرك جَريح .. ومَرضوضه العظام\n"
+        "عالتُربه جِسمك .. وتصيح الأيتام\n"
+        "[النزلة الأولى]\n"
+        "جيتك من الدُخان .. ودَلّالي مذبوح\n"
+        "شِفتك على التُربان .. ومغَطّى بجروح\n"
+        "أمسَح دِما نَحرك .. والعَبره ما تروح\n"
+        "جِسمك بلا تَكفين .. دامي من السِهام\n"
+        "[الكسرة الأولى]\n"
+        "رُقيّه تِلوذ بثوبي .. وتنادي عالماي\n"
+        "تِرجف بليل الخوف .. وما ظل سند وياي\n"
+        "تِندب يَبو السَجّاد .. ما تِسمع نِداي\n"
+        "خويه بظَلام الطَف .. ما تقبل تنام\n"
+    )
+    raw_v73 = hds.audit_iraqi_makharij_and_dialect_v73(round9_poem, auto_heal=False)
+    assert raw_v73["nc81_makharij_and_dialect_clean"] is False
+    assert raw_v73["dima_before_nun_tanween_traps"]
+    assert raw_v73["jismak_affrication_and_nasal_traps"]
+    assert raw_v73["tiqbal_tinam_dialect_split_traps"]
+    assert raw_v73["dhal_devoicing_traps"]
+
+    healed_v73 = hds.audit_iraqi_makharij_and_dialect_v73(round9_poem, auto_heal=True)
+    assert healed_v73["nc81_makharij_and_dialect_clean"] is True
+    assert healed_v73["auto_healed"] is True
+    h_txt = healed_v73["healed_poem"]
+    assert "عالتُربه طايح" in h_txt and "چِسمك" not in h_txt and "جِسمك" not in h_txt
+    assert "أمسَح دِما شيبك" in h_txt and "دِما نَحرك" not in h_txt
+    assert "مَرمي بلا تَكفين" in h_txt and "ما تِرضى تنام" in h_txt and "وما ظَل سند" in h_txt
+
+    # Plain 'جسمك' stays un-kasra'd in format_clean_lyrics_for_lyria35 while 'وما ظل' locks Fatha 'ظَل'
+    shaped_clean = hds.format_clean_lyrics_for_lyria35("جسمك وما ظل", dialect="iraqi")["clean_lyria35_lyrics"]
+    assert "جسمك" in shaped_clean and "جِسمك" not in shaped_clean and "ظَل" in shaped_clean
+
+    # 2. NC82 + NC83 + NC84: Dual-Style (Traditional Majlis & Modern Studio) + Creative Melodic Freedom + Compose lock
+    mod_pkg = hds.build_omni_sacred_vocal_package_v70(
+        round9_poem,
+        genre="latmiya",
+        title="ظليت وحدي بليل الظلام",
+        dialect="iraqi",
+        latmiya_style="modern_studio",
+    )
+    assert mod_pkg["latmiya_style"] == "modern_studio"
+    assert mod_pkg["maqam"] == "kurd"
+    assert mod_pkg["bpm"] == 62
+    assert mod_pkg["nc81_makharij_and_dialect_audit"]["nc81_makharij_and_dialect_clean"] is True
+    assert "--vocal-stacking" in mod_pkg["local_dsp_mastering_cli"]
+
+    m1_mod = mod_pkg["flowmusic_package"]["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
+    snd_trad = m1_mod["sound_v73_traditional_creative_3min"]
+    snd_mod = m1_mod["sound_v73_modern_studio_creative_3min"]
+    assert m1_mod["sound_v73_selected"] == snd_mod
+    assert "لطمية حسينية عراقية حديثة" in snd_mod
+    assert "creative melodic freedom" in snd_mod.lower()
+    assert "maqam kurd and nahawand-bayati" in snd_mod.lower()
+    assert "[0:00" not in snd_mod and "[0:00" not in snd_trad  # NC83: zero rigid inline timestamp bloat
+    assert "58 hz" not in snd_mod.lower() and "piano" in snd_mod.lower() and "no piano" in snd_mod.lower()
+    assert "STRICT_100_PERCENT_VERBATIM" in m1_mod["json_v73_verbatim_locked_payload"]["verbatim_rewrite_ban"]
+
+    assert hds.main(["--audit-makharij-v73", round9_poem]) == 0
+    assert (
+        hds.main(
+            [
+                "--build-sacred-package",
+                round9_poem,
+                "--genre",
+                "latmiya",
+                "--latmiya-style",
+                "modern_studio",
+                "--dialect",
+                "iraqi",
+            ]
+        )
+        == 0
+    )

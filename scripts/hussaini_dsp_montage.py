@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines,too-many-return-statements,too-many-branches,too-many-locals,too-many-statements,too-many-arguments,too-many-positional-arguments,no-member,chained-comparison
-"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V68.0 OMNI-ARCHITECT).
+"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V73.0 OMNI-ARCHITECT).
 
 Standalone empirical production engine implementing Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT
 and V52.0–V68.0 field & 177-track empirical upgrades:
@@ -4341,14 +4341,17 @@ def format_clean_lyrics_for_lyria35(
             "حقه": "حگّه",
             "أوقف": "أوگف",
             "اوقف": "أوگف",
-            # NC76 (V72.0): C1/Prefix-only vowel anchors (zero C2 medial vowels!) prevent Round-8 'الدَّخّان / الظَّلّام / تِتْلوذ'
+            # NC76/NC81 (V72.0-V73.0): C1/Prefix-only vowel anchors; plain 'جسمك' avoids Iraqi 'چِسمك' homophone; 'ظَل' blocks 'طَل'
             "الظلام": "الظَلام",
             "بظلام": "بظَلام",
             "الدخان": "الدُخان",
             "التربان": "التُربان",
-            "جسمك": "جِسمك",
+            "جسمك": "جسمك",
             "صدرك": "صَدرك",
             "جريح": "جَريح",
+            "مرمي": "مَرمي",
+            "ظل": "ظَل",
+            "وظل": "وظَل",
             "تلوذ": "تِلوذ",
             "ترجف": "تِرجف",
             "تندب": "تِندب",
@@ -10321,6 +10324,148 @@ def detect_sustained_synth_pad_and_rush_v72(wav_path: str, target_bpm: float = 6
     }
 
 
+def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False) -> dict:
+    """Module 87 (V73.0 — NC81): Round-9 Iraqi Dialect & Makharij Micro-Precision Gate & Auto-Healer.
+
+    Detects and optionally heals the 4 empirical G2P & Iraqi dialect collisions uncovered across Round 9:
+    1. Open truncated 'دِما / دما' before initial 'نـ' ('دِما نَحرك') -> fuses into Tanween 'دِمَنْ نَحرك' (4/5 takes).
+    2. Explicit kasra 'جِسمك' or 'عالتُربه جِسمك / جسمك بلا' -> Iraqi '/j/ -> /ch/' homophone 'چِسمك' (12/20 chorus lines)
+       and '-mk + bl-' nasalization ('جِسمَنْ بلا').
+    3. Unvocalized Fusha/Iraqi split cluster 'ما تقبل تنام' -> mutates to 'ما تِگبال تنام' or 'ما تَقبَضِ التَنّام' (3/5 takes).
+    4. Unvocalized 'وما ظل' -> devoiced to 'وما طَل' unless Fatha-anchored ('وما ظَل').
+    """
+    base_v72 = audit_arabic_singing_phonotactics_v72(poem_text, auto_heal=auto_heal)
+    working = base_v72["healed_poem"] if auto_heal else (poem_text or "").replace("\\n", "\n")
+
+    dima_nun_traps = []
+    jismak_affrication_traps = []
+    tiqbal_dialect_traps = []
+    dhal_devoicing_traps = []
+
+    for raw_ln in [ln.strip() for ln in working.splitlines() if ln.strip() and not ln.strip().startswith("[")]:
+        bare_ln = re.sub(r"[\u064B-\u0652\u0670]", "", raw_ln)
+        if re.search(r"(?<!\w)دما\s+ن", bare_ln):
+            dima_nun_traps.append(f"{raw_ln}: 'دما + نـ' fuses into Tanween 'دِمَنْ' -> heal to 'أمسَح دِما شيبك'")
+        if re.search(r"عالترب[هة]\s+جسمك", bare_ln) or "جِسمك" in raw_ln or re.search(r"جسمك\s+بلا", bare_ln):
+            jismak_affrication_traps.append(
+                f"{raw_ln}: 'جِسمك / عالتربه جسمك / جسمك بلا' triggers Iraqi 'چِسمك' or 'جِسمَنْ بلا' -> heal to 'طايح / مَرمي'"
+            )
+        if re.search(r"ما\s+تقبل\s+تنام", bare_ln):
+            tiqbal_dialect_traps.append(
+                f"{raw_ln}: 'ما تقبل تنام' splits ق/گ ('تِگبال / تَقبَضِ التَنّام') -> heal to 'ما تِرضى تنام'"
+            )
+        if "وما ظل" in raw_ln and "ظَل" not in raw_ln:
+            dhal_devoicing_traps.append(f"{raw_ln}: unvocalized 'وما ظل' risks devoicing to 'وما طَل' -> write 'وما ظَل'")
+
+    healed_v73 = working
+    if auto_heal:
+        diac = r"[\u064B-\u0652\u0670]*"
+        regex_heals = (
+            (rf"ع{diac}ا{diac}ل{diac}ت{diac}ر{diac}ب{diac}[هة]{diac}\s+ج{diac}س{diac}م{diac}ك", "عالتُربه طايح"),
+            (
+                rf"[أا]{diac}م{diac}س{diac}ح{diac}\s+د{diac}م{diac}ا{diac}\s+ن{diac}ح{diac}ر{diac}ك",
+                "أمسَح دِما شيبك",
+            ),
+            (rf"ج{diac}س{diac}م{diac}ك{diac}\s+ب{diac}ل{diac}ا{diac}\s+ت{diac}ك{diac}ف{diac}ي{diac}ن", "مَرمي بلا تَكفين"),
+            (rf"م{diac}ا{diac}\s+ت{diac}[قگ]{diac}ب{diac}ل{diac}\s+ت{diac}ن{diac}ا{diac}م", "ما تِرضى تنام"),
+            (r"وما\s+ظل(?=\s|$)", "وما ظَل"),
+            ("جِسمك", "جسمك"),
+        )
+        for pat_s, dst_p in regex_heals:
+            healed_v73 = re.sub(pat_s, dst_p, healed_v73)
+        recheck = audit_iraqi_makharij_and_dialect_v73(healed_v73, auto_heal=False)
+        recheck["healed_poem"] = healed_v73
+        recheck["auto_healed"] = True
+        return recheck
+
+    v73_issue_count = (
+        int(base_v72["total_phonotactic_issues"])
+        + len(dima_nun_traps)
+        + len(jismak_affrication_traps)
+        + len(tiqbal_dialect_traps)
+        + len(dhal_devoicing_traps)
+    )
+    return {
+        "nc81_makharij_and_dialect_clean": v73_issue_count == 0,
+        "nc76_phonotactics_clean": base_v72["nc76_phonotactics_clean"],
+        "total_v73_issues": v73_issue_count,
+        "dima_before_nun_tanween_traps": dima_nun_traps,
+        "jismak_affrication_and_nasal_traps": jismak_affrication_traps,
+        "tiqbal_tinam_dialect_split_traps": tiqbal_dialect_traps,
+        "dhal_devoicing_traps": dhal_devoicing_traps,
+        "v72_phonotactics_report": base_v72,
+        "auto_healed": False,
+        "healed_poem": healed_v73,
+    }
+
+
+def build_v73_dual_style_creative_prompts(
+    dialect: str = "iraqi",
+    maqam: str = "saba_zamzam",
+    bpm: int = 60,
+    structure_outline: str = "[Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]",
+) -> dict:
+    """Module 87 (V73.0 — NC82/NC83/NC84): Dual-Style Latmiya Prompts with Creative Melodic Freedom.
+
+    - Unlocks Lyria 3.5's native compositional intelligence (removing inline timestamp micromanagement &
+      monotone locks while preserving the warm Baritone pitch-stability anchor <= 24c).
+    - Provides two distinct Husseini Waqar-compliant production aesthetics:
+      1. `traditional_majlis`: Pure Axis-1 Karbalaei Majlis acapella with expressive Qarar-to-Jawab melody.
+      2. `modern_studio`: Contemporary Flagship Husseini Studio Vocal-Symphony Latmiya on Maqam Kurd &
+         Nahawand-Bayati (NC36-safe), deep studio sub-bass chest-latm heartbeat, lush synchronized male
+         choir harmonies & warm human vocal-string pads (zero 45s instrument solos, zero pop drums).
+    """
+    d_key = (dialect or "iraqi").strip().lower()
+    dialect_desc = (
+        "Southern Iraqi Karbala"
+        if d_key in ("iraqi", "iraqi_bahrani")
+        else ("Gulf Bahrani" if d_key == "bahrani" else "Eastern Arabian Qatifi")
+    )
+    maqam_label = (maqam or "saba_zamzam").replace("_", " ").title()
+    eff_bpm = max(54, int(bpm or 60))
+    mod_bpm = max(58, min(68, eff_bpm + 2))
+
+    traditional_creative = (
+        f"لطمية حسينية عراقية كربلائية حزينة بدون موسيقى — Deeply emotional Traditional {d_key.capitalize()} "
+        f"Karbalaei Ashura Majlis Latmiya elegy, sung in authentic {dialect_desc} Arabic dialect with "
+        "crystal-clear Arabic consonant Makharij and natural Iraqi pronunciation, expressive memorable "
+        f"mournful melody in Maqam {maqam_label}, Kurd, and weeping Iraqi Lami with rich creative melodic "
+        "phrasing flowing from warm Qarar low register in the verse to an unforgettable heart-wrenching "
+        "chorus hook and an intimate hushed tearful breakdown in the bridge, steady solemn "
+        f"{eff_bpm} BPM Muthakkal bare-hand muffled chest thud heartbeat pulse, commanding warm resonant "
+        "Iraqi Baritone Radood lead vocal dominant in foreground with rock-steady pitch control and no "
+        "strained high-pitch screaming, strictly simultaneous unison male Raddada congregation choir in "
+        "chorus only with zero delayed call-and-response echo, spacious Karbala shrine dome reverb, "
+        "strictly 100% unaccompanied human voices and deep muffled chest thud only, zero musical "
+        "instruments, no instruments, no synthesizer, no piano, no strings, no drums. "
+        f"Structure: {structure_outline}"
+    )
+
+    modern_studio_creative = (
+        "لطمية حسينية عراقية حديثة حزينة ومؤثرة — Contemporary flagship Iraqi Husseini Studio Latmiya "
+        f"lament, sung in authentic {dialect_desc} Arabic dialect with crystal-clear Arabic consonant "
+        "Makharij and deeply moving vocal expression, professional soaring melancholic Eastern melody in "
+        "Maqam Kurd and Nahawand-Bayati with full creative melodic freedom building from intimate warm "
+        "Qarar storytelling in the verse to a hushed atmospheric tear-filled breakdown drop in the bridge "
+        f"and an unforgettable emotional chorus climax, slow dignified {mod_bpm} BPM deep studio sub-bass "
+        "chest-latm heartbeat pulse, commanding warm resonant Iraqi Baritone Radood lead vocal mixed clearly "
+        "dominant in foreground with rock-steady pitch control and no strained screaming, lush synchronized "
+        "multi-layered male studio choir harmonies in chorus only with zero delayed canon echo, warm "
+        "sustained low human vocal-symphony drones and airy male Ahaat swells emulating dark string warmth "
+        "using human voices only without overshadowing the lead vocal, spacious modern studio dome reverb, "
+        "strictly dignified Husseini Waqar, zero musical instruments, no piano, no guitar, no synthesizer "
+        f"lead, no pop snare, no drums. Structure: {structure_outline}"
+    )
+
+    return {
+        "nc84_primary_verbatim_channel": "Compose > Lyrics (100% 16/16 verbatim across Round-9 vs JSON chat poem-rewrite risk)",
+        "sound_v73_traditional_creative_3min": traditional_creative,
+        "sound_v73_modern_studio_creative_3min": modern_studio_creative,
+        "recommended_modern_maqam": "kurd",
+        "recommended_modern_bpm": mod_bpm,
+    }
+
+
 def audit_single_pass_poem_overload_v65(lyrics_text: str, stage_role: str = "stage_1_root") -> dict:
     """V65.0 (NC51): Block single-pass full-poem cramming; enforce Multi-Part Stage Partitioning.
 
@@ -10385,6 +10530,7 @@ def build_multipart_json_and_compose_package_v65(
     maqam: str = "saba_zamzam",
     bpm: int = 60,
     arrangement_axis: str = "axis1_pure_majlis",
+    latmiya_style: str = "traditional_majlis",
 ) -> dict:
     """V65.0–V69.0 (NC49-NC64): Partition full poem into Pure Axis-1 Majlis Multi-Part Package (JSON & Compose).
 
@@ -10575,6 +10721,19 @@ def build_multipart_json_and_compose_package_v65(
     p1_compose_lines.extend(["", "[المستهل الثاني]"] + est_only + ["", "[خاتمة صامتة]"])
     p1_canonical_compose_lines.extend(["", "[Chorus]"] + est_only)
 
+    eff_style = (latmiya_style or "traditional_majlis").strip().lower()
+    v73_prompts = build_v73_dual_style_creative_prompts(
+        dialect=dialect, maqam=maqam, bpm=int(bpm), structure_outline=structure_outline
+    )
+    v73_healed = audit_iraqi_makharij_and_dialect_v73(
+        "\n".join(p1_canonical_compose_lines), auto_heal=True
+    )["healed_poem"]
+    v73_selected_sound = (
+        v73_prompts["sound_v73_modern_studio_creative_3min"]
+        if eff_style == "modern_studio"
+        else v73_prompts["sound_v73_traditional_creative_3min"]
+    )
+
     part_1_root = {
         "part_id": "Part_1_Stage_1_Root_Stanza_1_Only",
         "anti_cramming_verification": audit_single_pass_poem_overload_v65(
@@ -10663,6 +10822,21 @@ def build_multipart_json_and_compose_package_v65(
                     "[2:10 - 2:50] [Chorus]: Full simultaneous unison male Raddada return to Maqam Saba Zamzam Qarar tonic",
                     "[2:50 - 2:58] [Outro]: Quiet 8-second closed-mouth unison tonic hum fade to total silence",
                 ],
+            },
+            "latmiya_style_selected": eff_style,
+            "nc84_primary_verbatim_channel": v73_prompts["nc84_primary_verbatim_channel"],
+            "sound_v73_traditional_creative_3min": v73_prompts["sound_v73_traditional_creative_3min"],
+            "sound_v73_modern_studio_creative_3min": v73_prompts["sound_v73_modern_studio_creative_3min"],
+            "sound_v73_selected": v73_selected_sound,
+            "compose_v73_makharij_locked_4x4_lyrics": v73_healed,
+            "json_v73_verbatim_locked_payload": {
+                "verbatim_rewrite_ban": "STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS",
+                "intro_outro_vocable_ban": "Closed-mouth hum ONLY in [Intro] and [Outro]; zero sung words or invented syllables before [Chorus] or after final [Chorus].",
+                "latmiya_style": eff_style,
+                "target_duration": "02:50",
+                "lyria35_structure_outline": structure_outline,
+                "sound_description": v73_selected_sound,
+                "lyrics_register_verbatim": [ln for ln in v73_healed.splitlines() if ln.strip()],
             },
         },
         "mandatory_post_part1_gate": (
@@ -10768,6 +10942,7 @@ def build_omni_sacred_vocal_package_v70(
     dialect: str = "",
     maqam: str = "",
     bpm=None,
+    latmiya_style: str = "traditional_majlis",
 ) -> dict:
     """Module 84 (V70.0 — NC66-NC69): Unified Zero-Error Studio Package Engine for All 4 Sacred Vocal Arts.
 
@@ -10783,27 +10958,48 @@ def build_omni_sacred_vocal_package_v70(
 
     if g_key == "latmiya":
         eff_dialect = (dialect or "iraqi").strip().lower()
-        eff_maqam = (maqam or "saba_zamzam").strip().lower()
-        eff_bpm = 60 if bpm is None or int(bpm) <= 0 else int(bpm)
+        eff_style = (latmiya_style or "traditional_majlis").strip().lower()
+        default_lat_mq = "kurd" if eff_style == "modern_studio" else "saba_zamzam"
+        eff_maqam = (maqam or default_lat_mq).strip().lower()
+        eff_bpm = (62 if eff_style == "modern_studio" else 60) if bpm is None or int(bpm) <= 0 else int(bpm)
         eff_title = title.strip() or "لطمية حسينية"
         pkg = build_multipart_json_and_compose_package_v65(
-            clean_input, title=eff_title, dialect=eff_dialect, maqam=eff_maqam, bpm=eff_bpm
+            clean_input,
+            title=eff_title,
+            dialect=eff_dialect,
+            maqam=eff_maqam,
+            bpm=eff_bpm,
+            latmiya_style=eff_style,
         )
         p1_comp = pkg["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]["lyrics"]
         pf = audit_iraqi_latmiya_preflight_v64(p1_comp, target_bpm=float(eff_bpm), allow_unwrapped_mustahal=True)
+        v73_audit = audit_iraqi_makharij_and_dialect_v73(
+            pkg["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]["compose_v73_makharij_locked_4x4_lyrics"],
+            auto_heal=False,
+        )
+        dsp_cli = (
+            f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
+            f"--output mastered_modern_latmiya.wav --mode karbalaei_studio_master --vocal-stacking "
+            f"--tame-lyria-harshness --bpm {eff_bpm} --maqam-drone {eff_maqam}"
+            if eff_style == "modern_studio"
+            else (
+                f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
+                f"--output mastered_latmiya.wav --mode karbalaei_studio_master --bpm {eff_bpm} --maqam-drone {eff_maqam}"
+            )
+        )
         return {
             "skill_version": SKILL_VERSION,
             "genre": "latmiya",
+            "latmiya_style": eff_style,
+            "nc84_primary_verbatim_channel": "Compose > Lyrics",
             "sacred_wing": "1_elegiac_and_hussaini_arts",
             "dialect": eff_dialect,
             "maqam": eff_maqam,
             "bpm": eff_bpm,
             "preflight_orthoepy_and_prosody_audit": pf,
+            "nc81_makharij_and_dialect_audit": v73_audit,
             "flowmusic_package": pkg,
-            "local_dsp_mastering_cli": (
-                f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
-                f"--output mastered_latmiya.wav --mode karbalaei_studio_master --bpm {eff_bpm} --maqam-drone {eff_maqam}"
-            ),
+            "local_dsp_mastering_cli": dsp_cli,
         }
 
     if g_key == "nai":
@@ -11313,6 +11509,17 @@ def parse_args(argv=None):
         help="V72.0 (NC76-NC77): Audit & heal cross-word consonant collisions, labial glides, CVVC+CC clusters & 4x4 symmetry",
     )
     parser.add_argument(
+        "--audit-makharij-v73",
+        default=None,
+        help="V73.0 (NC81): Audit & heal Round-9 Iraqi dialect & Makharij traps (دما+نحرك, جسمك->چسمك, تقبل تنام, وما ظل)",
+    )
+    parser.add_argument(
+        "--latmiya-style",
+        default="traditional_majlis",
+        choices=["traditional_majlis", "modern_studio", "both"],
+        help="V73.0 (NC82-NC83): Select Traditional Karbalaei Majlis or Contemporary Husseini Studio Latmiya style",
+    )
+    parser.add_argument(
         "--audit-ground-truth",
         default=None,
         help="V64.0-V65.0 (NC46/NC48): Audio-driven Maqam, vocal pitch stability, 12-TET collapse & patter-rush gate",
@@ -11467,6 +11674,7 @@ def main(argv=None):
                     dialect=args.dialect,
                     maqam=args.maqam_drone,
                     bpm=int(round(args.bpm)),
+                    latmiya_style=args.latmiya_style,
                 ),
                 ensure_ascii=False,
                 indent=2,
@@ -11588,6 +11796,16 @@ def main(argv=None):
         )
         return 0
 
+    if args.audit_makharij_v73 is not None:
+        print(
+            json.dumps(
+                audit_iraqi_makharij_and_dialect_v73(args.audit_makharij_v73, auto_heal=True),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
     if args.audit_ground_truth is not None:
         print(
             json.dumps(
@@ -11624,6 +11842,7 @@ def main(argv=None):
                     dialect=args.dialect,
                     maqam=args.maqam_drone,
                     bpm=int(round(args.bpm)),
+                    latmiya_style=args.latmiya_style,
                 ),
                 ensure_ascii=False,
                 indent=2,
