@@ -2536,6 +2536,17 @@ def test_v73_clean_zero_collision_architecture():
     ):
         assert block_key in const
 
-    # 5. Clean non-versioned CLI flags execute without collision
+    # 5. Clean non-versioned CLI flags & top-level primary_compose_ready makharij healing across all stages
+    clean_pkg = hds.build_omni_sacred_vocal_package(
+        "[المستهل]\nظليت وحدي .. بليل الظلام\nعالتربه جسمك .. بلا تكفين\nأمسح دما نحرك .. فوق التربان\nوما ظل خدر .. بعدك يحسين\n"
+        "[النزلة 1]\nجيتك من الخيمه .. وبروحي أحزان\nشفتك على الرمضى .. غافي وعطشان\nناديت يا خويه .. والصدر نيران\nضاع الخدر بعدك .. والجرح مفتوح",
+        genre="latmiya",
+        dialect="iraqi",
+    )
+    assert "primary_compose_ready" in clean_pkg and "secondary_json_ready" in clean_pkg
+    assert "عالتُربه طايح" in clean_pkg["primary_compose_ready"]["lyrics"]
+    assert "أمسَح دِما شيبك" in clean_pkg["primary_compose_ready"]["lyrics"]
+    assert "جسمك" not in clean_pkg["primary_compose_ready"]["lyrics"]
+    assert "جسمك" not in " ".join(clean_pkg["secondary_json_ready"]["lyrics_register_verbatim"])
     assert hds.main(["--build-session-bootstrap", "track_a", "--dialect", "iraqi"]) == 0
     assert hds.main(["--plan-staged-workflow", "يا حسين بگلبي\nنور عيني ودربي"]) == 0

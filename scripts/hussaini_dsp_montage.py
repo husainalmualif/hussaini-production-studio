@@ -10895,6 +10895,9 @@ def build_multipart_json_and_compose_package_v65(
                 ),
                 "lyrics": compose_txt,
                 "compose_canonical_lyria35_lyrics": "\n".join([canon_ext_tag] + clean_blk_lines),
+                "compose_v73_makharij_locked_lyrics": audit_iraqi_makharij_and_dialect_v73(
+                    "\n".join([canon_ext_tag] + clean_blk_lines), auto_heal=True
+                )["healed_poem"],
                 "compose_v71_verse_no_bridge_cutoff_lyrics": "\n".join(["[Verse]"] + clean_blk_lines),
             },
         })
@@ -10993,6 +10996,7 @@ def build_omni_sacred_vocal_package_v70(
                 f"--output mastered_latmiya.wav --mode karbalaei_studio_master --bpm {eff_bpm} --maqam-drone {eff_maqam}"
             )
         )
+        m1_comp = pkg["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
         return {
             "skill_version": SKILL_VERSION,
             "genre": "latmiya",
@@ -11002,6 +11006,18 @@ def build_omni_sacred_vocal_package_v70(
             "dialect": eff_dialect,
             "maqam": eff_maqam,
             "bpm": eff_bpm,
+            "primary_compose_ready": {
+                "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
+                "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                "title": eff_title,
+                "latmiya_style": eff_style,
+                "maqam": eff_maqam,
+                "bpm": eff_bpm,
+                "structure": m1_comp["lyria35_structure_outline"],
+                "sound": m1_comp["sound_v73_selected"],
+                "lyrics": m1_comp["compose_v73_makharij_locked_4x4_lyrics"],
+            },
+            "secondary_json_ready": m1_comp["json_v73_verbatim_locked_payload"],
             "preflight_orthoepy_and_prosody_audit": pf,
             "nc81_makharij_and_dialect_audit": v73_audit,
             "flowmusic_package": pkg,
