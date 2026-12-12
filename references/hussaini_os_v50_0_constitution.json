@@ -12,7 +12,7 @@
       "Suno / Udio (with acoustic firewall adaptation)"
     ],
     "session_mode": "Pre_Conditioning_Lock_Wait_For_Stage_JSON",
-    "system_context_directive": "Read and lock this V50.0 OMNI-ARCHITECT JSON constitution in active session memory as the strict operating protocol for all tracks in this session. Enforce 24-EDO Eastern Maqam microtonality, 100% pure single-dialect vocal tract isolation, collective unison Raddada choir on all (...) Estehlal lines (max 4 consecutive lines), 1 single stanza per Extend stage (<= 7 couplets / 14 lines), zero 1-word orphan lines, and zero background crying clutter in rhythmic Latmiyas. Parse all English JSON orchestration keys silently in Producer Chat and pass ONLY pure vocalized Arabic lines and Arabic section headers from 'lyrics_register_verbatim' to lyrics__register. Acknowledge rule lock first and wait for Stage 1 JSON."
+    "system_context_directive": "Lock the unified V73.0 OMNI-ARCHITECT sacred vocal constitution: enforce 24-EDO Eastern Maqam authenticity, 100% single-dialect purity (with NC66 Fusha Qaf firewall for Tawashih/Ibtihalat/Nasheed and NC81 Iraqi Makharij precision for Karbalaei Latmiya/Na'i), simultaneous unison choir in [Chorus] ONLY with ZERO '(...)' parentheses (NC63-B/NC78 anti-canon lock), C1/prefix-only vowel anchors with zero word-final short vowels (NC56) and zero medial gemination/kasra clusters (NC59/NC70), Compose > Lyrics primary verbatim sovereignty for ~2:50 4x4 full-song layouts (NC77/NC84), dual Latmiya aesthetics (traditional_majlis & modern_studio NC82) with creative melodic freedom (NC83), and 6-Pillar DSP/ear verification before any credit-spending Replace or Extend."
   },
   "skill_profile": {
     "skill_name": "Husayni_Latmiya_Audio_Engineering_and_Arrangement",
@@ -953,15 +953,15 @@
       "QC7_cloning_mismatch": "Keep reference_clip_id=null for new poems; match Tor and BPM to the poem's prosodic syllable count.",
       "QC8_thin_vocal_timbre": "Ban the word 'tenor'; lock 'commanding deep resonant Baritone lead vocal'.",
       "QC9_single_dialect_purity": "Declare ONLY the poem's actual dialect ('authentic Iraqi colloquial dialect' OR 'authentic Bahrani colloquial dialect') unless explicitly fusing both.",
-      "QC10_sung_stage_directions": "Never place structural labels inside parentheses (...); reserve (...) strictly for actual sung unison Raddada choir lines.",
+      "QC10_sung_stage_directions": "Never place structural labels or unison lyrics inside parentheses (...); per NC63-B/NC78, Lyria 3.5 treats (...) as delayed ad-lib echoes.",
       "QC11_word_boundary_slurring": "De-cliticize attached vocatives/interrogatives via Module 41 and lock final consonant Sukuns before spaces ('بَسْ إِمْسَحْ').",
       "QC12_tanween_mispronunciation": "Convert mid-line Tanween phonetically ('-ِنْ / -َنْ') and end closed hemistichs with Sukun BEFORE '..'.",
-      "QC13_fusha_dialect_vocal_clash": "Purge Fusha initial dammas ('عُيُونِي', 'حُسَيْن', 'مُطِّينِي'), Fusha 'عَلَى', and construct '-ti'; lock pure prosthetic Iraqi forms ('إِبْچَفَّكْ', 'إِعْيُونِي', 'إِحْسَينْ', 'إِعْلَه', 'العَافْيَه', 'وِسَادَتْ رِيشْ').",
+      "QC13_fusha_dialect_vocal_clash": "Purge Fusha tanween and word-final vowels in colloquial Iraqi/Bahrani lyrics; use natural C1/prefix vowel anchors (NC56/NC76/NC81) without synthetic prosthetic clusters.",
       "QC14_diphthong_and_madd_clipping": "Leave medial diphthong glides unmarked ('إِحْسَينْ', 'خَيرْ', 'زَينَبْ') so Maddat elongate smoothly without glottal stop gating.",
       "QC15_background_crying_clutter": "Ban 'emotional weep cracks / weeping / sobbing / majlis cries' from all rhythmic Latmiya Sound prompts; restrict weeping strictly to 0 BPM Rubato Minbar Na'i sessions.",
       "QC16_western_12tet_maqam_collapse": "Ban 'legato phrasing', 'wordless pharyngeal Ahaat vocal drone', and 'calm / serene' in Sound prompts; preserve 24-EDO Maqam soul via 'heavy Karbalai Nazla style', 'natural vocal rasp', and 'passionate microtonal melisma'.",
       "QC17_inline_json_rtl_corruption": "Never paste JSON braces '{...}' inside Compose Panel Lyrics; send JSON orchestration in Producer Chat and paste only pure vocalized Arabic lines in Lyrics.",
-      "QC18_solo_estehlal_violation": "Wrap all 4 hemistichs of every '[المُسْتَهَلّ]' block in parentheses '(...)' so they are sung 100% exclusively by the unison male Raddada congregation choir.",
+      "QC18_solo_estehlal_violation": "Place all 4 Mustahal hemistichs cleanly under [Chorus] (zero outer parentheses per NC63-B) with simultaneous unison male Raddada choir locked in Sound.",
       "QC19_bare_plain_text_without_stage_json": "Never output bare plain-text poem stanzas without Module 53 per-stage and per-section JSON orchestration (stage_id, execution_command, title, global_bpm, sound_description, and sections[] with all 10 required section keys and clean lyrics_arabic[])."
     },
     "human_and_doctrinal_review_gate": {
@@ -972,7 +972,7 @@
   },
   "8_v50_empirical_175_corpus_and_9_schools_modules_54_65": {
     "empirical_corpus_foundation": {
-      "manifest_path": "C:\\Users\\husai\\.gemini\\antigravity\\brain\\e9069651-8470-4bd0-95ba-e7132a9e3212\\scratch\\latmiyat_175_manifest.json",
+      "manifest_path": "references/corpus/hussaini_175_corpus_master_index.json",
       "total_tracks_analyzed": 175,
       "total_audio_hours": 24.24,
       "total_audio_minutes": 1454,
@@ -999,7 +999,8 @@
         "mid_tempo_mawkib_daraj_bandariya_65_85_bpm_tracks": 22,
         "shoor_saree_112_150_bpm_tracks": 12,
         "fast_mawkib_haidari_upbeat_86_111_bpm_tracks": 8
-      }
+      },
+      "swarm_report_path": "references/corpus/hussaini_175_latmiyat_swarm_report.md"
     },
     "unified_9_schools_architecture": [
       {
@@ -2423,6 +2424,47 @@
       "NC82_dual_style_modern_studio_latmiya_engine": "Support --latmiya-style traditional_majlis | modern_studio (Contemporary Flagship Studio Vocal-Symphony on Maqam Kurd & Nahawand-Bayati, deep studio sub-bass chest-latm heartbeat, lush synchronized male choir harmonies & human vocal-string pads emulating cello warmth without triggering 45s instrument solos or pop drums).",
       "NC83_creative_melodic_freedom_architecture": "Streamline V73 Sound prompts (~125 words, zero inline timestamp bloat) to grant Lyria 3.5 full creative room for memorable Qarar-to-Jawab chorus hooks, flowing verse phrasing, and tearful bridge breakdowns while locking warm Baritone pitch stability (<= 24c).",
       "NC84_compose_primary_verbatim_sovereignty": "Promote Compose > Lyrics to Primary Path for single-pass ~3:00 tracks and enforce STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS in JSON payloads."
+    }
+  },
+  "v68_0_module_82_upgrades": {
+    "version": "V68.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_82_v68_round4_postmortem_medial_kasra_ban_vocal_forward_waqar_and_zafah_taxonomy.md",
+    "permanent_constraints_nc59_to_nc62": {
+      "NC59_medial_kasra_cluster_ban": "Strip medial kasras inside CC clusters ('الخِدر -> الخدر', 'مَفضوح') to stop velar/fricative consonant mutation.",
+      "NC60_calibrated_whip_slap_detector": "Distinguish sharp whip/handclap transients (>2.5 kHz crest) from warm low-frequency bare-hand chest thuds.",
+      "NC61_sacred_and_celebratory_arts_taxonomy": "Unify Two-Wing Sacred & Celebratory Vocal Arts + Iraqi Popular Darmi & Mimar validators.",
+      "NC62_vocal_forward_waqar_sovereignty": "Enforce Mid-vs-Side Lead Vocal-Forward balance (>= +2.5 dB Latmiya, >= +1.5 dB Nasheed/Mawlid/Zafah)."
+    }
+  },
+  "v70_0_module_84_upgrades": {
+    "version": "V70.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_84_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts_engine.md",
+    "permanent_constraints_nc66_to_nc69": {
+      "NC66_fusha_qaf_firewall_and_ba_hamza_expansion": "Protect Fusha Qaf ('ق') 100% from colloquial 'گ' conversion when dialect='fusha'; expand 'بـ+أ/إ' glottal healing.",
+      "NC67_unwrapped_mustahal_veto_harmony": "Allow unwrapped zero-parentheses Mustahal in preflight & 6-Pillar evaluation without false veto.",
+      "NC68_official_lyria35_structure_and_extend_isolation": "Enforce 'Structure: [Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]' and isolate Extend prompts from Stage-1 intro/outro cues.",
+      "NC69_four_sacred_arts_unified_package_engine": "Unified --build-sacred-package compiler across Latmiya, 0-BPM Rubato Na'i (28-110s duration lock), Tawashih/Ibtihalat, and Nasheed."
+    }
+  },
+  "v71_0_module_85_upgrades": {
+    "version": "V71.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_85_v71_round7_medial_gemination_ban_zero_inversion_and_kasra_wannah_mastery.md",
+    "permanent_constraints_nc70_to_nc74": {
+      "NC70_medial_gemination_shadda_ban": "Strip medial Shadda on open vowel transitions where Lyria 3.5 stammers or inverts syllables.",
+      "NC71_positive_only_sound_phrasing_discipline": "Keep anti-instrument guardrails concise without 13-item instrument catalogues.",
+      "NC72_microtonal_weeping_wannah_allowance": "Permit authentic microtonal weeping Wannah up to 29.5c when zero artifacts and zero throat strain."
+    }
+  },
+  "v72_0_module_86_upgrades": {
+    "version": "V72.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_86_v72_round8_regression_cure_hybrid_acapella_c1_anchors_phonotactics_and_3min_4x4_architecture.md",
+    "permanent_constraints_nc75_to_nc80": {
+      "NC75_hybrid_acapella_bilingual_firewall": "Anchor Sound prompt with Arabic + English pure vocal acapella lock to prevent ambient synth-pad walls.",
+      "NC76_cross_word_singing_phonotactics": "Detect & heal cross-word consonant assimilation, labial glides, and CVVC+CC clusters.",
+      "NC77_symmetric_4x4_3min_architecture": "Use symmetric 4x4 stanzas ([Chorus] 4 + [Verse 1] 4 + [Bridge] 4 + [Chorus] 4 = 16 lines, ~2:50).",
+      "NC78_simultaneous_unison_anti_canon_lock": "Lock simultaneous unison male Raddada in [Chorus] only with zero delayed call-and-response canon overlap.",
+      "NC79_compressed_synth_wall_detector": "Flag LRA < 8.2 LU compressed synth-pad walls & double-time rush automatically in 6-Pillar evaluation.",
+      "NC80_clean_style_reference_anchor": "Support 20-30s pure-Majlis vocal reference attachment with Memories=OFF in New Session."
     }
   }
 }

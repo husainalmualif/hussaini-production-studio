@@ -17,7 +17,7 @@ End-to-end **Super-Algorithmic Shia & Islamic Sacred/Celebratory Vocal Productio
 1. **Step 0 — `Compose > Lyrics` Verbatim Sovereignty, Creative Melodic Freedom & Hybrid Acapella (`NC75/NC82/NC83/NC84`):**
    - **`Compose > Lyrics` Primary for 3-Min Single-Pass (`NC84`):** Proven `3/3 (100%)` verbatim 16-line adherence in Round 9 (`Compose_1 = 9.75/10`) vs chat-box `JSON` LLM poem-rewrite risk (`JSON_3`) and intro/outro vocable hallucinations (`JSON_1`). Open `New session` with **`Memories = OFF`**, `Instrumental = OFF`, and attach `20–30s` Pure-Majlis Style Reference (`NC80`) when available.
    - **Creative Melodic Freedom (`NC83`):** Keep `Sound` prompts concise (~125 words, zero inline `[0:00-0:10]` timestamp bloat, zero raw Hz literals `58 Hz`) so `Lyria 3.5` crafts soaring, memorable `Qarar-to-Jawab` chorus hooks and intimate tearful `[Bridge]` breakdowns while preserving the warm `Baritone` stability anchor (`no strained high-pitch screaming`, wobble `<= 24c`) and simultaneous unison anti-canon lock (`NC78`).
-2. **Step 1 — Iraqi Makharij & Dialect Micro-Precision (`--audit-makharij-v73`, `NC70/NC76/NC81`):**
+2. **Step 1 — Iraqi Makharij & Dialect Micro-Precision (`--audit-makharij`, `NC70/NC76/NC81`):**
    - Preserve `C1`/prefix vowel anchors (`الظَلام، الدُخان، التُربان، وما ظَل، شِفتك، تِلوذ، تِرجِف، تِندَب، عالتُربه، والعَبره`) while keeping plain `جسمك` un-kasra'd (`NC81`: blocks `جِسمك -> چِسمك` in `12/20` chorus lines). Heal Round-9 traps: `دِما + نـ` Tanween fusion (`دِما نَحرك -> دِما شيبك`), `عالتُربه جِسمك -> عالتُربه طايح`, `جِسمك بلا -> مَرمي بلا`, and `ما تقبل تنام -> ما تِرضى تنام`.
 3. **Step 2 — Symmetric `4x4` `[Bridge]` Layout (`NC68/NC77`) & Credit Protection:**
    - Symmetric 4-line stanzas (`[Chorus]` 4 lines -> `[Verse 1]` 4 lines -> `[Bridge]` 4 lines -> `[Chorus]` 4 lines) utilize `Lyria 3.5`'s `~2:50` full-song sweet spot cleanly.
@@ -27,13 +27,13 @@ End-to-end **Super-Algorithmic Shia & Islamic Sacred/Celebratory Vocal Productio
 
 ## Modular Reference Map
 
-1. **`module_87_v73_round9_makharij_precision_modern_studio_latmiya_and_creative_melodic_freedom.md`, `module_86`..`module_74` & `references/hussaini_os_v50_0_constitution.json`**: `V73.0` `NC81–NC84`; `V72.0`–`V60.0` laws.
+1. **`module_87_v73_round9_makharij_precision_modern_studio_latmiya_and_creative_melodic_freedom.md`, `module_86`..`module_74`, `references/hussaini_os_v50_0_constitution.json` & `references/corpus/hussaini_175_corpus_master_index.json`**: `V73.0` `NC81–NC84`; `V72.0`–`V60.0` laws & 175-track empirical corpus.
 2. **`module_73`..`module_39`, `radoods_and_khutaba_encyclopedia.md`, `atwar_maqamat_and_poetry_guide.md`**: 9 Schools, 15 Maqams, 19 Fingerprints.
 
 ## Core Workflows
 
 ```bash
-python3 scripts/hussaini_dsp_montage.py --audit-makharij-v73 "<poem>"
+python3 scripts/hussaini_dsp_montage.py --audit-makharij "<poem>"
 python3 scripts/hussaini_dsp_montage.py --build-sacred-package "<poem>" --genre latmiya --latmiya-style modern_studio --dialect iraqi
 python3 scripts/hussaini_dsp_montage.py --audit-six-pillars "<stage1_root.wav>" --maqam-drone kurd --bpm 62
 python3 scripts/hussaini_dsp_montage.py --input "<approved.wav>" --output "<mastered.wav>" --mode karbalaei_studio_master --vocal-stacking --tame-lyria-harshness --bpm 62

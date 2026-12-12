@@ -4461,9 +4461,11 @@ NON_SPLIT_PARTICLES = {
 }
 
 
-def _strip_arabic_diacritics(text):
-    """Remove Arabic Tashkeel, Tatweel, and punctuation for rhyme/Jinas comparison."""
-    cleaned = re.sub(r"[\u064B-\u0652\u0670\u0640]", "", text)
+def _strip_arabic_diacritics(text, keep_punctuation=False):
+    """Remove Arabic Tashkeel (U+064B..U+065F, U+0670), plus Tatweel & punctuation unless keep_punctuation=True."""
+    if keep_punctuation:
+        return re.sub(r"[\u064B-\u065F\u0670]", "", text)
+    cleaned = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text)
     cleaned = re.sub(r"[\(\)\[\]،.؟!:«»\"'\\-]", "", cleaned)
     return cleaned.strip()
 
@@ -5061,9 +5063,9 @@ def build_multi_tor_melodic_bridge(
     }
 
 
-def load_v50_0_constitution():
-    """Load the canonical V50.0 OMNI-ARCHITECT JSON constitution from references/."""
-    v50_path = os.path.abspath(
+def load_constitution():
+    """Load the canonical OMNI-ARCHITECT JSON constitution from references/."""
+    const_path = os.path.abspath(
         os.path.join(
             os.path.dirname(__file__),
             "..",
@@ -5071,24 +5073,14 @@ def load_v50_0_constitution():
             "hussaini_os_v50_0_constitution.json",
         )
     )
-    if os.path.isfile(v50_path):
-        with open(v50_path, "r", encoding="utf-8") as handle:
-            return json.load(handle)
-    v48_path = os.path.abspath(
-        os.path.join(
-            os.path.dirname(__file__),
-            "..",
-            "references",
-            "hussaini_os_v48_5_constitution.json",
-        )
-    )
-    with open(v48_path, "r", encoding="utf-8") as handle:
+    with open(const_path, "r", encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def load_v48_5_constitution():
-    """Backward-compatible loader returning the canonical constitution."""
-    return load_v50_0_constitution()
+# pylint: disable=invalid-name
+load_v50_0_constitution = load_constitution
+load_v48_5_constitution = load_constitution
+# pylint: enable=invalid-name
 
 
 def build_four_stage_latmiya_plan(dialect="iraqi"):
@@ -6189,12 +6181,7 @@ def _estimate_muwashah_segment_syllables(line_text):
     parts = [p.strip() for p in re.split(r"\.\.|/|—", line_text) if p.strip()]
     if not parts:
         return 0.0, 0
-    seg_lens = []
-    for part in parts:
-        clean_p = re.sub(r"[^\u0621-\u064A\u067E\u0686\u06AF\s]", "", part).strip()
-        words = [w for w in clean_p.split() if w]
-        syls = sum(max(1, int(round(len(w) * 0.55))) for w in words)
-        seg_lens.append(syls)
+    seg_lens = [max(1, _estimate_arabic_vocalic_syllables_v64(part)) for part in parts]
     avg_seg = float(sum(seg_lens)) / max(1, len(seg_lens))
     return avg_seg, len(parts)
 
@@ -6793,7 +6780,6 @@ _MAQAM_24EDO_TEMPLATES = {
     "suznak": {0: 1.75, 4: 1.20, 7: 1.60, 10: 1.20, 14: 1.40, 16: 1.35, 22: 1.40},
     "ajam": {0: 1.80, 4: 1.30, 8: 1.60, 10: 1.30, 14: 1.40, 18: 1.20, 22: 1.30},
 }
-_QUARTER_TONE_MAQAM_SET = {"bayati", "bayati_shuri", "husseini", "saba", "sikah", "rast", "suznak"}
 
 
 def _extract_24edo_maqam_profile(mono, sample_rate):
@@ -6877,7 +6863,7 @@ def _extract_24edo_maqam_profile(mono, sample_rate):
             w_norm = float(sum(prof.values())) / 9.90
             pos = sum(ch24[d] * (w / w_norm) for d, w in prof.items())
             non_sc = sum(ch24[d] for d in range(24) if d not in prof)
-            has_qt = mn in _QUARTER_TONE_MAQAM_SET
+            has_qt = mn in QUARTER_TONE_EASTERN_MAQAMS
             qt_bonus = 0.25 * odd_qt if has_qt else -0.25 * max(0.0, odd_qt - 0.12)
             razor = 0.0
             if mn == "saba":
@@ -8468,11 +8454,6 @@ def process_audio_file(
     }
 
 
-def _nc37_strip_diacritics(text: str) -> str:
-    """Strip Arabic diacritics (U+064B..U+065F, U+0670) for structural comparison."""
-    return re.sub(r"[\u064B-\u065F\u0670]", "", text)
-
-
 def _nc37_levenshtein_1(word_a: str, word_b: str) -> bool:
     """Return True if two distinct normalized Arabic stems are within edit distance 1."""
     if word_a == word_b or abs(len(word_a) - len(word_b)) > 1:
@@ -8602,8 +8583,8 @@ def audit_fusha_shadda_wasl_and_makharij_v62(lyrics_text: str) -> dict:
             words_a = re.findall(r"[\u0600-\u06FF]+", clean_a)
             words_b = re.findall(r"[\u0600-\u06FF]+", clean_b)
             if words_a and words_b:
-                stem_a = re.sub(r"^ال", "", _nc37_strip_diacritics(words_a[-1])).replace("أ", "ا").replace("إ", "ا")
-                stem_b = re.sub(r"^ال", "", _nc37_strip_diacritics(words_b[-1])).replace("أ", "ا").replace("إ", "ا")
+                stem_a = re.sub(r"^ال", "", _strip_arabic_diacritics(words_a[-1], keep_punctuation=True)).replace("أ", "ا").replace("إ", "ا")
+                stem_b = re.sub(r"^ال", "", _strip_arabic_diacritics(words_b[-1], keep_punctuation=True)).replace("أ", "ا").replace("إ", "ا")
                 if len(stem_a) >= 3 and len(stem_b) >= 3 and _nc37_levenshtein_1(stem_a, stem_b):
                     rhyme_carryover_traps.append({
                         "prev_section_end_word": words_a[-1],
@@ -9771,7 +9752,7 @@ def audit_latmiya_audio_ground_truth_v64(
         exp_mq in ("lami", "saba", "saba_zamzam", "bayati", "bayati_shuri", "husseini", "sikah")
         and (ajam_near_tie or minor_12tet_drift or (within_20c_pct >= 73.0 and detected_mq == "ajam"))
     )
-    missing_quarter_tone = bool(exp_mq in _QUARTER_TONE_MAQAM_SET and qt_30_50c_pct < 13.5)
+    missing_quarter_tone = bool(exp_mq in QUARTER_TONE_EASTERN_MAQAMS and qt_30_50c_pct < 13.5)
     patter_rush = bool(target_bpm <= 72.0 and max_win_onsets_per_sec > 3.35)
     double_time_drift = bool(
         0.0 < target_bpm <= 72.0
@@ -10125,6 +10106,13 @@ def evaluate_six_pillars_hussaini_work_v65(
     art = detect_piano_and_pop_snare_transients(wav_path)
     aud = audit_rendered_audio(wav_path)
     vf = measure_vocal_forward_waqar_balance_v68(wav_path)
+    synth_wall = detect_sustained_synth_pad_and_rush_v72(
+        wav_path,
+        target_bpm=target_bpm,
+        aud_report=aud,
+        est_bpm_override=gt.get("estimated_bpm"),
+        art_report=art,
+    )
 
     p1_ceil = 9.8
     if poem_text and poem_text.strip():
@@ -10150,10 +10138,14 @@ def evaluate_six_pillars_hussaini_work_v65(
     p3_ceil = 9.5 if (stab["vocal_pitch_unstable"] and nc72_weeping_ok) else float(stab["vocal_performance_ceiling_10"])
     p4_ceil = (
         4.0
-        if not art["passed_nc33_zero_artifact_gate"]
+        if (not art["passed_nc33_zero_artifact_gate"] or synth_wall["synth_pad_or_pop_wall_detected"])
         else (4.5 if (gt["patter_rush_detected"] or gt["double_time_tempo_drift_detected"]) else 9.6)
     )
-    p5_ceil = 4.5 if art["piano_leakage_detected"] else (6.5 if art["sharp_whip_or_clap_transient_detected"] else 9.6)
+    p5_ceil = (
+        4.5
+        if (art["piano_leakage_detected"] or synth_wall["synth_pad_or_pop_wall_detected"])
+        else (6.5 if art["sharp_whip_or_clap_transient_detected"] else 9.6)
+    )
     p6_ceil = 9.8
     if (
         aud["mono_compatibility"]["lr_phase_correlation"] < -0.15
@@ -10212,6 +10204,7 @@ def evaluate_six_pillars_hussaini_work_v65(
         "pillars": final_pillars,
         "vocal_stability_telemetry": stab,
         "vocal_forward_telemetry": vf,
+        "synth_wall_telemetry": synth_wall,
         "ground_truth_telemetry": gt,
     }
 
@@ -10307,17 +10300,30 @@ def audit_arabic_singing_phonotactics_v72(poem_text: str, auto_heal: bool = Fals
     }
 
 
-def detect_sustained_synth_pad_and_rush_v72(wav_path: str, target_bpm: float = 60.0) -> dict:
+def detect_sustained_synth_pad_and_rush_v72(
+    wav_path: str,
+    target_bpm: float = 60.0,
+    aud_report=None,
+    est_bpm_override=None,
+    art_report=None,
+) -> dict:
     """Module 86 (V72.0 — NC79): Detect compressed continuous synth-pad walls & double-time pop rush (e.g. R8 Compose_1)."""
-    aud = audit_rendered_audio(wav_path)
-    prof = extract_reference_audio_profile(wav_path)
-    art = detect_piano_and_pop_snare_transients(wav_path)
+    aud = aud_report if aud_report is not None else audit_rendered_audio(wav_path)
+    art = art_report if art_report is not None else detect_piano_and_pop_snare_transients(wav_path)
+    if est_bpm_override is not None:
+        est_bpm = float(est_bpm_override)
+    else:
+        prof = extract_reference_audio_profile(wav_path)
+        est_bpm = float(prof.get("estimated_bpm") or target_bpm)
+    dur_s = float(aud.get("duration_sec") or 0.0)
     lra = float(aud.get("lra_lu") or 12.0)
-    est_bpm = float(prof.get("estimated_bpm") or target_bpm)
     s_hits = int(art.get("total_snare_hits") or 0)
-    compressed_synth_wall = bool(lra < 8.2 and (est_bpm >= 1.75 * float(target_bpm) or s_hits >= 35))
+    compressed_synth_wall = bool(
+        dur_s >= 30.0 and lra < 8.2 and (est_bpm >= 1.75 * float(target_bpm) or s_hits >= 35)
+    )
     return {
         "synth_pad_or_pop_wall_detected": compressed_synth_wall,
+        "duration_sec": round(dur_s, 2),
         "lra_lu": round(lra, 2),
         "estimated_bpm": round(est_bpm, 2),
         "total_snare_hits": s_hits,
@@ -11316,7 +11322,7 @@ def build_omni_sacred_vocal_package_v70(
 
 
 def parse_args(argv=None):
-    """Parse CLI flags for V60.0 Multi-Maqam Diversity, NC27-C/NC32-NC34 Forensics & 20-Mode DSP."""
+    """Parse unified CLI flags for Hussaini Production Studio (4 Sacred Arts, 15 Maqams, 19 Fingerprints & 21 DSP Modes)."""
     parser = argparse.ArgumentParser(
         description=f"Hussaini Production Studio DSP & Phonetics Engine ({SKILL_VERSION})"
     )
@@ -11327,14 +11333,14 @@ def parse_args(argv=None):
         "--mode",
         default="latm",
         choices=list(SUPPORTED_DSP_MODES),
-        help="Husseiniya rhythm & production mode (20 modes incl. modern_studio_ney_strings & cinematic_foley_latmiya)",
+        help="Husseiniya rhythm & production mode (21 modes incl. karbalaei_studio_master & vocal_pure_master)",
     )
     parser.add_argument("--bpm", type=float, default=60.0, help="Target tempo in BPM (default: 60)")
     parser.add_argument(
         "--maqam-drone",
         default="saba",
         choices=list(MAQAM_FREQS.keys()),
-        help="24-EDO Maqam formant Ahaat drone (13 Arabic/Hussaini Maqams)",
+        help="24-EDO Maqam formant Ahaat drone (15 Arabic/Hussaini Maqams)",
     )
     parser.add_argument("--swing", type=float, default=0.0, help="Mawkib/Bandari swing (0.0-0.45)")
     parser.add_argument(
@@ -11406,7 +11412,7 @@ def parse_args(argv=None):
     parser.add_argument(
         "--list-fingerprints",
         action="store_true",
-        help="V60.0: List all 12 Multi-Maqam & 9-School Melodic Fingerprints",
+        help="List all 19 Multi-Maqam & 9-School Melodic Fingerprints",
     )
     parser.add_argument(
         "--select-fingerprint",
@@ -11475,15 +11481,19 @@ def parse_args(argv=None):
         help="V62.0 (NC37): Pre-flight Fusha Shadda, Wasl-Alif, comma-after-Sukun, inline-echo & rhyme-carryover audit",
     )
     parser.add_argument(
+        "--build-session-bootstrap",
         "--build-v63-bootstrap",
+        dest="build_v63_bootstrap",
         default=None,
         choices=["track_a", "track_b", "track_c"],
-        help="V63.0 (NC38-NC39): Emit Stage-0 Gemini Producer MASTER_STATE Bootstrap JSON with 5-band positive spectral fill",
+        help="Emit Stage-0 Gemini Producer MASTER_STATE Bootstrap JSON with 5-band positive spectral fill",
     )
     parser.add_argument(
+        "--plan-staged-workflow",
         "--plan-v63-workflow",
+        dest="plan_v63_workflow",
         default=None,
-        help="V63.0 (NC38-NC40): Plan 5-minute staged word budget (280-350 net words) & full Stage 0..4 JSON workflow",
+        help="Plan 5-minute staged word budget (280-350 net words) & full Stage 0..4 JSON workflow",
     )
     parser.add_argument(
         "--check-maqam-ref",
@@ -11509,9 +11519,11 @@ def parse_args(argv=None):
         help="V72.0 (NC76-NC77): Audit & heal cross-word consonant collisions, labial glides, CVVC+CC clusters & 4x4 symmetry",
     )
     parser.add_argument(
+        "--audit-makharij",
         "--audit-makharij-v73",
+        dest="audit_makharij_v73",
         default=None,
-        help="V73.0 (NC81): Audit & heal Round-9 Iraqi dialect & Makharij traps (دما+نحرك, جسمك->چسمك, تقبل تنام, وما ظل)",
+        help="Audit & heal Iraqi dialect & Makharij traps (دما+نحرك, جسمك->چسمك, تقبل تنام, وما ظل)",
     )
     parser.add_argument(
         "--latmiya-style",
@@ -11547,11 +11559,11 @@ def parse_args(argv=None):
 
 
 def main(argv=None):
-    """CLI entrypoint for Hussaini Production Studio V60.0 OMNI-ARCHITECT."""
+    """Unified CLI entrypoint for Hussaini Production Studio (V73.0 OMNI-ARCHITECT)."""
     args = parse_args(argv)
 
     if args.export_constitution:
-        print(json.dumps(load_v48_5_constitution(), ensure_ascii=False, indent=2))
+        print(json.dumps(load_constitution(), ensure_ascii=False, indent=2))
         return 0
 
     if args.explain_flowmusic:
@@ -11894,6 +11906,52 @@ def main(argv=None):
 
     print(json.dumps(build_flowmusic_json_preconditioning(), ensure_ascii=False, indent=2))
     return 0
+
+
+# ---------------------------------------------------------------------------
+# Clean Version-Agnostic Canonical Public API Aliases (Zero Name Collisions)
+# ---------------------------------------------------------------------------
+MASTER_SOUND_PROMPTS = MASTER_SOUND_PROMPTS_V50
+EXTENDED_ATWAR_PROMPTS = EXTENDED_ATWAR_PROMPTS_V52
+MODERN_LATMIYA_FOUR_AXES = MODERN_LATMIYA_FOUR_AXES_V56
+MASTERWORK_DIRECTION_BLUEPRINTS = MASTERWORK_DIRECTION_BLUEPRINTS_V58
+MULTI_MAQAM_MELODIC_FINGERPRINT_LIBRARY = MULTI_MAQAM_MELODIC_FINGERPRINT_LIBRARY_V60
+PLATFORM_LUFS_TARGETS = PLATFORM_LUFS_TARGETS_V62
+ORCHESTRAL_SIX_FAMILIES_WAQAR = ORCHESTRAL_SIX_FAMILIES_WAQAR_V62
+QARID_AND_POPULAR_ATWAR = QARID_AND_POPULAR_ATWAR_V62
+COMMON_CORPUS_LEXICON = COMMON_CORPUS_LEXICON_V52
+FIVE_BAND_SPECTRAL_OCCUPANCY = FIVE_BAND_SPECTRAL_OCCUPANCY_V63
+MAQAM_LYRIA35_ADHERENCE_MATRIX = MAQAM_LYRIA35_ADHERENCE_AND_AUDIO_REF_MATRIX_V63
+SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC = SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC_V65
+SACRED_AND_CELEBRATORY_ARTS_TAXONOMY = SACRED_AND_CELEBRATORY_ARTS_TAXONOMY_V68
+WAQAR_AND_MODERNIZATION_LAWS = WAQAR_AND_MODERNIZATION_LAWS_V68
+FLOWMUSIC_PLATFORM_MECHANICS = FLOWMUSIC_PLATFORM_MECHANICS_V69
+
+# pylint: disable=invalid-name
+audit_syllable_density = audit_syllable_density_v60
+select_melodic_fingerprint = select_melodic_fingerprint_v60
+build_combined_muwashah_json = build_v58_combined_muwashah_json
+audit_fusha_shadda_wasl_and_makharij = audit_fusha_shadda_wasl_and_makharij_v62
+compute_strict_production_score = compute_strict_production_score_v62
+reinforce_husseiniya_chest_latm = reinforce_husseiniya_chest_latm_v66
+master_lyria_studio_latmiya = master_lyria_studio_latmiya_v66
+build_session_bootstrap_json = build_v63_session_bootstrap_json
+validate_spectral_occupancy = validate_spectral_occupancy_v63
+plan_staged_word_budget = plan_v63_five_minute_word_budget
+plan_chained_surgical_replace = plan_chained_surgical_replace_v63
+audit_iraqi_latmiya_preflight = audit_iraqi_latmiya_preflight_v64
+audit_latmiya_audio_ground_truth = audit_latmiya_audio_ground_truth_v64
+measure_vocal_stability_and_throat_quality = measure_vocal_stability_and_throat_quality_v65
+measure_vocal_forward_waqar_balance = measure_vocal_forward_waqar_balance_v68
+evaluate_six_pillars_hussaini_work = evaluate_six_pillars_hussaini_work_v65
+audit_arabic_singing_phonotactics = audit_arabic_singing_phonotactics_v72
+detect_sustained_synth_pad_and_rush = detect_sustained_synth_pad_and_rush_v72
+audit_iraqi_makharij_and_dialect = audit_iraqi_makharij_and_dialect_v73
+build_dual_style_creative_prompts = build_v73_dual_style_creative_prompts
+audit_single_pass_poem_overload = audit_single_pass_poem_overload_v65
+build_multipart_json_and_compose_package = build_multipart_json_and_compose_package_v65
+build_omni_sacred_vocal_package = build_omni_sacred_vocal_package_v70
+# pylint: enable=invalid-name
 
 
 if __name__ == "__main__":

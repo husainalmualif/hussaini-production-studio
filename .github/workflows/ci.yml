@@ -30,7 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Validate V64.0 Canonical Tree, Router Budget (<=10.5KB) & Constitution
+      - name: Validate V73.0 Canonical Tree, Router Budget (<=10.5KB), Corpus & Constitution
         run: |
           test -f VERSION
           test -f SKILL.md
@@ -39,6 +39,8 @@ jobs:
           test -f references/hussaini_os_v50_0_constitution.json
           test -f references/atwar_maqamat_and_poetry_guide.md
           test -f references/radoods_and_khutaba_encyclopedia.md
+          test -f references/corpus/hussaini_175_corpus_master_index.json
+          test -f references/corpus/hussaini_175_latmiyat_swarm_report.md
           test -f references/modules/experimental_ab_evaluation_and_human_review.md
           test -f references/modules/module_39_json_preconditioning.md
           test -f references/modules/module_40_41_43_phonetics_and_dialects.md
@@ -84,6 +86,8 @@ jobs:
           ! test -f references/modules/module_50_melody_composition_and_24edo_guide_synth.md
           ! test -f references/modules/module_51_6dialects_g2p_and_25_atwar_encyclopedia.md
           ! test -f references/modules/module_52_pro_dsp_dynamic_ahaat_and_multi_ai_router.md
+          ! test -f ci.yml
+          ! test -d saved_tests_and_checkpoints
           python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V73.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V73.0 OMNI-ARCHITECT'"
 
       - name: Run Pylint Static Analysis
@@ -94,7 +98,7 @@ jobs:
         run: |
           pytest -v --cov=scripts --cov-fail-under=75 tests/test_hussaini_modules.py
 
-      - name: Run CLI Phonetics, History, Stage Plan & 20-Mode DSP Smoke Tests
+      - name: Run CLI Phonetics, History, Stage Plan & 21-Mode DSP Smoke Tests
         run: |
           python scripts/hussaini_dsp_montage.py --version
           python scripts/hussaini_dsp_montage.py --compile-lyrics "ياحسين يا بويه بچفك عيوني بمجلسك بگلبي عالباب العافية وسادة ريش"
@@ -121,7 +125,8 @@ jobs:
           python scripts/hussaini_dsp_montage.py --check-orchestration nahawand:12tet
           python scripts/hussaini_dsp_montage.py --audit-orthoepy "عَجِّلْ فَدَتْكَ نُفُوسُ المُخْلِصِينْ"
           python scripts/hussaini_dsp_montage.py --explain-flowmusic
-          python scripts/hussaini_dsp_montage.py --build-v63-bootstrap track_a --dialect qatifi
+          python scripts/hussaini_dsp_montage.py --build-session-bootstrap track_a --dialect qatifi
+          python scripts/hussaini_dsp_montage.py --audit-makharij "ظليت وحدي بليل الظلام .. عالتربه جسمك بلا تكفين"
           python scripts/hussaini_dsp_montage.py --check-maqam-ref saba
           python scripts/hussaini_dsp_montage.py --plan-v63-workflow "يَا صَاحِبَ العَصْرِ يَا نُورَ الأَمَلْ\nعَجِّلْ فَدَتْكَ نُفُوسُ المُخْلِصِينْ"
           python scripts/hussaini_dsp_montage.py --plan-chained-replace c7622fcc-9bc7-45fd-a0e5-3b550a7c9305 "10-20:منارارات->منارات;157-167:عجي->عجل"

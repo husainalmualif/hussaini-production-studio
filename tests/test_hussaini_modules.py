@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # pylint: disable=wrong-import-position,too-many-lines,no-member,too-few-public-methods
-"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V67.0 OMNI-ARCHITECT)."""
+"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V73.0 OMNI-ARCHITECT)."""
 
+import ast
+import collections
 import os
 import re
 import struct
@@ -2455,6 +2457,7 @@ def test_v73_round9_makharij_precision_modern_studio_and_creative_melodic_freedo
     assert "STRICT_100_PERCENT_VERBATIM" in m1_mod["json_v73_verbatim_locked_payload"]["verbatim_rewrite_ban"]
 
     assert hds.main(["--audit-makharij-v73", round9_poem]) == 0
+    assert hds.main(["--audit-makharij", round9_poem]) == 0
     assert (
         hds.main(
             [
@@ -2470,3 +2473,69 @@ def test_v73_round9_makharij_precision_modern_studio_and_creative_melodic_freedo
         )
         == 0
     )
+
+
+def test_v73_clean_zero_collision_architecture():
+    """Verify zero duplicate symbols, zero orphaned functions, clean corpus tree, and canonical API aliases."""
+    # 1. Clean repository tree: zero obsolete saved_tests_and_checkpoints & root ci.yml, corpus relocated cleanly
+    assert not os.path.exists(os.path.join(ROOT_DIR, "saved_tests_and_checkpoints"))
+    assert not os.path.exists(os.path.join(ROOT_DIR, "ci.yml"))
+    assert os.path.isfile(os.path.join(ROOT_DIR, "references", "corpus", "hussaini_175_corpus_master_index.json"))
+    assert os.path.isfile(os.path.join(ROOT_DIR, "references", "corpus", "hussaini_175_latmiyat_swarm_report.md"))
+
+    # 2. AST verification: zero duplicate top-level functions/globals & zero orphaned top-level functions
+    dsp_path = os.path.join(SCRIPTS_DIR, "hussaini_dsp_montage.py")
+    with open(dsp_path, "r", encoding="utf-8") as fh:
+        dsp_src = fh.read()
+    with open(__file__, "r", encoding="utf-8") as fh:
+        test_src = fh.read()
+
+    tree = ast.parse(dsp_src)
+    top_funcs = [n.name for n in tree.body if isinstance(n, ast.FunctionDef)]
+    top_vars = [t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)]
+    assert not [k for k, v in collections.Counter(top_funcs).items() if v > 1]
+    assert not [k for k, v in collections.Counter(top_vars).items() if v > 1]
+
+    orphaned = [
+        fn
+        for fn in top_funcs
+        if len(re.findall(rf"\b{re.escape(fn)}\b", dsp_src)) <= 1
+        and len(re.findall(rf"\b{re.escape(fn)}\b", test_src)) == 0
+    ]
+    assert not orphaned, f"Orphaned top-level functions detected: {orphaned}"
+
+    # 3. Canonical version-agnostic API aliases point identically without collision
+    assert hds.load_constitution is hds.load_v50_0_constitution
+    assert hds.MASTER_SOUND_PROMPTS is hds.MASTER_SOUND_PROMPTS_V50
+    assert hds.MULTI_MAQAM_MELODIC_FINGERPRINT_LIBRARY is hds.MULTI_MAQAM_MELODIC_FINGERPRINT_LIBRARY_V60
+    assert hds.SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC is hds.SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC_V65
+    assert hds.build_omni_sacred_vocal_package is hds.build_omni_sacred_vocal_package_v70
+    assert hds.build_multipart_json_and_compose_package is hds.build_multipart_json_and_compose_package_v65
+    assert hds.audit_iraqi_makharij_and_dialect is hds.audit_iraqi_makharij_and_dialect_v73
+    assert hds.audit_arabic_singing_phonotactics is hds.audit_arabic_singing_phonotactics_v72
+    assert hds.detect_sustained_synth_pad_and_rush is hds.detect_sustained_synth_pad_and_rush_v72
+    assert hds.build_dual_style_creative_prompts is hds.build_v73_dual_style_creative_prompts
+    assert hds.evaluate_six_pillars_hussaini_work is hds.evaluate_six_pillars_hussaini_work_v65
+    assert hds.master_lyria_studio_latmiya is hds.master_lyria_studio_latmiya_v66
+    assert hds.build_session_bootstrap_json is hds.build_v63_session_bootstrap_json
+    assert hds.plan_staged_word_budget is hds.plan_v63_five_minute_word_budget
+
+    # 4. Harmonized constitution JSON: zero dead scratch paths, zero (...) directive clash, complete upgrade blocks
+    const = hds.load_constitution()
+    assert (
+        const["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["empirical_corpus_foundation"]["manifest_path"]
+        == "references/corpus/hussaini_175_corpus_master_index.json"
+    )
+    assert "ZERO '(...)' parentheses" in const["protocol_metadata"]["system_context_directive"]
+    for block_key in (
+        "v68_0_module_82_upgrades",
+        "v70_0_module_84_upgrades",
+        "v71_0_module_85_upgrades",
+        "v72_0_module_86_upgrades",
+        "v73_0_module_87_upgrades",
+    ):
+        assert block_key in const
+
+    # 5. Clean non-versioned CLI flags execute without collision
+    assert hds.main(["--build-session-bootstrap", "track_a", "--dialect", "iraqi"]) == 0
+    assert hds.main(["--plan-staged-workflow", "يا حسين بگلبي\nنور عيني ودربي"]) == 0

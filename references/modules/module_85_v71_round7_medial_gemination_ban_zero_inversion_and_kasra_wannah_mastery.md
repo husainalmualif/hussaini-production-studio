@@ -1,5 +1,8 @@
 # Module 85 — V71.0 Round-7 Forensic Laws: Medial-Vowel Gemination Ban (`NC70`), Zero-Inversion Positive Acoustics (`NC71`), `[Verse 2]` Anti-Cutoff & Weeping-Wannah Calibration (`NC72`), Monophonic Zannah Firewall (`NC73`) & `215 Hz / 62 Hz` Studio Master (`NC74`)
 
+> [!IMPORTANT]
+> **تحديث سيادي (`V72.0–V73.0` — `NC75 / NC77 / NC81–NC84`):** يعتمد الإصدار الحالي تقسيم `4×4` المتماثل مع وسم `[Bridge]`، ومرساة `Hybrid Acapella` (`NC75`)، وأسلوبي `traditional_majlis | modern_studio` (`NC82`)، وإزالة كسرة `جِسمك` (`NC81`).
+
 ## 1. Empirical Root-Cause Dissection of Round-7 (`6` Tracks: `3 Compose` vs `3 JSON` on «ظَلّيت وحدي بليل الظَلام»)
 
 Full-duration (`0:00` to final second) auditory and spectral dissection across all 6 Round-7 tracks revealed five reproducible `Lyria 3.5` / `Gemini Producer` physical laws:
