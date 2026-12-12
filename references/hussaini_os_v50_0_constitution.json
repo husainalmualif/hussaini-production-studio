@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V73.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V72.0 OMNI-ARCHITECT & V71.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "931122a922cf53b6235a48988f4a7d7144582afb",
+    "skill_version": "V74.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V73.0 OMNI-ARCHITECT & V72.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "b2a5bde2600e7964a241a3f9051372e321c1fd2f",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://www.flowmusic.app/",
     "target_engines": [
@@ -11,8 +11,8 @@
       "Local 5-Track SOS/RMS/LUFS DSP Montage Engine (scripts/hussaini_dsp_montage.py)",
       "Suno / Udio (with acoustic firewall adaptation)"
     ],
-    "session_mode": "Pre_Conditioning_Lock_Wait_For_Stage_JSON",
-    "system_context_directive": "Lock the unified V73.0 OMNI-ARCHITECT sacred vocal constitution: enforce 24-EDO Eastern Maqam authenticity, 100% single-dialect purity (with NC66 Fusha Qaf firewall for Tawashih/Ibtihalat/Nasheed and NC81 Iraqi Makharij precision for Karbalaei Latmiya/Na'i), simultaneous unison choir in [Chorus] ONLY with ZERO '(...)' parentheses (NC63-B/NC78 anti-canon lock), C1/prefix-only vowel anchors with zero word-final short vowels (NC56) and zero medial gemination/kasra clusters (NC59/NC70), Compose > Lyrics primary verbatim sovereignty for ~2:50 4x4 full-song layouts (NC77/NC84), dual Latmiya aesthetics (traditional_majlis & modern_studio NC82) with creative melodic freedom (NC83), and 6-Pillar DSP/ear verification before any credit-spending Replace or Extend."
+    "session_mode": "Step_0_Pre_Conditioning_Lock_Wait_For_Stage_1",
+    "system_context_directive": "Lock the unified V74.0 OMNI-ARCHITECT sacred vocal constitution: ALWAYS execute Mandatory Step 0 Session Pre-Conditioning JSON (INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE, 0 credits, NC38/NC49/NC85) in Producer Chat with Memories=OFF before running Step 1 (Compose > Lyrics Primary NC84 or Stage-1 JSON with inherit_master_state=true); enforce 24-EDO Eastern Maqam authenticity, 100% single-dialect purity (NC66 Fusha Qaf firewall & NC81/NC86 Iraqi Makharij precision), simultaneous unison choir in [Chorus] ONLY with ZERO '(...)' parentheses (NC63-B/NC78), C1/prefix vowel anchors with zero word-final short vowels (NC56) and zero medial gemination/kasra clusters (NC59/NC70), dual Latmiya aesthetics (traditional_majlis & zero-drum/zero-string modern_studio NC82/NC87) with creative melodic freedom (NC83), and 6-Pillar DSP/ear verification (incl. NC88 slow-ballad rimshot gate) before Back-to-Front Chained Replace (NC42), Trim, or isolated <=3-line Extend (NC17/NC68)."
   },
   "skill_profile": {
     "skill_name": "Husayni_Latmiya_Audio_Engineering_and_Arrangement",
@@ -2465,6 +2465,21 @@
       "NC78_simultaneous_unison_anti_canon_lock": "Lock simultaneous unison male Raddada in [Chorus] only with zero delayed call-and-response canon overlap.",
       "NC79_compressed_synth_wall_detector": "Flag LRA < 8.2 LU compressed synth-pad walls & double-time rush automatically in 6-Pillar evaluation.",
       "NC80_clean_style_reference_anchor": "Support 20-30s pure-Majlis vocal reference attachment with Memories=OFF in New Session."
+    }
+  },
+  "v74_0_module_88_upgrades": {
+    "version": "V74.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_88_v74_mandatory_step0_preconditioning_restoration_and_round10_makharij_perfection.md",
+    "round10_three_track_postmortem": {
+      "tracks_evaluated": "3 (Compose Traditional Majlis + Compose Modern Studio + Cold JSON without Step-0 Pre-Conditioning)",
+      "winner": "Compose Traditional Majlis (إشلون أمشي بظعن.mp3 — 9.75/10 DSP, 8.85/10 strict ear, wobble=16.10c, VF=+5.87 dB, 100% verbatim & pure Iraqi [g] in فارَگني)",
+      "cold_json_failure_proof": "Cold JSON without Step-0 Pre-Conditioning collapsed to 4.70/10 (western_12tet_diatonic_collapse), invented 'خود مات هو' intro/outro vocables, hyper-affricated هالمكان->هالمچان, and tripled solo lines."
+    },
+    "permanent_constraints_nc85_to_nc88": {
+      "NC85_mandatory_step0_preconditioning_sovereignty": "Always surface and execute step_0_preconditioning_prompt_ready (INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE, 0 credits) in Producer Chat FIRST before Compose > Lyrics or Stage-1 JSON (inherit_master_state=true).",
+      "NC86_round10_iraqi_makharij_and_liaison_locks": "Heal feminine '-ه/ة + بليل' Tanween traps ('رُقيّه بليل -> رُقيّه الليله'), heal Fusha 'مقطوعه الزنود' solar liaison elision ('-> مَگطوع الزنود'), and lock Sukun on 'المَشْرَعه'.",
+      "NC87_modern_studio_zero_drum_and_zero_string_token_lock": "Purge 'string' and generic 'Eastern melody' tokens from modern_studio; lock pure Iraqi Karbalaei vocal-symphony harmonies and muffled bare-hand studio chest-latm thud only (curing 79 BPM pop ballad drums & Egyptian گ->ج 'فرجني').",
+      "NC88_slow_ballad_backbeat_rimshot_gate": "Flag slow-ballad 4/4 rimshot/snare backbeats (tot_s >= 24 and max_ac >= 0.36) in detect_piano_and_pop_snare_transients."
     }
   }
 }

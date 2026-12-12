@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines,too-many-return-statements,too-many-branches,too-many-locals,too-many-statements,too-many-arguments,too-many-positional-arguments,no-member,chained-comparison
-"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V73.0 OMNI-ARCHITECT).
+"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V74.0 OMNI-ARCHITECT).
 
 Standalone empirical production engine implementing Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT
 and V52.0–V68.0 field & 177-track empirical upgrades:
@@ -5952,10 +5952,18 @@ def build_flowmusic_json_preconditioning(
     return {
         "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
         "skill_version": SKILL_VERSION,
+        "action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE",
+        "credit_cost": "0_CREDITS_PRECONDITIONING_ONLY",
         "session_mode": "Pre_Conditioning_Lock_Wait_For_Stage_JSON",
+        "session_ui_rules": {
+            "new_session": True,
+            "memories": "OFF (NC64 — prevent cross-session genre/melody bleed)",
+            "instrumental": "OFF",
+        },
         "channel_routing": {
-            "producer_chat": "JSON Pre-Conditioning & Per-Stage/Per-Section Orchestration ONLY",
-            "compose_lyrics_panel": "Pure Vocalized Arabic Poems & Arabic Section Headers ONLY (Zero JSON / Zero English)",
+            "step_0_producer_chat": "Paste this Step-0 Pre-Conditioning JSON first (0 credits) and wait for 3-bullet MASTER_STATE confirmation",
+            "step_1_primary_compose_panel": "Paste Sound + Pure Vocalized Arabic Lyrics with canonical [Chorus]/[Verse 1]/[Bridge] tags (Primary NC84 — 100% Verbatim)",
+            "step_1_secondary_stage_json": "Send Stage-1 JSON with inherit_master_state=true in the same pre-conditioned Producer Chat session",
         },
         "reference_clip_id": reference_clip_id,
         "acoustic_lock": {
@@ -5965,13 +5973,13 @@ def build_flowmusic_json_preconditioning(
             "bpm": bpm,
             "tor_style": tor_style,
             "dialect_isolation": dialect_decl,
-            "lead_vocal": "Commanding deep resonant Jawhari Baritone",
-            "collective_estehlal_choir": "100% Unison Male Raddada Choir on all (...) Estehlal lines",
+            "lead_vocal": "Commanding deep resonant Jawhari Baritone (dominant in foreground >= +3.8 dB)",
+            "collective_estehlal_choir": "100% Simultaneous Unison Male Raddada Choir in [Chorus] ONLY with ZERO outer (...) parentheses and ZERO delayed canon echo (NC63-B / NC78)",
+            "verbatim_and_vocable_lock": "STRICT 100% VERBATIM: Sing each poem line once in exact order; zero invented intro/outro words or vocables (closed-mouth hum or chest-latm pulse ONLY — NC84/NC85)",
             "crying_isolation": "Zero background weeping in rhythmic 54-132 BPM Latmiyas (0 BPM Rubato only)",
-            "single_stanza_extend_law": "Max 6-7 couplets (ONE SINGLE STANZA) per Remix > Extend stage (~80s window — QC30)",
+            "single_stanza_extend_law": "Isolated <=3 lines per Remix > Extend pass (~21.5s window) with Ctrl+A Delete of previous lyrics (NC17/NC68)",
             "lyria_model_lock": "Lyria 3.5 (Strictly ban legacy Lyria 3 Pro — NC19)",
             "remix_cover_strength_cap": 0.45,
-            "standalone_preconditioning_warning": "Never send Pre-Conditioning JSON in Producer Chat without Stage 1 poem (NC19)",
             "sound_prompt": profile["sound_prompt"],
         },
     }
@@ -7972,9 +7980,10 @@ def detect_piano_and_pop_snare_transients(audio_path_or_mono, sample_rate=None, 
     # with <=4 isolated vocal harmonics (0.44/chunk) are never falsely flagged as piano!
     multi_chunk_p_thr = max(6, int(math.ceil(0.85 * max(1, len(chunks)))))
     piano_det = (max_p >= 3) or (tot_p >= multi_chunk_p_thr)
-    # NC53 + NC57 + NC60 (V68.0): Catch pop-snare/clap backbeats & sharp >2.4 kHz whip/palm-slap transients
+    # NC53 + NC57 + NC60 + NC88 (V74.0): Catch pop-snare/clap backbeats, slow-ballad rimshot beats (>=24 hits @ ac>=0.36) & sharp >2.4 kHz whip/palm-slap transients
     snare_det = (
         any(c["snare_flagged"] for c in chunks)
+        or (tot_s >= 24 and max_ac >= 0.36)
         or (tot_s >= 34 and max_ac >= 0.31)
         or (tot_s >= 52 and max_ac >= 0.25)
     )
@@ -8682,11 +8691,46 @@ FIVE_BAND_SPECTRAL_OCCUPANCY_V63 = {
             "sacred Husseiniya dome reverb with clean 25-45ms pre-delay & sidechain ducking",
         ],
         "bands": {
-            "band_1_40_120hz": "Human bass vocal tonic foundation + deep resonant bare-chest Latm thumping (53-68 Hz)",
+            "band_1_40_120hz": "Human bass vocal tonic foundation + deep resonant muffled bare-chest Latm thumping",
             "band_2_120_400hz": "Warm sustained Zannah tonic vocal pad + steady Radood Qarar chest resonance",
             "band_3_400_2000hz": "Clean studio-recorded human Ahaat swells + cohesive Al-Raddada congregation response",
             "band_4_2000_5000hz": "Centered Solo Radood studio vocal clarity, steady diaphragmatic control & crisp Makharij",
             "band_5_5000_16000hz": "Sacred Husseiniya dome spatial reverb + clean breath air (zero noisy crowd shouting)",
+        },
+    },
+    "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY": {
+        "track_alias": "track_a_modern",
+        "title_ar": "المسار الأول الحديث: اللطمية الحسينية الاستوديوية الحديثة (سيمفونية الأصوات البشرية ونبض الصدر الاستوديوي بلا طبول ولا وتريات)",
+        "commercial_prior_rule": "Occupy all 5 bands with contemporary studio human vocal-symphony layers and deep muffled bare-hand studio chest-latm thud ONLY; strictly ban pop drum kits, rimshots, shakers, and orchestral/synth strings to prevent pan-Arab pop-ballad drift and Iraqi Gaf->Jeem corruption (NC82/NC87).",
+        "exclude_instruments": [
+            "drum kit",
+            "kick drum",
+            "rimshot",
+            "pop snare",
+            "shaker",
+            "hi-hat",
+            "strings",
+            "violin",
+            "cello",
+            "piano",
+            "guitar",
+            "oud",
+            "synthesizer",
+        ],
+        "allowed_percussion": ["deep muffled bare-hand studio chest-latm heartbeat thud only"],
+        "allowed_elements": [
+            "deep studio sub-bass human vocal drone & muffled bare-hand chest-latm heartbeat thud",
+            "velvety low male human Ahaat vocal-symphony beds in Qarar register (100% human voices only)",
+            "strictly simultaneous time-aligned unison male studio Raddada choir in [Chorus] only (zero delayed canon echo)",
+            "commanding warm Iraqi Karbalaei Baritone Radood lead vocal dominant in foreground (>= +3.8 dB)",
+            "spacious modern Karbalaei studio dome reverb with clean pre-delay",
+        ],
+        "bands": {
+            "band_1_40_120hz": "Deep studio sub-bass human vocal root drone + muffled bare-hand chest-latm heartbeat thud",
+            "band_2_120_400hz": "Warm Iraqi Baritone Radood Qarar chest warmth + velvety low male vocal Ahaat foundation",
+            "band_3_400_2000hz": "Time-aligned simultaneous male studio Raddada unison in [Chorus] + sustained human Ahaat swells",
+            "band_4_2000_5000hz": "Dominant foreground Iraqi Baritone Radood studio condenser clarity & crisp Iraqi Makharij",
+            "band_5_5000_16000hz": "Spacious modern studio dome reverb tail & natural vocal breath air (zero hi-hats or shakers)",
         },
     },
     "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED": {
@@ -9107,18 +9151,25 @@ def master_lyria_studio_latmiya_v66(
 
 
 def _resolve_v63_track_mode(track_mode: str) -> str:
-    """Resolve short aliases ('track_a', 'track_b', 'track_c') to canonical V63 track mode keys."""
+    """Resolve short aliases ('track_a', 'track_a_modern', 'track_b', 'track_c') to canonical V63/V74 track mode keys."""
     key = (track_mode or "TRACK_A_PURE_ACAPELLA_LATMIYA").strip().upper()
     alias_map = {
         "TRACK_A": "TRACK_A_PURE_ACAPELLA_LATMIYA",
         "A": "TRACK_A_PURE_ACAPELLA_LATMIYA",
         "LATMIYA": "TRACK_A_PURE_ACAPELLA_LATMIYA",
+        "TRADITIONAL_MAJLIS": "TRACK_A_PURE_ACAPELLA_LATMIYA",
+        "TRACK_A_MODERN": "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY",
+        "A_MODERN": "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY",
+        "MODERN_STUDIO": "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY",
+        "MODERN_LATMIYA": "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY",
         "TRACK_B": "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED",
         "B": "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED",
         "ORCHESTRAL": "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED",
         "OPERETTA": "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED",
         "TRACK_C": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
         "C": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
+        "NAI": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
+        "IBTIHALAT": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
         "TAWASHIH": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
         "MUWASHAH": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
         "MAWLID": "TRACK_C_TAWASHIH_IBTIHAL_MAWLID",
@@ -9133,55 +9184,92 @@ def _resolve_v63_track_mode(track_mode: str) -> str:
 
 def build_v63_session_bootstrap_json(
     track_mode: str = "TRACK_A_PURE_ACAPELLA_LATMIYA",
-    dialect: str = "bahrani",
-    target_duration: str = "05:30",
+    dialect: str = "iraqi",
+    target_duration: str = "02:50",
     vocal_identity: str = None,
+    maqam: str = "saba_zamzam",
+    bpm: int = 60,
+    latmiya_style: str = "traditional_majlis",
 ) -> dict:
-    """V63.0 (NC38): Build Stage-0 Gemini Producer Session Bootstrap JSON (MASTER_STATE Lock)."""
-    mode_key = _resolve_v63_track_mode(track_mode)
+    """V63.0–V74.0 (NC38/NC85): Build Mandatory Step-0 Gemini Producer Session Pre-Conditioning JSON (0 Credits)."""
+    eff_mode_in = (
+        "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY"
+        if (track_mode or "").strip().lower() in ("track_a", "latmiya") and (latmiya_style or "").strip().lower() == "modern_studio"
+        else track_mode
+    )
+    mode_key = _resolve_v63_track_mode(eff_mode_in)
     spec = FIVE_BAND_SPECTRAL_OCCUPANCY_V63[mode_key]
+    d_key = (dialect or "iraqi").strip().lower()
     dialect_map = {
-        "bahrani": "Strict authentic Bahraini Khaleeji phonetic delivery (No-MSA drift)",
-        "qatifi": "Strict authentic Eastern Arabian Qatifi-Hasawi phonetic delivery (NC35, No-MSA drift)",
-        "iraqi": "Strict authentic Iraqi Karbalaei/Southern phonetic delivery (No-MSA drift)",
-        "fusha": "Crystal-clear Classical Arabic Fusha with Tajweed-grade Shadda & Makharij (NC37)",
+        "bahrani": "Strict authentic Bahraini Khaleeji phonetic delivery (No-MSA drift, zero Fusha Tanween)",
+        "qatifi": "Strict authentic Eastern Arabian Qatifi-Hasawi phonetic delivery (NC35, No-MSA drift, zero Fusha Tanween)",
+        "iraqi": (
+            "Strict authentic Southern Iraqi Karbalaei phonetic delivery: pronounce Iraqi 'گ' strictly as voiced velar [g] "
+            "(NEVER Egyptian/Levantine 'ج' [dʒ]), preserve pure [k] in 'مكان / هالمَكان' (NEVER hyper-affricate to 'مچان'), "
+            "preserve Sukun on closed C2 syllables ('المَشْرَعه، شِفْتَك'), and ban all Fusha Tanween (-an/-in/-un) on "
+            "colloquial words and feminine '-ه/ة' names ('رُقيّه، سِكينه، فاطمه') (NC56/NC81/NC86)."
+        ),
+        "fusha": "Crystal-clear Classical Arabic Fusha with Tajweed-grade Shadda, pure Fusha Qaf [q] (NC66) & Makharij (NC37)",
         "iraqi_bahrani": "Dual-stage dialect lock: Fusha narrative intro + colloquial emotional chorus isolated in separate JSON stages",
     }
     default_vocal = (
-        "Consistent commanding male Radood Baritone timbre locked across all 4 Extend passes"
-        if mode_key == "TRACK_A_PURE_ACAPELLA_LATMIYA"
-        else "Consistent dignified resonant male Munshid Baritone timbre locked across all Extend passes"
+        "Consistent commanding warm Iraqi Karbalaei Baritone Radood timbre dominant in foreground (>= +3.8 dB, wobble <= 24c, no high-pitch screaming) locked across the entire session"
+        if mode_key in ("TRACK_A_PURE_ACAPELLA_LATMIYA", "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY")
+        else "Consistent dignified resonant male Munshid Baritone timbre dominant in foreground locked across all stages"
     )
     return {
         "session_bootstrap": {
             "action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE",
-            "confirmation_required": "Confirm locked MASTER_STATE rules in 3 concise bullet points and wait for Stage 1 JSON.",
-            "architecture_layer": "Layer 1 (Gemini Producer JSON Orchestration) -> Layer 2 (Lyria 3.5 Temporal Latent Diffusion)",
+            "credit_cost": "0_CREDITS_STATE_LOCK_ONLY",
+            "confirmation_required": "Confirm locked MASTER_STATE rules in 3 concise bullet points and wait for Stage 1 input (DO NOT generate audio yet).",
+            "architecture_layer": "Layer 1 (Gemini Producer MASTER_STATE Context Lock) -> Layer 2 (Lyria 3.5 Temporal Latent Diffusion)",
             "track_mode": mode_key,
+            "session_ui_checklist": {
+                "1_new_session": "Open a fresh session on flowmusic.app",
+                "2_memories_off": "Set Memories = OFF (NC64 — block cross-session melody/pop bleed)",
+                "3_instrumental_off": "Verify Instrumental = OFF",
+                "4_send_step0_first": "Paste this JSON in Producer Chat FIRST (0 credits) -> wait for 3-bullet confirmation -> then run Compose > Lyrics (Primary NC84) or Stage-1 JSON",
+            },
             "master_state": {
                 "target_total_duration": target_duration,
-                "single_pass_ceiling": "03:00 (Lyria 3.5 Temporal Latent Window)",
+                "single_pass_ceiling": "03:00 (Lyria 3.5 Full-Song Window; optimal 4x4 symmetric target ~02:50)",
+                "latmiya_style": (latmiya_style or "traditional_majlis").strip().lower(),
+                "primary_maqam_lock": (maqam or "saba_zamzam").strip().lower(),
+                "global_bpm": int(bpm) if bpm is not None else 60,
                 "vocal_identity": vocal_identity or default_vocal,
-                "dialect_lock": dialect_map.get(dialect, dialect_map["bahrani"]),
+                "dialect_lock": dialect_map.get(d_key, dialect_map["iraqi"]),
+                "verbatim_lyrics_lock": (
+                    "STRICT_100_PERCENT_VERBATIM_LOCK: Never author, paraphrase, rewrite, duplicate, or triple any Arabic "
+                    "poem line; sing every line ONCE in exact order; strictly ZERO sung words or invented choir vocables "
+                    "in [Intro] or [Outro] (closed-mouth hum or chest-latm pulse ONLY — NC84/NC85)."
+                ),
+                "punctuation_and_choir_lock": (
+                    "Unison [Chorus] lines use ZERO outer (...) parentheses (NC63-B); enforce strictly simultaneous "
+                    "time-aligned unison male choir in [Chorus] ONLY with ZERO delayed call-and-response canon echo (NC78); "
+                    "solo unadorned lead voice in [Verse 1] and [Bridge]."
+                ),
                 "strict_constraints": {
                     "exclude_instruments": spec.get("exclude_instruments", []),
-                    "exclude_styles": spec.get("exclude_styles", ["pop groove", "dance beat", "club rhythm"]),
+                    "exclude_styles": spec.get(
+                        "exclude_styles",
+                        ["pop groove", "pop ballad drum beat", "dance beat", "club rhythm", "delayed canon choir overlap"],
+                    ),
                     "allowed_percussion": spec["allowed_percussion"],
                     "allowed_elements": spec["allowed_elements"],
                     "anti_negative_prompt_inversion": "Always occupy all 5 spectral bands (40 Hz - 16 kHz) with positive acoustic replacements (NC39).",
                 },
                 "five_band_positive_occupancy": spec["bands"],
                 "stage_roadmap": [
-                    "Stage 1 (00:00-01:15): GENERATE_INITIAL — Intro/Na'i + Mustahal",
-                    "Stage 2 (01:15-02:45): EXTEND_SEAMLESSLY (inherit_master_state: true) — Verses 1 + Raddada",
-                    "Stage 3 (02:45-03:45): EXTEND_SEAMLESSLY (inherit_master_state: true) — Kaser/Melodic Break + Ahaat",
-                    "Stage 4 (03:45-05:15): EXTEND_AND_CONCLUDE (inherit_master_state: true) — Climax Nazla / Na'i Outro",
+                    "Step 0 (0 credits): INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE — Lock MASTER_STATE in Producer Chat",
+                    "Stage 1 (00:00-02:50): GENERATE_INITIAL (4x4 Symmetric [Chorus]->[Verse 1]->[Bridge]->[Chorus]) via Compose > Lyrics (Primary NC84) or Stage-1 JSON (inherit_master_state: true)",
+                    "Post-Stage-1 Gate: Ear + --audit-six-pillars -> Back-to-Front Chained Remix > Replace (10-14s, NC42) or Remix > Trim before any Extend",
+                    "Stages 2A..N (Long Poems Only): Isolated <=3-line Remix > Extend (inherit_master_state: true, Ctrl+A Delete previous lyrics NC17, clean sound_extend_solo NC68) -> Final Grand Mustahal",
                 ],
             },
             "customize_producer_tips": {
                 "instructions": "Save master_state permanently under Flow Music > Customize Producer > Instructions for zero-drift sessions.",
-                "flows": "Save this Stage-0 JSON as a reusable /flow shortcut to bootstrap new Latmiya/Nasheed projects in 1 command.",
-                "memories": "Keep Memories enabled for stylistic consistency or start a fresh session when switching dialects/genres.",
+                "flows": "Save this Step-0 JSON as a reusable /flow shortcut to bootstrap every new sacred vocal session in 0 credits.",
+                "memories": "Set Memories = OFF when starting new poems or switching genres/styles to prevent cross-session acoustic bleed (NC64).",
             },
         }
     }
@@ -10347,6 +10435,9 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
     jismak_affrication_traps = []
     tiqbal_dialect_traps = []
     dhal_devoicing_traps = []
+    feminine_prep_tanween_traps = []
+    maqtuah_solar_liaison_traps = []
+    mashraah_epenthesis_traps = []
 
     for raw_ln in [ln.strip() for ln in working.splitlines() if ln.strip() and not ln.strip().startswith("[")]:
         bare_ln = re.sub(r"[\u064B-\u0652\u0670]", "", raw_ln)
@@ -10362,6 +10453,18 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
             )
         if "وما ظل" in raw_ln and "ظَل" not in raw_ln:
             dhal_devoicing_traps.append(f"{raw_ln}: unvocalized 'وما ظل' risks devoicing to 'وما طَل' -> write 'وما ظَل'")
+        if re.search(r"(?:رقي[هة]|سكين[هة]|فاطم[هة])\s+بليل", bare_ln):
+            feminine_prep_tanween_traps.append(
+                f"{raw_ln}: feminine name '-ه/ة' before 'بليل' triggers Fusha Tanween ('رُقَيَّن بليل' NC86) -> heal to 'الليله'"
+            )
+        if re.search(r"مقطوع[هة]\s+الزنود", bare_ln):
+            maqtuah_solar_liaison_traps.append(
+                f"{raw_ln}: Fusha 'ق' + '-ه + الزنود' elides 'ال' into 'مقطوعَه هزنود' (NC86) -> heal to 'مَگطوع الزنود'"
+            )
+        if "المشرعه" in bare_ln and "المَشْرَعه" not in raw_ln:
+            mashraah_epenthesis_traps.append(
+                f"{raw_ln}: un-sukun'd 'المشرعه' opens into 'المَشَرعه' (NC86) -> lock Sukun 'المَشْرَعه'"
+            )
 
     healed_v73 = working
     if auto_heal:
@@ -10376,6 +10479,15 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
             (rf"م{diac}ا{diac}\s+ت{diac}[قگ]{diac}ب{diac}ل{diac}\s+ت{diac}ن{diac}ا{diac}م", "ما تِرضى تنام"),
             (r"وما\s+ظل(?=\s|$)", "وما ظَل"),
             ("جِسمك", "جسمك"),
+            (
+                rf"ر{diac}ق{diac}ي{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل{diac}\s+ا{diac}ل{diac}ط{diac}ف",
+                "رُقيّه الليله",
+            ),
+            (rf"ر{diac}ق{diac}ي{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل", "رُقيّه الليله"),
+            (rf"س{diac}ك{diac}ي{diac}ن{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل", "سِكينه الليله"),
+            (rf"ف{diac}ا{diac}ط{diac}م{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل", "فاطمه الليله"),
+            (rf"م{diac}ق{diac}ط{diac}و{diac}ع{diac}[هة]{diac}\s+ا{diac}ل{diac}ز{diac}ن{diac}و{diac}د", "مَگطوع الزنود"),
+            (rf"ا{diac}ل{diac}م{diac}ش{diac}ر{diac}ع{diac}[هة]", "المَشْرَعه"),
         )
         for pat_s, dst_p in regex_heals:
             healed_v73 = re.sub(pat_s, dst_p, healed_v73)
@@ -10390,6 +10502,9 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
         + len(jismak_affrication_traps)
         + len(tiqbal_dialect_traps)
         + len(dhal_devoicing_traps)
+        + len(feminine_prep_tanween_traps)
+        + len(maqtuah_solar_liaison_traps)
+        + len(mashraah_epenthesis_traps)
     )
     return {
         "nc81_makharij_and_dialect_clean": v73_issue_count == 0,
@@ -10399,6 +10514,9 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
         "jismak_affrication_and_nasal_traps": jismak_affrication_traps,
         "tiqbal_tinam_dialect_split_traps": tiqbal_dialect_traps,
         "dhal_devoicing_traps": dhal_devoicing_traps,
+        "feminine_preposition_tanween_traps": feminine_prep_tanween_traps,
+        "maqtuah_solar_liaison_traps": maqtuah_solar_liaison_traps,
+        "mashraah_epenthesis_traps": mashraah_epenthesis_traps,
         "v72_phonotactics_report": base_v72,
         "auto_healed": False,
         "healed_poem": healed_v73,
@@ -10448,19 +10566,21 @@ def build_v73_dual_style_creative_prompts(
     )
 
     modern_studio_creative = (
-        "لطمية حسينية عراقية حديثة حزينة ومؤثرة — Contemporary flagship Iraqi Husseini Studio Latmiya "
-        f"lament, sung in authentic {dialect_desc} Arabic dialect with crystal-clear Arabic consonant "
-        "Makharij and deeply moving vocal expression, professional soaring melancholic Eastern melody in "
-        "Maqam Kurd and Nahawand-Bayati with full creative melodic freedom building from intimate warm "
-        "Qarar storytelling in the verse to a hushed atmospheric tear-filled breakdown drop in the bridge "
-        f"and an unforgettable emotional chorus climax, slow dignified {mod_bpm} BPM deep studio sub-bass "
-        "chest-latm heartbeat pulse, commanding warm resonant Iraqi Baritone Radood lead vocal mixed clearly "
-        "dominant in foreground with rock-steady pitch control and no strained screaming, lush synchronized "
-        "multi-layered male studio choir harmonies in chorus only with zero delayed canon echo, warm "
-        "sustained low human vocal-symphony drones and airy male Ahaat swells emulating dark string warmth "
-        "using human voices only without overshadowing the lead vocal, spacious modern studio dome reverb, "
-        "strictly dignified Husseini Waqar, zero musical instruments, no piano, no guitar, no synthesizer "
-        f"lead, no pop snare, no drums. Structure: {structure_outline}"
+        "لطمية حسينية عراقية حديثة حزينة ومؤثرة بدون آلات موسيقية — Contemporary flagship Iraqi Karbalaei "
+        f"Husseini Studio Latmiya lament, sung in authentic {dialect_desc} Arabic dialect with crystal-clear "
+        "Iraqi Arabic consonant Makharij and deeply moving vocal expression, professional mournful Iraqi "
+        "Karbalaei Husseini melody in Maqam Kurd and Nahawand-Bayati with full creative melodic freedom "
+        "building from intimate warm Qarar storytelling in the verse to a hushed tear-filled Na'i breakdown "
+        f"drop in the bridge and an unforgettable emotional chorus climax, slow dignified {mod_bpm} BPM deep "
+        "muffled bare-hand studio chest-latm heartbeat thud only, commanding warm resonant Iraqi Baritone "
+        "Radood lead vocal mixed clearly dominant in foreground with rock-steady pitch control and no strained "
+        "high-pitch screaming, strictly simultaneous time-aligned unison male studio Raddada choir harmonies in "
+        "chorus only with zero delayed canon echo and zero overlapping call-and-response, warm sustained low "
+        "human vocal-symphony drones and velvety male Ahaat vocal harmonies using 100% unaccompanied human "
+        "voices only without overshadowing the lead vocal, spacious modern Karbalaei studio dome reverb, "
+        "strictly dignified Husseini Waqar, strictly 100% pure human vocal acapella and bare-hand chest thud "
+        "only, zero musical instruments, no piano, no guitar, no synthesizer, no drum kit, no kick drum, no "
+        f"rimshot, no shaker, no pop snare, no drums. Structure: {structure_outline}"
     )
 
     return {
@@ -10602,7 +10722,16 @@ def build_multipart_json_and_compose_package_v65(
         part1_blocks = all_blocks[:2] if len(all_blocks) >= 2 and "B" in all_blocks[1]["stage_code"] else all_blocks[:1]
         remaining_blocks = all_blocks[len(part1_blocks) :]
 
-    bootstrap = build_v63_session_bootstrap_json("track_a", dialect=dialect)
+    eff_style = (latmiya_style or "traditional_majlis").strip().lower()
+    boot_track = "track_a_modern" if eff_style == "modern_studio" else "track_a"
+    bootstrap = build_v63_session_bootstrap_json(
+        boot_track,
+        dialect=dialect,
+        target_duration="02:50",
+        maqam=maqam,
+        bpm=int(bpm),
+        latmiya_style=eff_style,
+    )
     maqam_label = maqam.replace("_", " ").title()
     dialect_desc = (
         "Southern Iraqi Karbala"
@@ -10727,7 +10856,6 @@ def build_multipart_json_and_compose_package_v65(
     p1_compose_lines.extend(["", "[المستهل الثاني]"] + est_only + ["", "[خاتمة صامتة]"])
     p1_canonical_compose_lines.extend(["", "[Chorus]"] + est_only)
 
-    eff_style = (latmiya_style or "traditional_majlis").strip().lower()
     v73_prompts = build_v73_dual_style_creative_prompts(
         dialect=dialect, maqam=maqam, bpm=int(bpm), structure_outline=structure_outline
     )
@@ -10739,6 +10867,37 @@ def build_multipart_json_and_compose_package_v65(
         if eff_style == "modern_studio"
         else v73_prompts["sound_v73_traditional_creative_3min"]
     )
+    v73_healed_secs = []
+    cur_v73_tag, cur_v73_lines = None, []
+    for h_ln in [ln.strip() for ln in v73_healed.splitlines() if ln.strip()]:
+        if h_ln.startswith("[") and h_ln.endswith("]"):
+            if cur_v73_tag is not None:
+                v73_healed_secs.append((cur_v73_tag, cur_v73_lines))
+            cur_v73_tag, cur_v73_lines = h_ln, []
+        else:
+            cur_v73_lines.append(h_ln)
+    if cur_v73_tag is not None:
+        v73_healed_secs.append((cur_v73_tag, cur_v73_lines))
+
+    v73_json_sections = []
+    for s_tag, s_lns in v73_healed_secs:
+        is_ch = "chorus" in s_tag.lower()
+        is_br = "bridge" in s_tag.lower()
+        v73_json_sections.append({
+            "canonical_lyria_tag": s_tag,
+            "performer": (
+                "100% Simultaneous Time-Aligned Unison Male Raddada Choir + Foreground Baritone Radood Anchor (zero delayed canon echo)"
+                if is_ch
+                else "Solo Commanding Iraqi Karbalaei Baritone Radood in Foreground (sing each line ONCE only)"
+            ),
+            "tor_and_maqam": (
+                f"Hushed Weeping Iraqi Maqam Lami & {maqam_label} Na'i Qa'da — {int(bpm)} BPM"
+                if is_br
+                else f"24-EDO Maqam {maqam_label} Iraqi Karbalaei Tor — {int(bpm)} BPM"
+            ),
+            "instrumentation_rule": "Strictly 100% unaccompanied human voices and deep muffled bare-hand chest thud ONLY (zero drums, zero strings, zero piano)",
+            "lyrics_arabic": s_lns,
+        })
 
     part_1_root = {
         "part_id": "Part_1_Stage_1_Root_Stanza_1_Only",
@@ -10836,13 +10995,24 @@ def build_multipart_json_and_compose_package_v65(
             "sound_v73_selected": v73_selected_sound,
             "compose_v73_makharij_locked_4x4_lyrics": v73_healed,
             "json_v73_verbatim_locked_payload": {
+                "stage_id": "stage_1_root_stanza_1_only",
+                "inherit_master_state": True,
+                "requires_step_0_preconditioning": "MUST send step_0_preconditioning_prompt_ready in Producer Chat FIRST (0 credits) and wait for 3-bullet confirmation before sending this Stage-1 JSON (NC85).",
                 "verbatim_rewrite_ban": "STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS",
-                "intro_outro_vocable_ban": "Closed-mouth hum ONLY in [Intro] and [Outro]; zero sung words or invented syllables before [Chorus] or after final [Chorus].",
+                "single_line_pass_rule": "Sing each line in lyrics_register_verbatim ONCE ONLY in exact order; NEVER repeat, double, or triple any solo verse line.",
+                "intro_outro_vocable_ban": "Closed-mouth hum or chest-latm pulse ONLY in [Intro] and [Outro]; zero sung words or invented syllables before [Chorus] or after final [Chorus].",
+                "title": title,
                 "latmiya_style": eff_style,
                 "target_duration": "02:50",
+                "global_bpm": int(bpm),
+                "primary_maqam_lock": maqam,
                 "lyria35_structure_outline": structure_outline,
                 "sound_description": v73_selected_sound,
+                "five_band_positive_occupancy": bootstrap["session_bootstrap"]["master_state"][
+                    "five_band_positive_occupancy"
+                ],
                 "lyrics_register_verbatim": [ln for ln in v73_healed.splitlines() if ln.strip()],
+                "sections": v73_json_sections,
             },
         },
         "mandatory_post_part1_gate": (
@@ -10997,6 +11167,7 @@ def build_omni_sacred_vocal_package_v70(
             )
         )
         m1_comp = pkg["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
+        p0_boot = pkg["part_0_session_preconditioning_json"]
         return {
             "skill_version": SKILL_VERSION,
             "genre": "latmiya",
@@ -11006,8 +11177,17 @@ def build_omni_sacred_vocal_package_v70(
             "dialect": eff_dialect,
             "maqam": eff_maqam,
             "bpm": eff_bpm,
+            "step_0_preconditioning_prompt_ready": {
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                "credit_cost": 0,
+                "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                "producer_chat_bootstrap_json": p0_boot,
+            },
+            "part_0_session_preconditioning_json": p0_boot,
             "primary_compose_ready": {
+                "step": "Step 1A (المسار الأساسي المعتمد NC84) — افتح Compose في نفس الجلسة المُهيَّأة والصق Sound و Lyrics",
                 "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
+                "requires_step_0_preconditioning_first": True,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "title": eff_title,
                 "latmiya_style": eff_style,
@@ -11074,7 +11254,9 @@ def build_omni_sacred_vocal_package_v70(
             f"into a 5-second quiet decay to silence with zero rhythmic pulse and zero percussion. "
             f"Structure: {structure_nai}"
         )
-        bootstrap_c = build_v63_session_bootstrap_json("track_c", dialect=eff_dialect)
+        bootstrap_c = build_v63_session_bootstrap_json(
+            "track_c", dialect=eff_dialect, target_duration=dur_str, maqam=eff_maqam, bpm=0
+        )
         return {
             "skill_version": SKILL_VERSION,
             "genre": "nai",
@@ -11085,6 +11267,12 @@ def build_omni_sacred_vocal_package_v70(
             "maqam": eff_maqam,
             "bpm": 0,
             "target_duration": dur_str,
+            "step_0_preconditioning_prompt_ready": {
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                "credit_cost": 0,
+                "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                "producer_chat_bootstrap_json": bootstrap_c,
+            },
             "part_0_session_preconditioning_json": bootstrap_c,
             "method_2_primary_stage_json": {
                 "stage_id": "stage_1_rubato_minbar_nai",
@@ -11202,7 +11390,9 @@ def build_omni_sacred_vocal_package_v70(
             f"clearly dominant in foreground, approximately {est_sec} seconds long ending with a smooth 5-second "
             f"fade to silence. Structure: {struct_tw}"
         )
-        bootstrap_tw = build_v63_session_bootstrap_json("track_c", dialect="fusha")
+        bootstrap_tw = build_v63_session_bootstrap_json(
+            "track_c", dialect="fusha", target_duration=dur_str, maqam=eff_maqam, bpm=eff_bpm
+        )
         return {
             "skill_version": SKILL_VERSION,
             "genre": g_key,
@@ -11213,6 +11403,12 @@ def build_omni_sacred_vocal_package_v70(
             "target_duration": dur_str,
             "nc66_fusha_qaf_firewall_active": True,
             "fusha_orthoepy_audit": fusha_audit,
+            "step_0_preconditioning_prompt_ready": {
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                "credit_cost": 0,
+                "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                "producer_chat_bootstrap_json": bootstrap_tw,
+            },
             "part_0_session_preconditioning_json": bootstrap_tw,
             "method_2_primary_stage_json": {
                 "stage_id": f"stage_1_{g_key}",
@@ -11281,6 +11477,9 @@ def build_omni_sacred_vocal_package_v70(
             ["[Chorus]"] + chorus_lines + ["", "[Verse 1]"] + verse_lines + ["", "[Chorus]"] + chorus_lines
         )
         tm_boot = "track_b" if g_key in ("nasheed", "operetta") else "track_c"
+        bootstrap_ns = build_v63_session_bootstrap_json(
+            tm_boot, dialect=eff_dialect, target_duration=dur_str, maqam=eff_maqam, bpm=eff_bpm
+        )
         return {
             "skill_version": SKILL_VERSION,
             "genre": g_key,
@@ -11291,7 +11490,13 @@ def build_omni_sacred_vocal_package_v70(
             "target_duration": dur_str,
             "nc66_fusha_qaf_firewall_active": eff_dialect == "fusha",
             "waqar_laws_enforced": WAQAR_AND_MODERNIZATION_LAWS_V68,
-            "part_0_session_preconditioning_json": build_v63_session_bootstrap_json(tm_boot, dialect=eff_dialect),
+            "step_0_preconditioning_prompt_ready": {
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                "credit_cost": 0,
+                "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                "producer_chat_bootstrap_json": bootstrap_ns,
+            },
+            "part_0_session_preconditioning_json": bootstrap_ns,
             "method_2_primary_stage_json": {
                 "stage_id": f"stage_1_{g_key}",
                 "target_duration": dur_str,
@@ -11501,8 +11706,8 @@ def parse_args(argv=None):
         "--build-v63-bootstrap",
         dest="build_v63_bootstrap",
         default=None,
-        choices=["track_a", "track_b", "track_c"],
-        help="Emit Stage-0 Gemini Producer MASTER_STATE Bootstrap JSON with 5-band positive spectral fill",
+        choices=["track_a", "track_a_modern", "track_b", "track_c"],
+        help="Emit Mandatory Step-0 Gemini Producer MASTER_STATE Pre-Conditioning JSON (0 credits, 5-band positive fill)",
     )
     parser.add_argument(
         "--plan-staged-workflow",
@@ -11749,6 +11954,9 @@ def main(argv=None):
                 build_v63_session_bootstrap_json(
                     track_mode=args.build_v63_bootstrap,
                     dialect=args.dialect,
+                    maqam=args.maqam_drone,
+                    bpm=int(args.bpm),
+                    latmiya_style=args.latmiya_style,
                 ),
                 ensure_ascii=False,
                 indent=2,

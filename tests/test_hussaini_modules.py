@@ -58,8 +58,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V73.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 87."""
-    assert hds.SKILL_VERSION == "V73.0 OMNI-ARCHITECT"
+    """Verify V74.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 88."""
+    assert hds.SKILL_VERSION == "V74.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -242,7 +242,7 @@ def test_single_source_version_and_v50_architecture():
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V73.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V74.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2550,3 +2550,81 @@ def test_v73_clean_zero_collision_architecture():
     assert "جسمك" not in " ".join(clean_pkg["secondary_json_ready"]["lyrics_register_verbatim"])
     assert hds.main(["--build-session-bootstrap", "track_a", "--dialect", "iraqi"]) == 0
     assert hds.main(["--plan-staged-workflow", "يا حسين بگلبي\nنور عيني ودربي"]) == 0
+
+
+def test_v74_mandatory_step0_preconditioning_restoration_and_round10_forensics():
+    """Verify V74.0 Module 88 (NC85-NC88): Mandatory Step-0 Pre-Conditioning across all genres, Round-10 Makharij & Modern Zero-Drum/String locks."""
+    # 1. NC85: Step-0 Pre-Conditioning surfaced first across ALL 4 sacred arts, zero contradictions, 5-band occupancy valid
+    fargani_round10 = (
+        "[المستهل]\n"
+        "إِشلون أمشي بظَعَن .. وأعوف هالمَكان\n"
+        "يا خويه بَعدك .. فارَگني الأمان\n"
+        "عالتَلّه أنادي .. والخيمه دُخان\n"
+        "يا خويه بَعدك .. فارَگني الأمان\n"
+        "[النزلة الأولى]\n"
+        "ناديت عالنَهَر .. وينك يَبو الجود\n"
+        "يَم المَشرعه .. مَقطوعه الزنود\n"
+        "والعيله بالحَرَم .. تِنتظرك تِعود\n"
+        "شِفتك عالرَمضى .. مَرمي وعطشان\n"
+        "[الكسرة الأولى]\n"
+        "رُقيّه بليل الطَف .. تِرجف وياي\n"
+        "تِنحب على صَدري .. وتِسأل عالماي\n"
+        "مَبحوح صوتي .. ما تِسمع نِداي\n"
+        "ضاع الخدر بَعدك .. والصَدُر نيران\n"
+    )
+    raw_r10_audit = hds.audit_iraqi_makharij_and_dialect(fargani_round10, auto_heal=False)
+    assert raw_r10_audit["nc81_makharij_and_dialect_clean"] is False
+    assert raw_r10_audit["feminine_preposition_tanween_traps"]
+    assert raw_r10_audit["maqtuah_solar_liaison_traps"]
+    assert raw_r10_audit["mashraah_epenthesis_traps"]
+
+    for style_k, exp_track in (
+        ("traditional_majlis", "TRACK_A_PURE_ACAPELLA_LATMIYA"),
+        ("modern_studio", "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY"),
+    ):
+        pkg_l = hds.build_omni_sacred_vocal_package(
+            fargani_round10, genre="latmiya", title="فارگني الأمان", dialect="iraqi", latmiya_style=style_k, bpm=58
+        )
+        assert "step_0_preconditioning_prompt_ready" in pkg_l
+        s0 = pkg_l["step_0_preconditioning_prompt_ready"]
+        assert s0["credit_cost"] == 0
+        assert s0["session_rules"]["memories"] == "OFF"
+        boot = s0["producer_chat_bootstrap_json"]
+        assert boot["session_bootstrap"]["action"] == "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE"
+        assert boot["session_bootstrap"]["track_mode"] == exp_track
+        assert "53-68 Hz" not in str(boot)
+        assert "STRICT_100_PERCENT_VERBATIM_LOCK" in boot["session_bootstrap"]["master_state"]["verbatim_lyrics_lock"]
+        assert hds.validate_spectral_occupancy(boot)["nc39_passed"] is True
+
+        # NC86: Verify Round-10 Makharij auto-heals applied in primary_compose_ready & secondary_json_ready
+        lyr = pkg_l["primary_compose_ready"]["lyrics"]
+        assert "رُقيّه الليله" in lyr and "رُقيّه بليل" not in lyr
+        assert "مَگطوع الزنود" in lyr and "مَقطوعه الزنود" not in lyr
+        assert "المَشْرَعه" in lyr
+
+        sec_j = pkg_l["secondary_json_ready"]
+        assert sec_j["inherit_master_state"] is True
+        assert "five_band_positive_occupancy" in sec_j and len(sec_j["sections"]) == 4
+        assert "ONCE ONLY" in sec_j["single_line_pass_rule"]
+
+    # NC87: Verify modern_studio Sound purges 'string' & 'Eastern melody' tokens and explicitly bans drum kits & rimshots
+    mod_prompts = hds.build_dual_style_creative_prompts(dialect="iraqi", maqam="kurd", bpm=58)
+    mod_snd = mod_prompts["sound_v73_modern_studio_creative_3min"].lower()
+    assert "string" not in mod_snd and "eastern melody" not in mod_snd
+    assert "no drum kit" in mod_snd and "no rimshot" in mod_snd and "iraqi karbalaei husseini" in mod_snd
+
+    # Verify Step-0 Pre-Conditioning on Na'i, Tawashih, and Nasheed + legacy build_flowmusic_json_preconditioning cleanup
+    for g_chk, p_chk in (
+        ("nai", "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان"),
+        ("tawashih", "[المطلع]\nمولاي صلّ وسلّم دائماً أبدا\n[الدور]\nيا ربّ قلبي بباب الجود يبتهل"),
+        ("nasheed", "[اللازمة]\nنور الهدى في قلبي أشرقا\n[المقطع]\nيقول فؤادي للورى صادقاً"),
+    ):
+        g_pkg = hds.build_omni_sacred_vocal_package(p_chk, genre=g_chk)
+        assert "step_0_preconditioning_prompt_ready" in g_pkg
+        assert g_pkg["step_0_preconditioning_prompt_ready"]["credit_cost"] == 0
+
+    legacy_pre = hds.build_flowmusic_json_preconditioning()
+    assert legacy_pre["action"] == "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE"
+    assert "ZERO outer (...)" in legacy_pre["acoustic_lock"]["collective_estehlal_choir"]
+    assert hds.main(["--build-session-bootstrap", "track_a_modern", "--dialect", "iraqi", "--latmiya-style", "modern_studio"]) == 0
+    assert "v74_0_module_88_upgrades" in hds.load_constitution()
