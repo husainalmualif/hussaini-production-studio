@@ -12014,6 +12014,10 @@ def build_lyria4_5min_full_song_plan_v75(
     structure_tags.append("[Outro]")
 
     compose_lyrics = "\n\n".join(compose_blocks)
+    if eff_dialect in ("iraqi", "iraqi_bahrani"):
+        compose_lyrics = audit_iraqi_makharij_and_dialect_v73(
+            compose_lyrics, auto_heal=True
+        )["healed_poem"].strip()
     overload_chk = audit_single_pass_poem_overload_v65(
         compose_lyrics, stage_role="lyria4_5min_song_plan", lyria_model="lyria-4"
     )
