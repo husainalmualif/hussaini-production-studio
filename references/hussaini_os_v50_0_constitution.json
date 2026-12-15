@@ -1,18 +1,18 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V74.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V73.0 OMNI-ARCHITECT & V72.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "b2a5bde2600e7964a241a3f9051372e321c1fd2f",
+    "skill_version": "V75.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V74.0 OMNI-ARCHITECT & V73.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "9bce6534d67fa6e3da33a85e199cd6551916c54f",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
-    "primary_studio_url": "https://www.flowmusic.app/",
+    "primary_studio_url": "https://flowmusic.google/ (https://www.flowmusic.app/)",
     "target_engines": [
-      "Google Flow Music (Lyria 3.5)",
-      "Local 5-Track SOS/RMS/LUFS DSP Montage Engine (scripts/hussaini_dsp_montage.py)",
+      "Google Flow Music & Gemini Interactions API v1beta (Lyria 4 / lyria-4: 48 kHz WAV/MP3, 45s-5:00 Song Plan, Instrumental Guide Stems & Single-Stem Surgery; Lyria 3.5 backward-compatible)",
+      "Local 5-Track 48kHz SOS/RMS/LUFS DSP Montage Engine (scripts/hussaini_dsp_montage.py)",
       "Suno / Udio (with acoustic firewall adaptation)"
     ],
     "session_mode": "Step_0_Pre_Conditioning_Lock_Wait_For_Stage_1",
-    "system_context_directive": "Lock the unified V74.0 OMNI-ARCHITECT sacred vocal constitution: ALWAYS execute Mandatory Step 0 Session Pre-Conditioning JSON (INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE, 0 credits, NC38/NC49/NC85) in Producer Chat with Memories=OFF before running Step 1 (Compose > Lyrics Primary NC84 or Stage-1 JSON with inherit_master_state=true); enforce 24-EDO Eastern Maqam authenticity, 100% single-dialect purity (NC66 Fusha Qaf firewall & NC81/NC86 Iraqi Makharij precision), simultaneous unison choir in [Chorus] ONLY with ZERO '(...)' parentheses (NC63-B/NC78), C1/prefix vowel anchors with zero word-final short vowels (NC56) and zero medial gemination/kasra clusters (NC59/NC70), dual Latmiya aesthetics (traditional_majlis & zero-drum/zero-string modern_studio NC82/NC87) with creative melodic freedom (NC83), and 6-Pillar DSP/ear verification (incl. NC88 slow-ballad rimshot gate) before Back-to-Front Chained Replace (NC42), Trim, or isolated <=3-line Extend (NC17/NC68)."
+    "system_context_directive": "Lock the unified V75.0 OMNI-ARCHITECT sacred vocal constitution on Google DeepMind Lyria 4 & Flow Music: ALWAYS execute Mandatory Step 0 Session Pre-Conditioning JSON (INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE, 0 credits, NC38/NC49/NC85) in Producer Chat with Memories=OFF (plus optional 0-credit 48 kHz vocal-free 24-EDO Maqam + Bare-Chest Latm guide WAV via --export-lyria4-guide-stem NC90) before running Step 1 (Compose > Lyrics Primary NC84 or Stage-1 JSON with inherit_master_state=true, up to 5:00 / 307s Song Plan & >=48s Nai/Ibtihal floor NC89); enforce 24-EDO Eastern Maqam authenticity, 100% single-dialect purity (NC66 Fusha Qaf firewall & NC81/NC86/NC94 Iraqi Makharij precision), simultaneous unison choir in [Chorus] ONLY with ZERO '(...)' parentheses (NC63-B/NC78), dual Latmiya aesthetics (traditional_majlis & zero-drum/zero-string modern_studio NC82/NC87), native 48 kHz WAV end-to-end mastering (NC93), $0.10/turn GATE 2 API governance (NC94), and 6-Pillar DSP/ear verification before Lyria 4 Single-Stem Surgery (Isolate/Remove/Swap NC91), >=10s Melody-Preserving Lyric Inpaint, or Prepend/Insert/Extend Outpainting (NC42/NC92)."
   },
   "skill_profile": {
     "skill_name": "Husayni_Latmiya_Audio_Engineering_and_Arrangement",
@@ -2480,6 +2480,19 @@
       "NC86_round10_iraqi_makharij_and_liaison_locks": "Heal feminine '-ه/ة + بليل' Tanween traps ('رُقيّه بليل -> رُقيّه الليله'), heal Fusha 'مقطوعه الزنود' solar liaison elision ('-> مَگطوع الزنود'), and lock Sukun on 'المَشْرَعه'.",
       "NC87_modern_studio_zero_drum_and_zero_string_token_lock": "Purge 'string' and generic 'Eastern melody' tokens from modern_studio; lock pure Iraqi Karbalaei vocal-symphony harmonies and muffled bare-hand studio chest-latm thud only (curing 79 BPM pop ballad drums & Egyptian گ->ج 'فرجني').",
       "NC88_slow_ballad_backbeat_rimshot_gate": "Flag slow-ballad 4/4 rimshot/snare backbeats (tot_s >= 24 and max_ac >= 0.36) in detect_piano_and_pop_snare_transients."
+    }
+  },
+  "v75_0_module_89_upgrades": {
+    "version": "V75.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_89_v75_lyria4_coproduction_48khz_5min_and_stem_conditioning.md",
+    "official_lyria4_release_date": "2026-12-15",
+    "permanent_constraints_nc89_to_nc94": {
+      "NC89_lyria4_timestamped_5min_song_plan_and_48s_floor": "Leverage Lyria 4 pre-generation Song Plan (~45s to 5:00 / 307s) to support full 2-to-3-stanza poems (<= 28 lines) in one coherent pass while enforcing a >= 48s non-lyrical Wannah/hum floor on short 0-BPM Nai & Ibtihalat to prevent tail padding.",
+      "NC90_zero_credit_48khz_instrumental_maqam_latm_guide_stem": "Synthesize 0-credit 48 kHz vocal-free 24-EDO Maqam sub-drone + muffled bare-chest Latm reference WAVs (--export-lyria4-guide-stem) for Style Conditioning (~30s) or Timeline-Locked Arrangement (<=307s), avoiding Gemini API HTTP 400 prohibited_content on vocal uploads.",
+      "NC91_single_stem_surgical_rescue_per_turn": "Rescue melodically strong takes via Lyria 4 one-stem-per-turn surgery (Remove leaked drum kit/strings, Isolate 48 kHz pure vocals, or Swap percussion to bare-chest latm) while keeping vocals and Maqam locked.",
+      "NC92_ten_second_melody_preserving_inpaint_and_3mode_outpaint": "Target >= 10s (10-18s) phrase windows or named Song-Plan sections for melody-preserving lyric rewrites (Back-to-Front NC42), and support Prepend (before 0:00), Insert (between sections), and Extend (up to 307s).",
+      "NC93_native_48khz_uncompressed_wav_and_provenance_pipeline": "Request and preserve 48 kHz 16-bit PCM stereo WAV (mime_type='audio/wav') end-to-end through karbalaei_studio_master alongside SynthID and C2PA provenance.",
+      "NC94_gemini_api_v1beta_contract_cost_governance_and_makharij_vigilance": "Pin api_version='v1beta' and timeout=300_000 on model='lyria-4'; ban system_instruction, thinking_level, image inputs, and shut-down lyria-realtime-exp; chain vocal edits via previous_interaction_id with inline base64 audio (55-day retention vs 48h Files API expiry); budget $0.10 flat per generation/edit turn (GATE 2); and maintain 100% of NC56-NC88 Arabic Makharij & 6-Pillar forensic audits."
     }
   }
 }

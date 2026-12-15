@@ -1,6 +1,6 @@
 # Module 77: V63.0 OMNI-ARCHITECT — Google Flow Music Two-Layer Architecture (`Gemini Producer` + `Lyria 3.5`), Stage-0 `MASTER_STATE` JSON Protocol, 5-Band Spectral Occupancy (`40 Hz–16 kHz`), 5-Minute Staged Word Budget, Maqam Audio Reference Matrix & Hybrid Stem-Split Mastering (`NC38–NC41`)
 
-> **Sources Absorbed & Verified:** `C:\Users\husai\Desktop\Flow Music\google_flow_music_lyria_3_5_json.html` (including 2 quantitative SVG architectural blueprints, 4 JSON master templates, and 30 scholarly/engineering references) + Google DeepMind Official Lyria 3.5 Model Card & Prompt Guide + Google Flow Music Help (`Instructions`, `Flows`, `Memories`, `Remix`, `Stem Split`, `WAV 48 kHz`) + Sunofix / Kompozy / Mubert (`2–4 kHz` neural harshness, `SynthID`, commercial plan licensing).
+> **Sources Absorbed & Verified:** `google_flow_music_lyria_3_5_json.html` (including 2 quantitative SVG architectural blueprints, 4 JSON master templates, and 30 scholarly/engineering references) + Google DeepMind Official Lyria 3.5 Model Card & Prompt Guide + Google Flow Music Help (`Instructions`, `Flows`, `Memories`, `Remix`, `Stem Split`, `WAV 48 kHz`) + Sunofix / Kompozy / Mubert (`2–4 kHz` neural harshness, `SynthID`, commercial plan licensing).
 
 ---
 

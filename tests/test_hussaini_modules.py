@@ -58,8 +58,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V74.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 88."""
-    assert hds.SKILL_VERSION == "V74.0 OMNI-ARCHITECT"
+    """Verify V75.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 89."""
+    assert hds.SKILL_VERSION == "V75.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -242,7 +242,7 @@ def test_single_source_version_and_v50_architecture():
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V74.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V75.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2628,3 +2628,114 @@ def test_v74_mandatory_step0_preconditioning_restoration_and_round10_forensics()
     assert "ZERO outer (...)" in legacy_pre["acoustic_lock"]["collective_estehlal_choir"]
     assert hds.main(["--build-session-bootstrap", "track_a_modern", "--dialect", "iraqi", "--latmiya-style", "modern_studio"]) == 0
     assert "v74_0_module_88_upgrades" in hds.load_constitution()
+
+
+def test_v75_lyria4_coproduction_48khz_guide_stem_and_cost_governance(tmp_path):
+    """Verify V75.0 Module 89 (NC89-NC94): Lyria 4 5-min Song Plan, >=48s Nai floor, 48 kHz guide stem, stem/inpaint surgery & zero path leaks."""
+    mod89 = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_89_v75_lyria4_coproduction_48khz_5min_and_stem_conditioning.md",
+    )
+    assert os.path.isfile(mod89)
+    assert "v75_0_module_89_upgrades" in hds.load_constitution()
+
+    # 1. NC89: Multi-stanza poem (2 Nazlas + 2 Kasras <= 28 lines) fits in single Lyria 4 5-min Song Plan (48 kHz WAV)
+    two_stanza_poem = (
+        "[المستهل]\n"
+        "يا كربلا بالدمع .. نحيي الليالي\n"
+        "نبچي على المظلوم .. بين العوالي\n"
+        "ما ننسى عاشوراء .. مهما يجرالي\n"
+        "نبچي على المظلوم .. بين العوالي\n"
+        "[النزلة الأولى]\n"
+        "وگفت على التلّه .. والروح حيرانه\n"
+        "أنظر خيام الطف .. بالنار شعلانه\n"
+        "والعيله بالصحرا .. تمشي وعطشانه\n"
+        "ناديت يا عباس .. ضاعت آمالي\n"
+        "[الكسرة الأولى]\n"
+        "بالظلمه وحدي .. والدمع يجري\n"
+        "مكسور گلبي .. ومنهدم صبري\n"
+        "[النزلة الثانية]\n"
+        "رديت للميدان .. أدور أحبابي\n"
+        "شفت الگمر مطروح .. ومخضب ترابي\n"
+        "صحت بحزن مبحوح .. يا داحي البابي\n"
+        "إشلون أرد الشام .. مقيد حبالي\n"
+    )
+    pkg_v75 = hds.build_omni_sacred_vocal_package(two_stanza_poem, genre="latmiya", dialect="iraqi", bpm=58)
+    assert pkg_v75["lyria_model"] == "lyria-4"
+    assert pkg_v75["target_sample_rate_hz"] == 48000
+    sp5 = pkg_v75["lyria4_5min_full_song_plan_ready"]
+    assert sp5["fits_single_5min_lyria4_pass"] is True
+    assert "[Verse 1]" in sp5["flow_music_compose_lyrics"] and "[Verse 2]" in sp5["flow_music_compose_lyrics"]
+    api_body = sp5["gemini_interactions_api_v1beta_payload"]["body"]
+    assert api_body["model"] == "lyria-4"
+    assert api_body["response_format"]["mime_type"] == "audio/wav"
+    assert "system_instruction" not in api_body
+
+    # NC89: >=48s floor on short 2-line Nai in Lyria 4 vs 28s floor in Lyria 3.5
+    short_darmi = "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان"
+    nai_l4 = hds.build_omni_sacred_vocal_package(short_darmi, genre="nai", lyria_model="lyria-4")
+    nai_l35 = hds.build_omni_sacred_vocal_package(short_darmi, genre="nai", lyria_model="lyria-3.5")
+    mm4, ss4 = [int(x) for x in nai_l4["target_duration"].split(":")]
+    mm35, ss35 = [int(x) for x in nai_l35["target_duration"].split(":")]
+    assert (mm4 * 60 + ss4) >= 48
+    assert (mm35 * 60 + ss35) < 48
+
+    # 2. NC90 + NC93: 0-credit 48 kHz vocal-free 24-EDO Maqam + Latm guide stem & 48 kHz end-to-end mastering preservation
+    guide_wav = str(tmp_path / "guide_saba_48k.wav")
+    g_res = hds.export_lyria4_instrumental_guide_stem(
+        guide_wav, maqam="saba_zamzam", bpm=58.0, duration_sec=6.0, guide_mode="style_ref"
+    )
+    assert os.path.isfile(guide_wav)
+    assert g_res["sample_rate_hz"] == 48000
+    assert g_res["contains_human_vocals"] is False
+    assert g_res["gemini_api_lyria4_upload_safe"] is True
+    assert g_res["credit_cost"] == 0
+    assert g_res["chest_latm_hits_rendered"] >= 4
+
+    master_48k = str(tmp_path / "master_48k.wav")
+    m_res = hds.master_lyria_studio_latmiya(guide_wav, master_48k, bpm=58.0)
+    assert m_res["sample_rate"] == 48000
+
+    # 3. NC91 + NC92: Single-Stem Surgery, >=10s Melody-Preserving Lyric Inpaint & Prepend Outpainting
+    st_rem = hds.plan_lyria4_coproduction_edit("v1_turn1", "stem_remove", target_stem="drum kit and strings")
+    assert st_rem["single_stem_per_turn_rule_enforced"] is True
+    assert "Remove all drum kit and strings" in st_rem["prompt_delta"]
+    assert st_rem["gemini_interactions_api_v1beta_payload"]["previous_interaction_id"] == "v1_turn1"
+
+    inp_short = hds.plan_lyria4_coproduction_edit(
+        "v1_turn1", "lyric_inpaint", start_sec=90.0, end_sec=95.0, new_lyric="سطر مصحح"
+    )
+    assert inp_short["warnings"]
+    inp_clean = hds.plan_lyria4_coproduction_edit(
+        "v1_turn1", "lyric_inpaint", start_sec=90.0, end_sec=102.0, section_name="[Bridge]", new_lyric="سطر مصحح"
+    )
+    assert not inp_clean["warnings"]
+    assert "In [Bridge], between 1:30 and 1:42" in inp_clean["prompt_delta"]
+
+    prep = hds.plan_lyria4_coproduction_edit("v1_turn1", "outpaint_prepend", duration_delta_sec=12)
+    assert prep["prompt_delta"].startswith("Prepend a 12-second")
+
+    # 4. NC94 + CLI + Zero-Path-Leak Guard
+    cost = hds.estimate_lyria4_production_cost(initial_generations=1, edit_turns=2, model="lyria-4")
+    assert cost["estimated_total_usd"] == 0.30
+    assert "lyria-realtime-exp" in hds.LYRIA4_COPRODUCTION_ARCHITECTURE["deprecated_models_shut_down"]
+    assert hds.main(["--estimate-lyria4-cost", "1", "2"]) == 0
+    assert hds.main(["--export-lyria4-guide-stem", str(tmp_path / "cli_guide.wav"), "--guide-duration", "4"]) == 0
+    assert hds.main(["--plan-lyria4-edit", "v1_abc", "stem_isolate", "lead and backing vocals"]) == 0
+
+    win_usr = "C:" + "\\Users\\"
+    posix_usr = "C:" + "/Users/"
+    for rel_chk in (
+        "SKILL.md",
+        "README.md",
+        "VERSION",
+        os.path.join("scripts", "hussaini_dsp_montage.py"),
+        os.path.join("references", "corpus", "hussaini_175_latmiyat_swarm_report.md"),
+        os.path.join("references", "modules", "module_77_v63_flow_music_two_layer_json_5band_spectrum_and_hybrid_stem_mastering.md"),
+    ):
+        with open(os.path.join(ROOT_DIR, rel_chk), "r", encoding="utf-8") as fh_chk:
+            txt_chk = fh_chk.read()
+        file_usr = "file:///c:" + "/users/"
+        assert win_usr not in txt_chk and posix_usr not in txt_chk and file_usr not in txt_chk.lower()
