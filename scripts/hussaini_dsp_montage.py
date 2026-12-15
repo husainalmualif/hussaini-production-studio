@@ -12037,6 +12037,76 @@ def build_lyria4_5min_full_song_plan_v75(
     )
     api_combined_input = f"Target duration: {dur_str}. {base_sound}\n\nLyrics:\n\n{compose_lyrics}"
 
+    boot_track = "track_a_modern" if eff_style == "modern_studio" else "track_a"
+    five_band = build_v63_session_bootstrap_json(
+        boot_track,
+        dialect=eff_dialect,
+        target_duration=dur_str,
+        maqam=eff_maqam,
+        bpm=eff_bpm,
+        latmiya_style=eff_style,
+        lyria_model="lyria-4",
+    )["session_bootstrap"]["master_state"]["five_band_positive_occupancy"]
+    maqam_lbl = eff_maqam.replace("_", " ").title()
+    parsed_plan_secs = []
+    cur_ptag, cur_plines = None, []
+    for c_ln in [ln.strip() for ln in compose_lyrics.splitlines() if ln.strip()]:
+        if c_ln.startswith("[") and c_ln.endswith("]"):
+            if cur_ptag is not None:
+                parsed_plan_secs.append((cur_ptag, cur_plines))
+            cur_ptag, cur_plines = c_ln, []
+        else:
+            cur_plines.append(c_ln)
+    if cur_ptag is not None:
+        parsed_plan_secs.append((cur_ptag, cur_plines))
+
+    plan_json_sections = []
+    for p_tag, p_lns in parsed_plan_secs:
+        is_ch = "chorus" in p_tag.lower()
+        is_br = "bridge" in p_tag.lower()
+        plan_json_sections.append({
+            "canonical_lyria_tag": p_tag,
+            "performer": (
+                "100% Simultaneous Time-Aligned Unison Male Raddada Choir + Foreground Baritone Radood Anchor (zero delayed canon echo)"
+                if is_ch
+                else "Solo Commanding Iraqi Karbalaei Baritone Radood in Foreground (sing each line ONCE only)"
+            ),
+            "tor_and_maqam": (
+                f"Hushed Weeping Iraqi Maqam Lami & {maqam_lbl} Na'i Qa'da — {eff_bpm} BPM"
+                if is_br
+                else f"24-EDO Maqam {maqam_lbl} Iraqi Karbalaei Tor — {eff_bpm} BPM"
+            ),
+            "instrumentation_rule": (
+                "Strictly 100% unaccompanied human voices and deep muffled bare-hand chest thud ONLY (zero drums, zero strings, zero piano)"
+            ),
+            "lyrics_arabic": p_lns,
+        })
+
+    producer_song_plan_json = {
+        "stage_id": "stage_1_lyria4_full_5min_song_plan",
+        "lyria_model": "lyria-4",
+        "target_sample_rate_hz": 48000,
+        "inherit_master_state": True,
+        "requires_step_0_preconditioning": (
+            "MUST send step_0_preconditioning_prompt_ready in Producer Chat FIRST (0 credits) "
+            "and wait for 3-bullet confirmation before sending this Poem Production JSON (NC85)."
+        ),
+        "verbatim_rewrite_ban": "STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS",
+        "single_line_pass_rule": "Sing each line in lyrics_register_verbatim ONCE ONLY in exact order; NEVER repeat, double, or triple any solo verse line.",
+        "intro_outro_vocable_ban": "Closed-mouth hum or chest-latm pulse ONLY in [Intro] and [Outro]; zero sung words or invented syllables before [Chorus] or after final [Chorus].",
+        "title": title,
+        "latmiya_style": eff_style,
+        "target_duration": dur_str,
+        "max_lyria4_ceiling": "05:00",
+        "global_bpm": eff_bpm,
+        "primary_maqam_lock": eff_maqam,
+        "lyria4_song_plan_structure": structure_str,
+        "sound_description": base_sound,
+        "five_band_positive_occupancy": five_band,
+        "lyrics_register_verbatim": [ln.strip() for ln in compose_lyrics.splitlines() if ln.strip()],
+        "sections": plan_json_sections,
+    }
+
     return {
         "skill_version": SKILL_VERSION,
         "lyria_model": "lyria-4",
@@ -12052,6 +12122,7 @@ def build_lyria4_5min_full_song_plan_v75(
         "structure_outline": structure_str,
         "flow_music_compose_sound": base_sound,
         "flow_music_compose_lyrics": compose_lyrics,
+        "flow_music_producer_song_plan_json": producer_song_plan_json,
         "gemini_interactions_api_v1beta_payload": {
             "endpoint": "https://generativelanguage.googleapis.com/v1beta/interactions",
             "timeout_ms": 300000,
