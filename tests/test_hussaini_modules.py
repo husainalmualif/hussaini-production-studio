@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # pylint: disable=wrong-import-position,too-many-lines,no-member,too-few-public-methods
-"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V73.0 OMNI-ARCHITECT)."""
+"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V76.0 OMNI-ARCHITECT)."""
 
 import ast
 import collections
+import json
 import os
 import re
 import struct
@@ -58,8 +59,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V75.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 89."""
-    assert hds.SKILL_VERSION == "V75.0 OMNI-ARCHITECT"
+    """Verify V76.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 89."""
+    assert hds.SKILL_VERSION == "V76.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -242,7 +243,7 @@ def test_single_source_version_and_v50_architecture():
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V75.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V76.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2206,7 +2207,13 @@ def test_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts():
         "عالتَلّه أتانيّك .. يمتى صباحك\n"
     )
     lat_pkg = hds.build_omni_sacred_vocal_package_v70(
-        ishlon_full, genre="latmiya", title="إشلون أعوفك", dialect="iraqi", maqam="saba_zamzam", bpm=60
+        ishlon_full,
+        genre="latmiya",
+        title="إشلون أعوفك",
+        dialect="iraqi",
+        maqam="saba_zamzam",
+        bpm=60,
+        lyria_model="lyria-3.5",
     )
     assert lat_pkg["preflight_orthoepy_and_prosody_audit"]["v64_iraqi_preflight_passed"] is True
     assert lat_pkg["preflight_orthoepy_and_prosody_audit"]["nc63_v69_round5_ready"] is True
@@ -2227,6 +2234,7 @@ def test_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts():
         dialect="iraqi",
         maqam="lami",
         bpm=0,
+        lyria_model="lyria-3.5",
     )
     assert nai_pkg["detected_nai_meter"] == "abudhiyah"
     assert nai_pkg["bpm"] == 0 and "lami" in nai_pkg["method_2_primary_stage_json"]["sound_description"].lower()
@@ -2237,6 +2245,7 @@ def test_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts():
         dialect="fusha",
         maqam="hijaz",
         bpm=74,
+        lyria_model="lyria-3.5",
     )
     assert tw_pkg["nc66_fusha_qaf_firewall_active"] is True
     assert "قلبي" in tw_pkg["method_1_secondary_compose"]["lyrics"]
@@ -2249,6 +2258,7 @@ def test_v70_official_lyria35_structure_fusha_firewall_and_four_sacred_arts():
         dialect="fusha",
         maqam="bayati",
         bpm=90,
+        lyria_model="lyria-3.5",
     )
     assert ns_pkg["nc66_fusha_qaf_firewall_active"] is True
     assert "قلبي" in ns_pkg["method_1_secondary_compose"]["lyrics"]
@@ -2293,7 +2303,13 @@ def test_v71_round7_medial_gemination_ban_zero_inversion_and_kasra_wannah_master
         "والعيله بالصحرا .. تنتظره يعود\n"
     )
     pkg71 = hds.build_omni_sacred_vocal_package_v70(
-        clean_v71_poem, genre="latmiya", title="ظليت وحدي بليل الظلام", dialect="iraqi", maqam="saba_zamzam", bpm=60
+        clean_v71_poem,
+        genre="latmiya",
+        title="ظليت وحدي بليل الظلام",
+        dialect="iraqi",
+        maqam="saba_zamzam",
+        bpm=60,
+        lyria_model="lyria-3.5",
     )
     assert pkg71["preflight_orthoepy_and_prosody_audit"]["v64_iraqi_preflight_passed"] is True
     assert pkg71["preflight_orthoepy_and_prosody_audit"]["nc63_v69_round5_ready"] is True
@@ -2374,7 +2390,13 @@ def test_v72_round8_regression_cure_full_3min_architecture_and_phonotactics():
     ph_clean = hds.audit_arabic_singing_phonotactics_v72(v72_symmetric_poem, auto_heal=True)
     assert ph_clean["nc76_phonotactics_clean"] is True
     pkg72 = hds.build_omni_sacred_vocal_package_v70(
-        v72_symmetric_poem, genre="latmiya", title="ظليت وحدي بليل الظلام", dialect="iraqi", maqam="saba_zamzam", bpm=60
+        v72_symmetric_poem,
+        genre="latmiya",
+        title="ظليت وحدي بليل الظلام",
+        dialect="iraqi",
+        maqam="saba_zamzam",
+        bpm=60,
+        lyria_model="lyria-3.5",
     )
     assert pkg72["preflight_orthoepy_and_prosody_audit"]["v64_iraqi_preflight_passed"] is True
     m1_72 = pkg72["flowmusic_package"]["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
@@ -2438,6 +2460,7 @@ def test_v73_round9_makharij_precision_modern_studio_and_creative_melodic_freedo
         title="ظليت وحدي بليل الظلام",
         dialect="iraqi",
         latmiya_style="modern_studio",
+        lyria_model="lyria-3.5",
     )
     assert mod_pkg["latmiya_style"] == "modern_studio"
     assert mod_pkg["maqam"] == "kurd"
@@ -2665,9 +2688,10 @@ def test_v75_lyria4_coproduction_48khz_guide_stem_and_cost_governance(tmp_path):
     pkg_v75 = hds.build_omni_sacred_vocal_package(two_stanza_poem, genre="latmiya", dialect="iraqi", bpm=58)
     assert pkg_v75["lyria_model"] == "lyria-4"
     assert pkg_v75["target_sample_rate_hz"] == 48000
-    sp5 = pkg_v75["lyria4_5min_full_song_plan_ready"]
-    assert sp5["fits_single_5min_lyria4_pass"] is True
-    assert "[Verse 1]" in sp5["flow_music_compose_lyrics"] and "[Verse 2]" in sp5["flow_music_compose_lyrics"]
+    assert pkg_v75["fits_single_5min_lyria4_pass"] is True
+    assert "[Verse 1]" in pkg_v75["primary_compose_ready"]["lyrics"]
+    assert "[Verse 2]" in pkg_v75["primary_compose_ready"]["lyrics"]
+    sp5 = hds.build_lyria4_5min_full_song_plan(two_stanza_poem, dialect="iraqi", bpm=58)
     api_body = sp5["gemini_interactions_api_v1beta_payload"]["body"]
     assert api_body["model"] == "lyria-4"
     assert api_body["response_format"]["mime_type"] == "audio/wav"
@@ -2739,3 +2763,146 @@ def test_v75_lyria4_coproduction_48khz_guide_stem_and_cost_governance(tmp_path):
             txt_chk = fh_chk.read()
         file_usr = "file:///c:" + "/users/"
         assert win_usr not in txt_chk and posix_usr not in txt_chk and file_usr not in txt_chk.lower()
+
+
+def test_v76_live_aistudio_lyria4_zero_inversion_dual_api_and_zero_collision(tmp_path):
+    """Verify V76.0 (NC95-NC100): Arabic-first prompts, zero forbidden instrument tokens, dual v1beta APIs & zero Lyria 3.5 leaks."""
+    assert "v76_0_module_89_upgrades" in hds.load_constitution()
+    assert hds.build_lyria4_arabic_positive_prompts is hds.build_lyria4_arabic_positive_prompts_v76
+    assert hds.build_lyria4_dual_api_payloads is hds.build_lyria4_dual_api_payloads_v76
+    assert hds.diagnose_lyria_api_response is hds.diagnose_lyria_api_response_v76
+    assert hds.BANNED_LYRIA_INSTRUMENT_KEYWORDS is hds.BANNED_LYRIA_INSTRUMENT_KEYWORDS_V76
+
+    full_28_line_poem = (
+        "[المستهل]\n"
+        "إِشلون أمشي بظعن .. وأعوف هالمكان\n"
+        "يا خويه بَعدك .. فارگني الأمان\n"
+        "عالتَلّه أنادي .. والخيمه دخان\n"
+        "يا خويه بَعدك .. فارگني الأمان\n"
+        "[النزلة الأولى]\n"
+        "ناديت عالنهر .. وينك يَبو الجود\n"
+        "يم المَشْرَعه .. مَگطوع الزنود\n"
+        "والعيله بالحرم .. تنتظرك تعود\n"
+        "شِفتك عالرَمضى .. مَرمي وعطشان\n"
+        "[الكسرة الأولى]\n"
+        "رُقيّه الليله .. تِرجف وياي\n"
+        "تنحب على صدري .. وتسأل عالماي\n"
+        "مبحوح صوتي .. ما تِسمع نِداي\n"
+        "ضاع الخدر بَعدك .. والصَدُر نيران\n"
+        "[النزلة الثانية]\n"
+        "گَعدت يم النهر .. والخَد عالتراب\n"
+        "يا خويه شيّبني .. هَضمك والمصاب\n"
+        "ظَلّيت بالصحرا .. يحرگني الغياب\n"
+        "ترضى أروح الشام .. ما ظَلي صيوان\n"
+        "[الكسرة الثانية]\n"
+        "أيتامك الليله .. ظَلوا ضايعين\n"
+        "عالغَبره ينحبون .. والمدمع حنين\n"
+        "من يمشي هالظعن .. يذبحني الونين\n"
+        "ودَعتك بدمعي .. والگَلب حيران\n"
+    )
+
+    samples = [
+        ("latmiya", "traditional_majlis", "iraqi", full_28_line_poem),
+        ("latmiya", "modern_studio", "iraqi", full_28_line_poem),
+        ("nai", "traditional_majlis", "iraqi", "يا خويه گوم اشوفك عالنهر عطشان .. ضاع الخدر بعدك واحترگ صيوان"),
+        ("tawashih", "traditional_majlis", "fusha", "[المطلع]\nمولاي صل وسلّم دائماً أبدا\n[الدور]\nيا رب قلبي بباب الجود يبتهل"),
+        ("nasheed", "traditional_majlis", "fusha", "[اللازمة]\nنور الهدى في قلبي أشرقا\n[المقطع]\nيقول فؤادي للورى صادقا"),
+    ]
+
+    for g_name, st_name, dl_name, p_txt in samples:
+        pkg = hds.build_omni_sacred_vocal_package(
+            p_txt, genre=g_name, latmiya_style=st_name, dialect=dl_name, lyria_model="lyria-4"
+        )
+        serialized = json.dumps(pkg, ensure_ascii=False)
+
+        # NC100: Zero duplicate part_0 key & zero Lyria 3.5 leaks inside any lyria-4 package
+        assert "part_0_session_preconditioning_json" not in pkg
+        assert "flowmusic_package" not in pkg
+        assert not re.findall(r"(?i)lyria[\s_-]*3\.5|lyria35", serialized)
+
+        # NC95: Arabic-first Sound prompt (starts with Arabic & dominant Arabic letters)
+        snd = pkg["primary_compose_ready"]["sound"]
+        assert re.match(r"^[\u0600-\u06FF]", snd)
+        ar_chars = len(re.findall(r"[\u0600-\u06FF]", snd))
+        en_chars = len(re.findall(r"[A-Za-z]", snd))
+        assert ar_chars > en_chars * 2
+
+        # NC96: Zero forbidden instrument keywords anywhere in Step-0, Compose, Producer JSON, or API payloads
+        for zone_key in (
+            "step_0_preconditioning_prompt_ready",
+            "primary_compose_ready",
+            "secondary_json_ready",
+            "gemini_api_v1beta_ready",
+        ):
+            zone_l = json.dumps(pkg[zone_key], ensure_ascii=False).lower()
+            for banned_kw in hds.BANNED_LYRIA_INSTRUMENT_KEYWORDS:
+                assert not re.search(rf"\b{re.escape(banned_kw)}\b", zone_l), f"Banned '{banned_kw}' leaked in {g_name}/{zone_key}"
+
+        # NC97 + NC98: Dual official Gemini API v1beta contracts (Interactions + generateContent)
+        api_dual = pkg["gemini_api_v1beta_ready"]
+        assert api_dual["interactions_api"]["headers"]["Api-Revision"] == "2026-05-20"
+        assert api_dual["interactions_api"]["body"]["store"] is True
+        assert api_dual["interactions_api"]["body"]["response_format"] == {"type": "audio", "mime_type": "audio/wav"}
+        mm_in = api_dual["interactions_api"]["body_with_inline_48khz_guide_stem"]["input"]
+        assert isinstance(mm_in, list) and len(mm_in) == 2 and mm_in[1]["type"] == "audio"
+
+        gc_cfg = api_dual["generate_content_api"]["body_rest_wav"]["generationConfig"]
+        assert gc_cfg["responseModalities"] == ["AUDIO", "TEXT"]
+        assert gc_cfg["responseFormat"] == {"audio": {"mimeType": "AUDIO_WAV"}}
+
+        if g_name == "latmiya":
+            # NC99 + NC100: Full 28 sung lines preserved without truncation, zero invented [Bridge 2]
+            comp_lyr = pkg["primary_compose_ready"]["lyrics"]
+            assert "[Bridge 2]" not in comp_lyr
+            assert "[Verse 1]" in comp_lyr and "[Verse 2]" in comp_lyr and "[Verse 3]" in comp_lyr and "[Bridge]" in comp_lyr
+            sung_comp = [ln for ln in comp_lyr.splitlines() if ln.strip() and not ln.startswith("[")]
+            sung_json = [ln for ln in pkg["secondary_json_ready"]["lyrics_register_verbatim"] if not ln.startswith("[")]
+            assert len(sung_comp) == 28 and len(sung_json) == 28
+            assert len(pkg["secondary_json_ready"]["sections"]) == 7
+
+    # Inline base64 encoding when an actual 48 kHz Guide Stem WAV path is supplied
+    g_wav = str(tmp_path / "g48.wav")
+    hds.export_lyria4_instrumental_guide_stem(g_wav, maqam="saba_zamzam", bpm=58.0, duration_sec=4.0)
+    real_dual = hds.build_lyria4_dual_api_payloads("لطمية", "[Chorus]\nيا حسين", guide_stem_wav_path=g_wav)
+    b64_part = real_dual["interactions_api"]["body_with_inline_48khz_guide_stem"]["input"][1]["data"]
+    assert len(b64_part) > 1000 and not b64_part.startswith("<")
+
+    # NC94/NC97/NC98: Dual response & block-code diagnostics (0 output tokens normal, $0.00 on safety/recitation block)
+    ok_int = hds.diagnose_lyria_api_response({
+        "steps": [
+            {
+                "type": "model_output",
+                "content": [
+                    {"type": "text", "text": "[0:00-0:35] [Chorus]"},
+                    {"type": "audio", "data": "UklGRg=="},
+                    {"type": "text", "text": "Lyrics verified"},
+                ],
+            }
+        ],
+        "usage": {"total_output_tokens": 0},
+    })
+    assert ok_int["has_audio"] is True and ok_int["billed_usd"] == 0.10 and len(ok_int["song_plan_and_lyrics_blocks"]) == 2
+
+    blk_int = hds.diagnose_lyria_api_response({"error": {"code": "prohibited_content", "message": "vocal upload"}})
+    assert blk_int["is_blocked"] is True and blk_int["block_code"] == "prohibited_content" and blk_int["billed_usd"] == 0.00
+
+    ok_gc = hds.diagnose_lyria_api_response({
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {"text": "Song Plan"},
+                        {"inlineData": {"mimeType": "audio/wav", "data": "UklGRg=="}, "thoughtSignature": "sig_5mb"},
+                    ]
+                }
+            }
+        ],
+        "usageMetadata": {"candidatesTokenCount": 0},
+    })
+    assert ok_gc["has_audio"] is True and ok_gc["has_thought_signature_for_multiturn"] is True and ok_gc["billed_usd"] == 0.10
+
+    blk_gc = hds.diagnose_lyria_api_response({
+        "candidates": [{"finishReason": "RECITATION", "finishMessage": "copyrighted lyrics", "content": {"parts": []}}]
+    })
+    assert blk_gc["is_blocked"] is True and blk_gc["block_code"] == "RECITATION" and blk_gc["billed_usd"] == 0.00
+    assert hds.main(["--diagnose-lyria-response", '{"error":{"code":"safety","message":"blocked"}}']) == 0

@@ -1,18 +1,18 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V75.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V74.0 OMNI-ARCHITECT & V73.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "9bce6534d67fa6e3da33a85e199cd6551916c54f",
+    "skill_version": "V76.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V75.0 OMNI-ARCHITECT & V74.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "3e1d84b",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://flowmusic.google/ (https://www.flowmusic.app/)",
     "target_engines": [
-      "Google Flow Music & Gemini Interactions API v1beta (Lyria 4 / lyria-4: 48 kHz WAV/MP3, 45s-5:00 Song Plan, Instrumental Guide Stems & Single-Stem Surgery; Lyria 3.5 backward-compatible)",
+      "Google Flow Music & Gemini API v1beta Dual Endpoints: Interactions API (Api-Revision: 2026-05-20, store=True, previous_interaction_id) & generateContent (AUDIO_WAV, Part.thought_signature) on Lyria 4 (lyria-4: 48 kHz WAV/MP3, ~45s-5:00 / 307s Song Plan, 3s-307s Instrumental Guide Stems & Single-Stem Surgery; Lyria 3.5 backward-compatible)",
       "Local 5-Track 48kHz SOS/RMS/LUFS DSP Montage Engine (scripts/hussaini_dsp_montage.py)",
       "Suno / Udio (with acoustic firewall adaptation)"
     ],
     "session_mode": "Step_0_Pre_Conditioning_Lock_Wait_For_Stage_1",
-    "system_context_directive": "Lock the unified V75.0 OMNI-ARCHITECT sacred vocal constitution on Google DeepMind Lyria 4 & Flow Music: ALWAYS execute Mandatory Step 0 Session Pre-Conditioning JSON (INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE, 0 credits, NC38/NC49/NC85) in Producer Chat with Memories=OFF (plus optional 0-credit 48 kHz vocal-free 24-EDO Maqam + Bare-Chest Latm guide WAV via --export-lyria4-guide-stem NC90) before running Step 1 (Compose > Lyrics Primary NC84 or Stage-1 JSON with inherit_master_state=true, up to 5:00 / 307s Song Plan & >=48s Nai/Ibtihal floor NC89); enforce 24-EDO Eastern Maqam authenticity, 100% single-dialect purity (NC66 Fusha Qaf firewall & NC81/NC86/NC94 Iraqi Makharij precision), simultaneous unison choir in [Chorus] ONLY with ZERO '(...)' parentheses (NC63-B/NC78), dual Latmiya aesthetics (traditional_majlis & zero-drum/zero-string modern_studio NC82/NC87), native 48 kHz WAV end-to-end mastering (NC93), $0.10/turn GATE 2 API governance (NC94), and 6-Pillar DSP/ear verification before Lyria 4 Single-Stem Surgery (Isolate/Remove/Swap NC91), >=10s Melody-Preserving Lyric Inpaint, or Prepend/Insert/Extend Outpainting (NC42/NC92)."
+    "system_context_directive": "Lock the unified V76.0 OMNI-ARCHITECT sacred vocal constitution on Google DeepMind Lyria 4 & Flow Music: ALWAYS execute Mandatory Step 0 Session Pre-Conditioning JSON (INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE, 0 credits, NC38/NC49/NC85) in Producer Chat with Memories=OFF (plus optional 0-credit 48 kHz vocal-free 24-EDO Maqam + Bare-Chest Latm guide WAV via --export-lyria4-guide-stem NC90) before running Step 1 (Compose > Lyrics Primary NC84 or Stage-1 JSON with inherit_master_state=true, full <=28-line ~45s-5:00 / 307s Song Plan & >=48s Nai/Ibtihal floor NC89/NC100); write Sound prompts in Arabic first to activate Lyria 4 native Arabic vocal pronunciation adaptation (NC95) with ZERO forbidden instrument keywords anywhere in prompts or JSON (NC1/NC39/NC96) and canonical section tags only (zero [Bridge 2], ZERO '(...)' parentheses on outer chorus lines NC63-B/NC78/NC99); enforce dual Gemini API v1beta contracts (Interactions API with Api-Revision: 2026-05-20 + steps iteration NC97, and generateContent with AUDIO_WAV + Part.thought_signature NC98), native 48 kHz WAV end-to-end mastering (NC93), $0.10/turn GATE 2 API governance & dual block-reason diagnostics (NC94), and 6-Pillar DSP/ear verification before Lyria 4 Single-Stem Surgery (NC91), >=10s Melody-Preserving Lyric Inpaint, or Prepend/Insert/Extend Outpainting (NC42/NC92)."
   },
   "skill_profile": {
     "skill_name": "Husayni_Latmiya_Audio_Engineering_and_Arrangement",
@@ -68,6 +68,7 @@
     "execution_instructions": "عندما يطلب منك المستخدم خطة توزيع، أو تقييماً لعمل صوتي، أو إعدادات هندسة صوتية لقصيدة حسينية: 1) حلل الجو العام للنص (نعي، حماسي، ملحمي). 2) اقترح المقام والسرعة الإيقاعية المناسبة لحركة اللطم. 3) حدد طبقات الصوت (الرادود، الكورال، الدمام) وكيفية موازنتها (Mixing) لضمان الوقار والهيبة."
   },
   "v50_4_empirical_extend_and_engineering_upgrades": {
+    "superseded_by_v76_notice": "HISTORICAL LYRIA 3.5 ARCHIVE: Parenthesized '(...)' Mustahal chorus wrapping and 28s stage splitting below are SUPERSEDED in V76.0 on Lyria 4 by NC63-B/NC99 (ZERO outer parentheses on unison [Chorus]; parentheses reserved exclusively for optional end-of-line partial backing-vocal echoes) and NC89/NC100 (single-pass <=28-line 5-minute / 307s Lyria 4 Song Plan).",
     "extend_30s_kasra_isolation_law": "Every Remix > Extend window in Flow Music (Lyria 3.5) is ~28-30 seconds. Because the Choir learns [المُسْتَهَلّ] in Stage 1 Root as a 2-couplet antecedent-consequent phrase, placing even 1 couplet of [المُسْتَهَلّ] at the end of Step XB ([الكَسْرَة]) forces the Choir to finish the 2nd half of the Estehlal melody during the first 6s of the next Step XA ([النَّزْلَة]), overwriting line 1 of the Nazla. Therefore: Step XA (~21s) = [النَّزْلَة] only; Step XB (~24s) = [الكَسْرَة] only (3 vertical triplet lines + 1 closing couplet + parenthesized choral echo of that closing couplet); and the Grand Finale [المُسْتَهَلّ] gets its own dedicated Extend window (Step 6C, ~20s).",
     "single_unison_root_estehlal_law": "In Stage 1 Root, write [المُسْتَهَلّ] once (2 parenthesized lines, ~14s) rather than duplicating unparenthesized + parenthesized lines (~34s). This prevents canonical/polyphonic voice collision and keeps Stage 1 Root at ~68s so it completes 100% inside Producer Chat's Root window.",
     "studio_vocal_clarity_anti_shouting_lock": "Never put 'natural vocal rasp and sincere breaths' or 'Ritual Dammam' in the Sound prompt, as they trigger live Mawkib crowd-shouting samples (~30% probability). Use 'studio-recorded pure vocal clarity' instead.",
@@ -2493,6 +2494,22 @@
       "NC92_ten_second_melody_preserving_inpaint_and_3mode_outpaint": "Target >= 10s (10-18s) phrase windows or named Song-Plan sections for melody-preserving lyric rewrites (Back-to-Front NC42), and support Prepend (before 0:00), Insert (between sections), and Extend (up to 307s).",
       "NC93_native_48khz_uncompressed_wav_and_provenance_pipeline": "Request and preserve 48 kHz 16-bit PCM stereo WAV (mime_type='audio/wav') end-to-end through karbalaei_studio_master alongside SynthID and C2PA provenance.",
       "NC94_gemini_api_v1beta_contract_cost_governance_and_makharij_vigilance": "Pin api_version='v1beta' and timeout=300_000 on model='lyria-4'; ban system_instruction, thinking_level, image inputs, and shut-down lyria-realtime-exp; chain vocal edits via previous_interaction_id with inline base64 audio (55-day retention vs 48h Files API expiry); budget $0.10 flat per generation/edit turn (GATE 2); and maintain 100% of NC56-NC88 Arabic Makharij & 6-Pillar forensic audits."
+    }
+  },
+  "v76_0_module_89_upgrades": {
+    "version": "V76.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_89_v75_lyria4_coproduction_48khz_5min_and_stem_conditioning.md",
+    "verified_against_live_aistudio_docs": [
+      "https://aistudio.google.com/docs/music-generation (Interactions API & ?generate-content=true across Python/JS/REST)",
+      "https://aistudio.google.com/docs/lyria-prompt-guide"
+    ],
+    "permanent_constraints_nc95_to_nc100": {
+      "NC95_arabic_first_prompt_language_adaptation": "Write Lyria 4 Sound prompts in Arabic first and predominantly (per official Google AI Studio Non-English vocals rule: 'Write your prompt in the language you want for the lyrics') so Lyria 4 adapts vocal timbre and phoneme pronunciation directly to Iraqi/Fusha Arabic Makharij rather than English singing priors.",
+      "NC96_zero_forbidden_instrument_tokens_in_prompts_and_json": "Eliminate all forbidden melodic/pop-drum instrument keywords (piano, guitar, violin, cello, strings, oud, synthesizer, drum kit, kick drum, snare, rimshot, shaker, hi-hat) from initial Sound prompts and Step-0/Stage-1 JSON (obeying NC1 + NC39 and Lyria 4's lack of a negative_prompt parameter); describe 100% positive human vocal a cappella and bare-chest latm occupancy only, reserving explicit 'Remove ...' verbs strictly for post-generation Single-Stem Edit turns.",
+      "NC97_interactions_api_revision_header_and_steps_iteration": "Include 'Api-Revision: 2026-05-20' header on all REST POST /v1beta/interactions calls, pass inline base64 audio data for 55-day edit-chain retention (avoiding 48h Files API expiry), and iterate over interaction.steps (step.type == 'model_output') to extract all interleaved Song Plan text and audio blocks.",
+      "NC98_generate_content_audio_wav_and_thought_signature_contract": "Support official /v1beta/models/lyria-4:generateContent alongside Interactions API: request 48 kHz WAV in REST via generationConfig.responseModalities=['AUDIO','TEXT'] and generationConfig.responseFormat.audio.mimeType='AUDIO_WAV', chain multi-turn edits by forwarding the signed audio Part carrying Part.thought_signature (~5 MB, no 48h expiry), and diagnose both lowercase Interactions errors and uppercase generateContent block_reason / finish_reason (including RECITATION) with 0 output tokens treated as normal flat-rate billing.",
+      "NC99_canonical_lyria_section_tags_and_parentheses_semantics": "Use only recognized Lyria section tags ([Intro], [Chorus], [Verse 1..N], [Bridge], [Outro] — never invented [Bridge 2]), keeping [Bridge] as the pre-finale emotional drop while forbidding outer '(...)' on full unison [Chorus] lines (parentheses in Lyria 4 trigger backing-vocal echoes).",
+      "NC100_unified_zero_duplication_zero_lyria35_leak_package_schema": "Across all 4 Sacred Vocal Arts on lyria-4, emit a single clean package schema with ONE step_0_preconditioning_prompt_ready, full non-truncated <=28-line primary_compose_ready and secondary_json_ready, dual gemini_api_v1beta_ready payloads (text-only + multimodal 48 kHz Guide Stem), and ZERO leaked Lyria 3.5 instructions."
     }
   }
 }

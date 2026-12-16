@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines,too-many-return-statements,too-many-branches,too-many-locals,too-many-statements,too-many-arguments,too-many-positional-arguments,no-member,chained-comparison
-"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V74.0 OMNI-ARCHITECT).
+"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V76.0 OMNI-ARCHITECT).
 
 Standalone empirical production engine implementing Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT
 and V52.0–V68.0 field & 177-track empirical upgrades:
@@ -15,6 +15,7 @@ and V52.0–V68.0 field & 177-track empirical upgrades:
 """
 
 import argparse
+import base64
 from datetime import datetime, timezone
 import json
 import math
@@ -8730,7 +8731,7 @@ FIVE_BAND_SPECTRAL_OCCUPANCY_V63 = {
             "band_2_120_400hz": "Warm Iraqi Baritone Radood Qarar chest warmth + velvety low male vocal Ahaat foundation",
             "band_3_400_2000hz": "Time-aligned simultaneous male studio Raddada unison in [Chorus] + sustained human Ahaat swells",
             "band_4_2000_5000hz": "Dominant foreground Iraqi Baritone Radood studio condenser clarity & crisp Iraqi Makharij",
-            "band_5_5000_16000hz": "Spacious modern studio dome reverb tail & natural vocal breath air (zero hi-hats or shakers)",
+            "band_5_5000_16000hz": "Spacious modern Karbalaei studio dome reverb tail & natural vocal breath air",
         },
     },
     "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED": {
@@ -9260,27 +9261,63 @@ def build_v63_session_bootstrap_json(
                     "in [Intro] or [Outro] (closed-mouth hum or chest-latm pulse ONLY — NC84/NC85)."
                 ),
                 "punctuation_and_choir_lock": (
-                    "Unison [Chorus] lines use ZERO outer (...) parentheses (NC63-B); enforce strictly simultaneous "
+                    "Unison [Chorus] lines use ZERO outer (...) parentheses (NC63-B/NC99); enforce strictly simultaneous "
                     "time-aligned unison male choir in [Chorus] ONLY with ZERO delayed call-and-response canon echo (NC78); "
-                    "solo unadorned lead voice in [Verse 1] and [Bridge]."
+                    "solo unadorned lead voice in [Verse 1..N] and [Bridge]."
                 ),
-                "strict_constraints": {
-                    "exclude_instruments": spec.get("exclude_instruments", []),
-                    "exclude_styles": spec.get(
-                        "exclude_styles",
-                        ["pop groove", "pop ballad drum beat", "dance beat", "club rhythm", "delayed canon choir overlap"],
-                    ),
-                    "allowed_percussion": spec["allowed_percussion"],
-                    "allowed_elements": spec["allowed_elements"],
-                    "anti_negative_prompt_inversion": "Always occupy all 5 spectral bands (40 Hz - 16 kHz) with positive acoustic replacements (NC39).",
-                },
+                "strict_constraints": (
+                    {
+                        "acoustic_purity_lock": (
+                            "Strictly 100% unaccompanied human voices (a cappella) and authorized ritual chest or frame pulse "
+                            "ONLY; melodic accompaniment is not permitted (NC1/NC39/NC96)."
+                        ),
+                        "allowed_percussion": (
+                            ["synchronized deep muffled bare-hand chest-latm heartbeat thumping"]
+                            if mode_key == "TRACK_A_PURE_ACAPELLA_LATMIYA"
+                            else (
+                                ["deep muffled bare-hand studio chest-latm heartbeat thud only"]
+                                if mode_key == "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY"
+                                else (
+                                    ["traditional acoustic Daf frame pulse in celebratory Mawlid/Jalwat finale only (unaccompanied rubato in Nai and Ibtihalat)"]
+                                    if mode_key == "TRACK_C_TAWASHIH_IBTIHAL_MAWLID"
+                                    else spec["allowed_percussion"]
+                                )
+                            )
+                        ),
+                        "allowed_elements": spec["allowed_elements"],
+                        "anti_negative_prompt_inversion": (
+                            "Always occupy all 5 spectral bands (40 Hz - 16 kHz) with positive human vocal and ritual pulse "
+                            "layers exclusively, without naming forbidden melodic instruments (NC1/NC39/NC96)."
+                        ),
+                    }
+                    if is_lyria4 and mode_key != "TRACK_B_DIGNIFIED_ORCHESTRAL_NASHEED"
+                    else {
+                        "exclude_instruments": spec.get("exclude_instruments", []),
+                        "exclude_styles": spec.get(
+                            "exclude_styles",
+                            ["pop groove", "pop ballad drum beat", "dance beat", "club rhythm", "delayed canon choir overlap"],
+                        ),
+                        "allowed_percussion": spec["allowed_percussion"],
+                        "allowed_elements": spec["allowed_elements"],
+                        "anti_negative_prompt_inversion": "Always occupy all 5 spectral bands (40 Hz - 16 kHz) with positive acoustic replacements (NC39).",
+                    }
+                ),
                 "five_band_positive_occupancy": spec["bands"],
-                "stage_roadmap": [
-                    "Step 0 (0 credits): INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE — Lock MASTER_STATE in Producer Chat",
-                    "Stage 1 (00:00-02:50): GENERATE_INITIAL (4x4 Symmetric [Chorus]->[Verse 1]->[Bridge]->[Chorus]) via Compose > Lyrics (Primary NC84) or Stage-1 JSON (inherit_master_state: true)",
-                    "Post-Stage-1 Gate: Ear + --audit-six-pillars -> Back-to-Front Chained Remix > Replace (10-14s, NC42) or Remix > Trim before any Extend",
-                    "Stages 2A..N (Long Poems Only): Isolated <=3-line Remix > Extend (inherit_master_state: true, Ctrl+A Delete previous lyrics NC17, clean sound_extend_solo NC68) -> Final Grand Mustahal",
-                ],
+                "stage_roadmap": (
+                    [
+                        "Step 0 (0 credits): INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE — Lock MASTER_STATE in Producer Chat",
+                        "Stage 1 (~45s to 05:00 / 307s Song Plan): GENERATE_INITIAL (<=28 lines in one coherent 48 kHz pass) via Compose > Lyrics (Primary NC84) or Stage-1 JSON (inherit_master_state: true) using Arabic-first positive Sound prompt (NC95/NC96)",
+                        "Post-Stage-1 Gate: Full-track Ear + --audit-six-pillars -> Lyria 4 Single-Stem Surgery (1 stem/turn NC91) or Back-to-Front >=10s Melody-Preserving Lyric Inpaint (NC42/NC92)",
+                        "Outpainting (>28-Line Long Poems Only): Prepend intro before 0:00, Insert breakdown, or isolated <=3-line Extend up to 307s (Ctrl+A Delete previous lyrics NC17)",
+                    ]
+                    if is_lyria4
+                    else [
+                        "Step 0 (0 credits): INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE — Lock MASTER_STATE in Producer Chat",
+                        "Stage 1 (00:00-02:50): GENERATE_INITIAL (4x4 Symmetric [Chorus]->[Verse 1]->[Bridge]->[Chorus]) via Compose > Lyrics (Primary NC84) or Stage-1 JSON (inherit_master_state: true)",
+                        "Post-Stage-1 Gate: Ear + --audit-six-pillars -> Back-to-Front Chained Remix > Replace (10-14s, NC42) or Remix > Trim before any Extend",
+                        "Stages 2A..N (Long Poems Only): Isolated <=3-line Remix > Extend (inherit_master_state: true, Ctrl+A Delete previous lyrics NC17, clean sound_extend_solo NC68) -> Final Grand Mustahal",
+                    ]
+                ),
             },
             "customize_producer_tips": {
                 "instructions": "Save master_state permanently under Flow Music > Customize Producer > Instructions for zero-drift sessions.",
@@ -9584,6 +9621,7 @@ def audit_iraqi_latmiya_preflight_v64(
     poem_text: str,
     target_bpm: float = 62.0,
     allow_unwrapped_mustahal: bool = False,
+    lyria_model: str = "lyria-3.5",
 ) -> dict:
     """V64.0 (NC44-NC45): Pre-flight Iraqi Karbalaei Prosody, Raddada, Fusha-Leak & G2P Landmine Gate.
 
@@ -9614,7 +9652,8 @@ def audit_iraqi_latmiya_preflight_v64(
                 cur_lines = []
             cur_header = ln
             inner = ln[1:-1].strip()
-            if re.search(r"[A-Za-z0-9]", inner) or len(inner.split()) > 3 or "—" in inner:
+            is_canon_lyria_tag = bool(re.fullmatch(r"(?:Intro|Outro|Chorus|Bridge|Verse(?:\s+[1-9])?)", inner))
+            if not is_canon_lyria_tag and (re.search(r"[A-Za-z0-9]", inner) or len(inner.split()) > 3 or "—" in inner):
                 verbose_headers.append(ln)
         else:
             cur_lines.append(ln)
@@ -9704,7 +9743,7 @@ def audit_iraqi_latmiya_preflight_v64(
                 })
         # Check 4-line stanza rhyme (first 3 lines must share rhyme tail AAA, or AABB/AAAA)
         verse_only = [ln for ln in s_lines if not (ln.startswith("(") and ln.endswith(")"))]
-        if len(verse_only) == 4 and "مستهل" not in hdr and "خاتمة" not in hdr:
+        if len(verse_only) == 4 and "مستهل" not in hdr and "خاتمة" not in hdr and "chorus" not in hdr.lower():
             tails = [_extract_rhyme_tail_v64(ln) for ln in verse_only]
             if len(set(tails[:3])) > 1 and not (tails[0] == tails[1] and tails[2] == tails[3]):
                 broken_stanza_rhymes.append({"section": hdr, "rhyme_tails": tails})
@@ -9725,7 +9764,12 @@ def audit_iraqi_latmiya_preflight_v64(
         for ln in s_lines
     )
 
-    overload_chk = audit_single_pass_poem_overload_v65(poem_text, stage_role="stage_1_root")
+    is_l4_pf = (lyria_model or "lyria-3.5").strip().lower() == "lyria-4"
+    overload_chk = audit_single_pass_poem_overload_v65(
+        poem_text,
+        stage_role="lyria4_5min_song_plan" if is_l4_pf else "stage_1_root",
+        lyria_model="lyria-4" if is_l4_pf else "lyria-3.5",
+    )
     core_passed = (
         not verbose_headers
         and not fusha_leaks
@@ -10696,9 +10740,14 @@ def audit_single_pass_poem_overload_v65(
         "single_pass_overload_blocked": len(reasons) > 0,
         "violation_reasons": reasons,
         "remediation": (
-            "For poems <=28 lines (2-3 stanzas), use Lyria 4 5-minute Song Plan (`lyria4_5min_full_song_plan_ready`); "
-            "for poems >28 lines or Lyria 3.5, partition via --build-multipart-package: Part 0 Pre-Conditioning -> "
-            "Part 1 Stage-1 Root -> Isolated 3-line Outpaint Extend Parts (NC17 Lyrics Clear + NC68 clean sound) -> Final Grand Mustahal."
+            "For poems <=28 lines (2-3 stanzas), use a single coherent Lyria 4 5-minute Song Plan (~45s to 05:00 / 307s); "
+            "for poems >28 lines, append remaining <=3-line sections via Lyria 4 Outpaint Extend (NC17 Lyrics Clear)."
+            if use_lyria4_5min
+            else (
+                "For poems <=28 lines (2-3 stanzas), use Lyria 4 5-minute Song Plan (`lyria4_5min_full_song_plan_ready`); "
+                "for poems >28 lines or Lyria 3.5, partition via --build-multipart-package: Part 0 Pre-Conditioning -> "
+                "Part 1 Stage-1 Root -> Isolated 3-line Outpaint Extend Parts (NC17 Lyrics Clear + NC68 clean sound) -> Final Grand Mustahal."
+            )
         ),
     }
 
@@ -11178,19 +11227,16 @@ def build_omni_sacred_vocal_package_v70(
     latmiya_style: str = "traditional_majlis",
     lyria_model: str = "lyria-4",
 ) -> dict:
-    """Module 84–89 (V70.0–V75.0 — NC66-NC94): Unified Zero-Error Studio Package Engine for All 4 Sacred Vocal Arts.
+    """Module 84–89 (V70.0–V76.0 — NC66-NC100): Unified Zero-Collision Studio Package Engine for All 4 Sacred Vocal Arts.
 
-    Generates complete Flow Music & Gemini API (`Step-0 Pre-Conditioning` + `Compose` + `JSON` + `Lyria 4 48 kHz 5-Min Song Plan`
-    + `0-Credit Guide Stem CLI` + `Single-Stem/Inpaint Rescue` + `GATE 2 Cost Governance`) across:
-    1. `latmiya`: Pure Axis-1 Majlis & Contemporary Zero-Drum Studio Vocal Symphony (54-140 BPM).
-    2. `nai`: 0 BPM Free-Tempo Rubato Husseini Minbar Na'i (Abudhiyah, Darmi, Mimar, Zuhayri) with >=48s Lyria 4 floor (NC89).
-    3. `tawashih` / `ibtihalat` / `muwashah`: Pure Fusha Antiphonal Solo Munshid + Bitanah Choir (NC66 Qaf firewall).
-    4. `nasheed` / `mawlid` / `jalwat` / `zafah`: Dignified Vocal-Forward Islamic Nasheed & Celebratory Arts.
+    On `lyria-4` (default): emits a unified, zero-duplication, zero-truncation 48 kHz Song Plan package (`Step-0 Pre-Conditioning`
+    + `Arabic-First Positive Compose` + `Full Producer JSON` + `Dual Interactions/generateContent v1beta Payloads` + `0-Credit Guide Stem CLI`
+    + `GATE 2 Cost Governance`) with ZERO forbidden instrument tokens and ZERO leaked Lyria 3.5 instructions across all 4 Sacred Arts.
+    On `lyria-3.5`: preserves full backward-compatible 3-minute Stage-1 + 3-line Extend package outputs.
     """
     g_key = (genre or "latmiya").strip().lower()
     eff_model = (lyria_model or "lyria-4").strip().lower()
     is_lyria4 = eff_model == "lyria-4"
-    target_sr = 48000 if is_lyria4 else 44100
     clean_input = (poem_text or "").replace("\\n", "\n").strip()
 
     if g_key == "latmiya":
@@ -11198,8 +11244,125 @@ def build_omni_sacred_vocal_package_v70(
         eff_style = (latmiya_style or "traditional_majlis").strip().lower()
         default_lat_mq = "kurd" if eff_style == "modern_studio" else "saba_zamzam"
         eff_maqam = (maqam or default_lat_mq).strip().lower()
-        eff_bpm = (62 if eff_style == "modern_studio" else 60) if bpm is None or int(bpm) <= 0 else int(bpm)
+        eff_bpm = (60 if is_lyria4 else 62) if (eff_style == "modern_studio" and (bpm is None or int(bpm) <= 0)) else (
+            (58 if is_lyria4 else 60) if (bpm is None or int(bpm) <= 0) else int(bpm)
+        )
         eff_title = title.strip() or "لطمية حسينية"
+        dsp_cli = (
+            f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
+            f"--output mastered_modern_latmiya.wav --mode karbalaei_studio_master --vocal-stacking "
+            f"--tame-lyria-harshness --bpm {eff_bpm} --maqam-drone {eff_maqam}"
+            if eff_style == "modern_studio"
+            else (
+                f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
+                f"--output mastered_latmiya.wav --mode karbalaei_studio_master --bpm {eff_bpm} --maqam-drone {eff_maqam}"
+            )
+        )
+
+        if is_lyria4:
+            song_plan_5min = build_lyria4_5min_full_song_plan(
+                clean_input,
+                title=eff_title,
+                dialect=eff_dialect,
+                maqam=eff_maqam,
+                bpm=eff_bpm,
+                latmiya_style=eff_style,
+            )
+            p0_boot = build_v63_session_bootstrap_json(
+                "track_a_modern" if eff_style == "modern_studio" else "track_a",
+                dialect=eff_dialect,
+                target_duration=song_plan_5min["estimated_duration"],
+                maqam=eff_maqam,
+                bpm=eff_bpm,
+                latmiya_style=eff_style,
+                lyria_model="lyria-4",
+            )
+            pf_raw = audit_iraqi_latmiya_preflight_v64(
+                song_plan_5min["flow_music_compose_lyrics"],
+                target_bpm=float(eff_bpm),
+                allow_unwrapped_mustahal=True,
+                lyria_model="lyria-4",
+            )
+            pf_clean = {
+                ("nc63_parentheses_collision_risk" if k == "nc63_lyria35_parentheses_collision_risk" else k): v
+                for k, v in pf_raw.items()
+            }
+            v73_audit = audit_iraqi_makharij_and_dialect_v73(
+                song_plan_5min["flow_music_compose_lyrics"],
+                auto_heal=False,
+            )
+            v73_audit_clean = dict(v73_audit)
+            out_l4 = {
+                "skill_version": SKILL_VERSION,
+                "lyria_model": "lyria-4",
+                "target_sample_rate_hz": 48000,
+                "genre": "latmiya",
+                "latmiya_style": eff_style,
+                "nc84_primary_verbatim_channel": "Compose > Lyrics",
+                "sacred_wing": "1_elegiac_and_hussaini_arts",
+                "dialect": eff_dialect,
+                "maqam": eff_maqam,
+                "bpm": eff_bpm,
+                "target_duration": song_plan_5min["estimated_duration"],
+                "fits_single_5min_lyria4_pass": song_plan_5min["fits_single_5min_lyria4_pass"],
+                "overload_audit": song_plan_5min["overload_audit"],
+                "cost_governance_gate2": estimate_lyria4_production_cost(
+                    initial_generations=1, edit_turns=0, model="lyria-4"
+                ),
+                "lyria4_guide_stem_cli": (
+                    f"python3 scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_{eff_bpm}bpm_48k.wav "
+                    f"--maqam-drone {eff_maqam} --bpm {eff_bpm} --guide-duration 24 --guide-mode style_ref"
+                ),
+                "step_0_preconditioning_prompt_ready": {
+                    "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                    "credit_cost": 0,
+                    "lyria_model": "lyria-4",
+                    "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                    "producer_chat_bootstrap_json": p0_boot,
+                },
+                "primary_compose_ready": {
+                    "step": "Step 1A (المسار الأساسي المعتمد NC84) — افتح Compose في نفس الجلسة المُهيَّأة والصق Sound و Lyrics",
+                    "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "requires_step_0_preconditioning_first": True,
+                    "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                    "title": eff_title,
+                    "latmiya_style": eff_style,
+                    "maqam": eff_maqam,
+                    "bpm": eff_bpm,
+                    "target_duration": song_plan_5min["estimated_duration"],
+                    "structure": song_plan_5min["structure_outline"],
+                    "sound": song_plan_5min["flow_music_compose_sound"],
+                    "sound_with_48khz_guide_stem_ref": song_plan_5min["flow_music_compose_sound_with_guide_stem"],
+                    "lyrics": song_plan_5min["flow_music_compose_lyrics"],
+                },
+                "secondary_json_ready": song_plan_5min["flow_music_producer_song_plan_json"],
+                "gemini_api_v1beta_ready": song_plan_5min["gemini_api_v1beta_ready"],
+                "preflight_orthoepy_and_prosody_audit": pf_clean,
+                "nc81_makharij_and_dialect_audit": v73_audit_clean,
+                "local_dsp_mastering_cli": dsp_cli,
+            }
+            if not song_plan_5min["fits_single_5min_lyria4_pass"]:
+                all_s_lines = [
+                    ln for ln in song_plan_5min["flow_music_compose_lyrics"].splitlines()
+                    if ln.strip() and not (ln.strip().startswith("[") and ln.strip().endswith("]"))
+                ]
+                rem_lines = all_s_lines[28:]
+                out_l4["outpaint_extend_stages"] = [
+                    plan_lyria4_coproduction_edit_v75(
+                        "<previous_interaction_id>",
+                        "outpaint_extend",
+                        new_lyric="\n".join(rem_lines[i : i + 3]),
+                        duration_delta_sec=32,
+                        maqam=eff_maqam,
+                        bpm=eff_bpm,
+                    )
+                    for i in range(0, len(rem_lines), 3)
+                ]
+            return out_l4
+
+        # Legacy Lyria 3.5 backward-compatible branch
         pkg = build_multipart_json_and_compose_package_v65(
             clean_input,
             title=eff_title,
@@ -11214,16 +11377,6 @@ def build_omni_sacred_vocal_package_v70(
             pkg["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]["compose_v73_makharij_locked_4x4_lyrics"],
             auto_heal=False,
         )
-        dsp_cli = (
-            f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
-            f"--output mastered_modern_latmiya.wav --mode karbalaei_studio_master --vocal-stacking "
-            f"--tame-lyria-harshness --bpm {eff_bpm} --maqam-drone {eff_maqam}"
-            if eff_style == "modern_studio"
-            else (
-                f"python3 scripts/hussaini_dsp_montage.py --input stage1_approved.wav "
-                f"--output mastered_latmiya.wav --mode karbalaei_studio_master --bpm {eff_bpm} --maqam-drone {eff_maqam}"
-            )
-        )
         m1_comp = pkg["part_1_stage1_root_stanza1_only"]["method_1_secondary_compose"]
         p0_boot = build_v63_session_bootstrap_json(
             "track_a_modern" if eff_style == "modern_studio" else "track_a",
@@ -11232,21 +11385,13 @@ def build_omni_sacred_vocal_package_v70(
             maqam=eff_maqam,
             bpm=eff_bpm,
             latmiya_style=eff_style,
-            lyria_model=eff_model,
+            lyria_model="lyria-3.5",
         )
         pkg["part_0_session_preconditioning_json"] = p0_boot
-        song_plan_5min = build_lyria4_5min_full_song_plan(
-            clean_input,
-            title=eff_title,
-            dialect=eff_dialect,
-            maqam=eff_maqam,
-            bpm=eff_bpm,
-            latmiya_style=eff_style,
-        )
         return {
             "skill_version": SKILL_VERSION,
-            "lyria_model": eff_model,
-            "target_sample_rate_hz": target_sr,
+            "lyria_model": "lyria-3.5",
+            "target_sample_rate_hz": 44100,
             "genre": "latmiya",
             "latmiya_style": eff_style,
             "nc84_primary_verbatim_channel": "Compose > Lyrics",
@@ -11254,24 +11399,19 @@ def build_omni_sacred_vocal_package_v70(
             "dialect": eff_dialect,
             "maqam": eff_maqam,
             "bpm": eff_bpm,
-            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model=eff_model),
-            "lyria4_guide_stem_cli": (
-                f"python3 scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_{eff_bpm}bpm_48k.wav "
-                f"--maqam-drone {eff_maqam} --bpm {eff_bpm} --guide-duration 24 --guide-mode style_ref"
-            ),
+            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model="lyria-3.5"),
             "step_0_preconditioning_prompt_ready": {
                 "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
                 "credit_cost": 0,
-                "lyria_model": eff_model,
+                "lyria_model": "lyria-3.5",
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "producer_chat_bootstrap_json": p0_boot,
             },
-            "part_0_session_preconditioning_json": p0_boot,
             "primary_compose_ready": {
                 "step": "Step 1A (المسار الأساسي المعتمد NC84) — افتح Compose في نفس الجلسة المُهيَّأة والصق Sound و Lyrics",
                 "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
-                "lyria_model": eff_model,
-                "target_sample_rate_hz": target_sr,
+                "lyria_model": "lyria-3.5",
+                "target_sample_rate_hz": 44100,
                 "requires_step_0_preconditioning_first": True,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "title": eff_title,
@@ -11282,7 +11422,6 @@ def build_omni_sacred_vocal_package_v70(
                 "sound": m1_comp["sound_v73_selected"],
                 "lyrics": m1_comp["compose_v73_makharij_locked_4x4_lyrics"],
             },
-            "lyria4_5min_full_song_plan_ready": song_plan_5min,
             "secondary_json_ready": m1_comp["json_v73_verbatim_locked_payload"],
             "preflight_orthoepy_and_prosody_audit": pf,
             "nc81_makharij_and_dialect_audit": v73_audit,
@@ -11325,8 +11464,6 @@ def build_omni_sacred_vocal_package_v70(
         else:
             nai_form, form_validation = "free_minbar_nai", {"hemistich_count": len(cleaned_lines)}
 
-        # NC69 + NC89: Lyria 4 enforces a ~45s minimum song floor! Allocate >=48s with closed-mouth Wannah/hum framing
-        # on Lyria 4 so short 2-4 line Abudhiyah/Darmi Na'i never pads tails with improvised words (28s on Lyria 3.5).
         min_nai_floor = 48 if is_lyria4 else 28
         intro_pad = 6 if is_lyria4 else 3
         outro_pad = 10 if is_lyria4 else 5
@@ -11336,22 +11473,110 @@ def build_omni_sacred_vocal_package_v70(
         v_end_m, v_end_s = divmod(est_sec - outro_pad, 60)
         v_end_str = f"{v_end_m:02d}:{v_end_s:02d}"
         mq_label = eff_maqam.replace("_", " ").title()
-        prof = build_vocal_genre_profile(genre="nai", dialect=eff_dialect, maqam=eff_maqam, bpm=0)
         structure_nai = "[Intro] -> [Verse 1] -> [Outro]"
+        compose_nai = "\n".join(["[Verse 1]"] + cleaned_lines)
+        bootstrap_c = build_v63_session_bootstrap_json(
+            "track_c", dialect=eff_dialect, target_duration=dur_str, maqam=eff_maqam, bpm=0, lyria_model=eff_model
+        )
+        nai_dsp_cli = (
+            f"python3 scripts/hussaini_dsp_montage.py --input nai_raw.wav "
+            f"--output nai_mastered.wav --mode nai --maqam-drone {eff_maqam} --no-synth-rhythm"
+        )
+        if is_lyria4:
+            ar_nai = build_lyria4_arabic_positive_prompts_v76(
+                genre="nai",
+                dialect=eff_dialect,
+                maqam=eff_maqam,
+                bpm=0,
+                structure_outline=structure_nai,
+                target_duration_str=dur_str,
+            )
+            api_nai = build_lyria4_dual_api_payloads_v76(
+                ar_nai["sound_arabic_positive"],
+                compose_nai,
+                dur_str,
+                sound_with_guide_stem=ar_nai["sound_with_48khz_guide_stem_ref"],
+            )
+            return {
+                "skill_version": SKILL_VERSION,
+                "lyria_model": "lyria-4",
+                "target_sample_rate_hz": 48000,
+                "nc89_lyria4_min_duration_floor_enforced": True,
+                "genre": "nai",
+                "sacred_wing": "1_elegiac_and_hussaini_arts",
+                "detected_nai_meter": nai_form,
+                "meter_validation": form_validation,
+                "dialect": eff_dialect,
+                "maqam": eff_maqam,
+                "bpm": 0,
+                "target_duration": dur_str,
+                "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model="lyria-4"),
+                "lyria4_guide_stem_cli": (
+                    f"python3 scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_0bpm_48k.wav "
+                    f"--maqam-drone {eff_maqam} --bpm 0 --guide-duration 24 --guide-mode style_ref"
+                ),
+                "step_0_preconditioning_prompt_ready": {
+                    "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                    "credit_cost": 0,
+                    "lyria_model": "lyria-4",
+                    "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                    "producer_chat_bootstrap_json": bootstrap_c,
+                },
+                "primary_compose_ready": {
+                    "step": "Step 1A (المسار الأساسي المعتمد NC84) — افتح Compose في نفس الجلسة المُهيَّأة والصق Sound و Lyrics",
+                    "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "requires_step_0_preconditioning_first": True,
+                    "title": eff_title,
+                    "maqam": eff_maqam,
+                    "bpm": 0,
+                    "target_duration": dur_str,
+                    "structure": structure_nai,
+                    "sound": ar_nai["sound_arabic_positive"],
+                    "sound_with_48khz_guide_stem_ref": ar_nai["sound_with_48khz_guide_stem_ref"],
+                    "lyrics": compose_nai,
+                },
+                "secondary_json_ready": {
+                    "stage_id": "stage_1_lyria4_rubato_minbar_nai",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "inherit_master_state": True,
+                    "track_mode": "TRACK_C_SOLO_RUBATO_MINBAR_NAI",
+                    "target_duration": dur_str,
+                    "lyria4_song_plan_structure": structure_nai,
+                    "global_bpm": 0,
+                    "primary_maqam_lock": eff_maqam,
+                    "title": eff_title,
+                    "sound_description": ar_nai["sound_arabic_positive"],
+                    "five_band_positive_occupancy": bootstrap_c["session_bootstrap"]["master_state"]["five_band_positive_occupancy"],
+                    "lyrics_register_verbatim": ["[Verse 1]"] + cleaned_lines,
+                    "sections": [
+                        {
+                            "canonical_lyria_tag": "[Verse 1]",
+                            "time_range": f"00:06 - {v_end_str}",
+                            "performer": "Solo Grieving Baritone Khatib/Radood (0 BPM Free-Tempo Rubato, Unaccompanied Human Voice)",
+                            "tor_and_maqam": f"24-EDO Maqam {mq_label} Furati Minbar Na'i ({nai_form})",
+                            "lyrics_arabic": cleaned_lines,
+                        }
+                    ],
+                },
+                "gemini_api_v1beta_ready": api_nai,
+                "local_dsp_mastering_cli": nai_dsp_cli,
+            }
+
+        prof = build_vocal_genre_profile(genre="nai", dialect=eff_dialect, maqam=eff_maqam, bpm=0)
         sound_nai = (
             f"{prof['sound_prompt']}, approximately {est_sec} seconds long, {intro_pad}-second closed-mouth sorrowful "
             f"Wannah hum breath intro with zero sung words, unhurried sorrowful Furati Qarar-to-Jawab-to-Qarar melodic "
             f"arc resolving cleanly at {v_end_str} into a {outro_pad}-second closed-mouth non-lyrical hum decay to "
             f"silence with zero improvised tail words, zero rhythmic pulse, and zero percussion. Structure: {structure_nai}"
         )
-        bootstrap_c = build_v63_session_bootstrap_json(
-            "track_c", dialect=eff_dialect, target_duration=dur_str, maqam=eff_maqam, bpm=0, lyria_model=eff_model
-        )
         return {
             "skill_version": SKILL_VERSION,
-            "lyria_model": eff_model,
-            "target_sample_rate_hz": target_sr,
-            "nc89_lyria4_min_duration_floor_enforced": is_lyria4,
+            "lyria_model": "lyria-3.5",
+            "target_sample_rate_hz": 44100,
+            "nc89_lyria4_min_duration_floor_enforced": False,
             "genre": "nai",
             "sacred_wing": "1_elegiac_and_hussaini_arts",
             "detected_nai_meter": nai_form,
@@ -11360,14 +11585,13 @@ def build_omni_sacred_vocal_package_v70(
             "maqam": eff_maqam,
             "bpm": 0,
             "target_duration": dur_str,
-            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model=eff_model),
+            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model="lyria-3.5"),
             "step_0_preconditioning_prompt_ready": {
                 "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
                 "credit_cost": 0,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "producer_chat_bootstrap_json": bootstrap_c,
             },
-            "part_0_session_preconditioning_json": bootstrap_c,
             "method_2_primary_stage_json": {
                 "stage_id": "stage_1_rubato_minbar_nai",
                 "track_mode": "TRACK_C_SOLO_RUBATO_MINBAR_NAI",
@@ -11394,12 +11618,9 @@ def build_omni_sacred_vocal_package_v70(
                 "bpm": 0,
                 "lyria35_structure_outline": structure_nai,
                 "sound": sound_nai,
-                "lyrics": "\n".join(["[Verse 1]"] + cleaned_lines),
+                "lyrics": compose_nai,
             },
-            "local_dsp_mastering_cli": (
-                f"python3 scripts/hussaini_dsp_montage.py --input nai_raw.wav "
-                f"--output nai_mastered.wav --mode nai --maqam-drone {eff_maqam} --no-synth-rhythm"
-            ),
+            "local_dsp_mastering_cli": nai_dsp_cli,
         }
 
     if g_key in ("tawashih", "ibtihalat", "muwashah"):
@@ -11408,7 +11629,6 @@ def build_omni_sacred_vocal_package_v70(
         eff_bpm = 0 if g_key == "ibtihalat" else (74 if bpm is None or int(bpm) <= 0 else int(bpm))
         eff_title = title.strip() or ("ابتهال ديني" if g_key == "ibtihalat" else "توشيح وموشح ديني")
         fusha_audit = audit_fusha_shadda_wasl_and_makharij_v62(clean_input)
-        prof = build_vocal_genre_profile(genre=g_key, dialect="fusha", maqam=eff_maqam, bpm=eff_bpm)
 
         raw_lines = [ln.strip() for ln in clean_input.splitlines() if ln.strip()]
         secs_in = []
@@ -11480,16 +11700,97 @@ def build_omni_sacred_vocal_package_v70(
                 },
             ]
 
+        bootstrap_tw = build_v63_session_bootstrap_json(
+            "track_c", dialect="fusha", target_duration=dur_str, maqam=eff_maqam, bpm=eff_bpm, lyria_model=eff_model
+        )
+        tw_dsp_cli = (
+            f"python3 scripts/hussaini_dsp_montage.py --input {g_key}_raw.wav "
+            f"--output {g_key}_mastered.wav --mode vocal_pure_master --bpm {max(60, eff_bpm)} --no-synth-rhythm"
+        )
+        if is_lyria4:
+            ar_tw = build_lyria4_arabic_positive_prompts_v76(
+                genre=g_key,
+                dialect="fusha",
+                maqam=eff_maqam,
+                bpm=eff_bpm,
+                structure_outline=struct_tw,
+                target_duration_str=dur_str,
+            )
+            api_tw = build_lyria4_dual_api_payloads_v76(
+                ar_tw["sound_arabic_positive"],
+                compose_tw,
+                dur_str,
+                sound_with_guide_stem=ar_tw["sound_with_48khz_guide_stem_ref"],
+            )
+            return {
+                "skill_version": SKILL_VERSION,
+                "lyria_model": "lyria-4",
+                "target_sample_rate_hz": 48000,
+                "genre": g_key,
+                "sacred_wing": "2_celebratory_and_spiritual_arts",
+                "dialect": "fusha",
+                "maqam": eff_maqam,
+                "bpm": eff_bpm,
+                "target_duration": dur_str,
+                "nc66_fusha_qaf_firewall_active": True,
+                "fusha_orthoepy_audit": fusha_audit,
+                "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model="lyria-4"),
+                "lyria4_guide_stem_cli": (
+                    f"python3 scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_{eff_bpm}bpm_48k.wav "
+                    f"--maqam-drone {eff_maqam} --bpm {eff_bpm} --guide-duration 24 --guide-mode style_ref"
+                ),
+                "step_0_preconditioning_prompt_ready": {
+                    "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                    "credit_cost": 0,
+                    "lyria_model": "lyria-4",
+                    "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                    "producer_chat_bootstrap_json": bootstrap_tw,
+                },
+                "primary_compose_ready": {
+                    "step": "Step 1A (المسار الأساسي المعتمد NC84) — افتح Compose في نفس الجلسة المُهيَّأة والصق Sound و Lyrics",
+                    "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "requires_step_0_preconditioning_first": True,
+                    "title": eff_title,
+                    "maqam": eff_maqam,
+                    "bpm": eff_bpm,
+                    "target_duration": dur_str,
+                    "structure": struct_tw,
+                    "sound": ar_tw["sound_arabic_positive"],
+                    "sound_with_48khz_guide_stem_ref": ar_tw["sound_with_48khz_guide_stem_ref"],
+                    "lyrics": compose_tw,
+                },
+                "secondary_json_ready": {
+                    "stage_id": f"stage_1_lyria4_{g_key}",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "inherit_master_state": True,
+                    "track_mode": "TRACK_C_CLASSICAL_TAWASHIH_AND_IBTIHALAT",
+                    "target_duration": dur_str,
+                    "lyria4_song_plan_structure": struct_tw,
+                    "global_bpm": eff_bpm,
+                    "primary_maqam_lock": eff_maqam,
+                    "title": eff_title,
+                    "sound_description": ar_tw["sound_arabic_positive"],
+                    "five_band_positive_occupancy": bootstrap_tw["session_bootstrap"]["master_state"]["five_band_positive_occupancy"],
+                    "lyrics_register_verbatim": [ln.strip() for ln in compose_tw.splitlines() if ln.strip()],
+                    "sections": json_secs,
+                },
+                "gemini_api_v1beta_ready": api_tw,
+                "local_dsp_mastering_cli": tw_dsp_cli,
+            }
+
+        prof = build_vocal_genre_profile(genre=g_key, dialect="fusha", maqam=eff_maqam, bpm=eff_bpm)
         sound_tw = (
             f"{prof['sound_prompt']}, crystal-clear Classical Arabic Fusha Tajweed articulation, lead vocal "
             f"clearly dominant in foreground, approximately {est_sec} seconds long ending with a smooth 5-second "
             f"fade to silence. Structure: {struct_tw}"
         )
-        bootstrap_tw = build_v63_session_bootstrap_json(
-            "track_c", dialect="fusha", target_duration=dur_str, maqam=eff_maqam, bpm=eff_bpm
-        )
         return {
             "skill_version": SKILL_VERSION,
+            "lyria_model": "lyria-3.5",
+            "target_sample_rate_hz": 44100,
             "genre": g_key,
             "sacred_wing": "2_celebratory_and_spiritual_arts",
             "dialect": "fusha",
@@ -11504,7 +11805,6 @@ def build_omni_sacred_vocal_package_v70(
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "producer_chat_bootstrap_json": bootstrap_tw,
             },
-            "part_0_session_preconditioning_json": bootstrap_tw,
             "method_2_primary_stage_json": {
                 "stage_id": f"stage_1_{g_key}",
                 "track_mode": "TRACK_C_CLASSICAL_TAWASHIH_AND_IBTIHALAT",
@@ -11523,10 +11823,7 @@ def build_omni_sacred_vocal_package_v70(
                 "sound": sound_tw,
                 "lyrics": compose_tw,
             },
-            "local_dsp_mastering_cli": (
-                f"python3 scripts/hussaini_dsp_montage.py --input {g_key}_raw.wav "
-                f"--output {g_key}_mastered.wav --mode vocal_pure_master --bpm {max(60, eff_bpm)} --no-synth-rhythm"
-            ),
+            "local_dsp_mastering_cli": tw_dsp_cli,
         }
 
     if g_key in ("nasheed", "mawlid", "jalwat", "zafah", "operetta"):
@@ -11536,7 +11833,6 @@ def build_omni_sacred_vocal_package_v70(
         default_bpm = 104 if g_key == "zafah" else (98 if g_key in ("mawlid", "jalwat") else 90)
         eff_bpm = default_bpm if bpm is None or int(bpm) <= 0 else int(bpm)
         eff_title = title.strip() or "نشيد إسلامي وقور"
-        prof = build_vocal_genre_profile(genre=g_key, dialect=eff_dialect, maqam=eff_maqam, bpm=eff_bpm)
 
         raw_lines = [ln.strip() for ln in clean_input.splitlines() if ln.strip()]
         secs_in = []
@@ -11563,20 +11859,120 @@ def build_omni_sacred_vocal_package_v70(
         mm, ss = divmod(est_sec, 60)
         dur_str = f"{mm:02d}:{ss:02d}"
         struct_ns = "[Intro] -> [Chorus] -> [Verse 1] -> [Chorus] -> [Outro]"
+        compose_ns = "\n".join(
+            ["[Chorus]"] + chorus_lines + ["", "[Verse 1]"] + verse_lines + ["", "[Chorus]"] + chorus_lines
+        )
+        tm_boot = "track_b" if (g_key == "operetta" or (not is_lyria4 and g_key == "nasheed")) else "track_c"
+        bootstrap_ns = build_v63_session_bootstrap_json(
+            tm_boot, dialect=eff_dialect, target_duration=dur_str, maqam=eff_maqam, bpm=eff_bpm, lyria_model=eff_model
+        )
+        ns_sections = [
+            {
+                "section_tag": "[اللازمة الجماعية]",
+                "canonical_lyria_tag": "[Chorus]",
+                "performer": "Harmonious Male Vocal Choir with Lead Munshid Anchor",
+                "lyrics_arabic": chorus_lines,
+            },
+            {
+                "section_tag": "[المقطع الإنشادي]",
+                "canonical_lyria_tag": "[Verse 1]",
+                "performer": "Solo Warm Baritone Munshid in Foreground",
+                "lyrics_arabic": verse_lines,
+            },
+            {
+                "section_tag": "[اللازمة الختامية]",
+                "canonical_lyria_tag": "[Chorus]",
+                "performer": "Harmonious Male Vocal Choir Resolution & Clean Fade",
+                "lyrics_arabic": chorus_lines,
+            },
+        ]
+        ns_dsp_cli = (
+            f"python3 scripts/hussaini_dsp_montage.py --input {g_key}_raw.wav "
+            f"--output {g_key}_mastered.wav --mode vocal_pure_master --bpm {eff_bpm} --no-synth-rhythm"
+        )
+        if is_lyria4:
+            ar_ns = build_lyria4_arabic_positive_prompts_v76(
+                genre=g_key,
+                dialect=eff_dialect,
+                maqam=eff_maqam,
+                bpm=eff_bpm,
+                structure_outline=struct_ns,
+                target_duration_str=dur_str,
+            )
+            api_ns = build_lyria4_dual_api_payloads_v76(
+                ar_ns["sound_arabic_positive"],
+                compose_ns,
+                dur_str,
+                sound_with_guide_stem=ar_ns["sound_with_48khz_guide_stem_ref"],
+            )
+            return {
+                "skill_version": SKILL_VERSION,
+                "lyria_model": "lyria-4",
+                "target_sample_rate_hz": 48000,
+                "genre": g_key,
+                "sacred_wing": "2_celebratory_and_spiritual_arts",
+                "dialect": eff_dialect,
+                "maqam": eff_maqam,
+                "bpm": eff_bpm,
+                "target_duration": dur_str,
+                "nc66_fusha_qaf_firewall_active": eff_dialect == "fusha",
+                "waqar_laws_enforced": WAQAR_AND_MODERNIZATION_LAWS_V68,
+                "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0, model="lyria-4"),
+                "lyria4_guide_stem_cli": (
+                    f"python3 scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_{eff_bpm}bpm_48k.wav "
+                    f"--maqam-drone {eff_maqam} --bpm {eff_bpm} --guide-duration 24 --guide-mode style_ref"
+                ),
+                "step_0_preconditioning_prompt_ready": {
+                    "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
+                    "credit_cost": 0,
+                    "lyria_model": "lyria-4",
+                    "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                    "producer_chat_bootstrap_json": bootstrap_ns,
+                },
+                "primary_compose_ready": {
+                    "step": "Step 1A (المسار الأساسي المعتمد NC84) — افتح Compose في نفس الجلسة المُهيَّأة والصق Sound و Lyrics",
+                    "channel": "Compose > Lyrics (Primary NC84 — 100% Verbatim)",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "requires_step_0_preconditioning_first": True,
+                    "title": eff_title,
+                    "maqam": eff_maqam,
+                    "bpm": eff_bpm,
+                    "target_duration": dur_str,
+                    "structure": struct_ns,
+                    "sound": ar_ns["sound_arabic_positive"],
+                    "sound_with_48khz_guide_stem_ref": ar_ns["sound_with_48khz_guide_stem_ref"],
+                    "lyrics": compose_ns,
+                },
+                "secondary_json_ready": {
+                    "stage_id": f"stage_1_lyria4_{g_key}",
+                    "lyria_model": "lyria-4",
+                    "target_sample_rate_hz": 48000,
+                    "inherit_master_state": True,
+                    "target_duration": dur_str,
+                    "lyria4_song_plan_structure": struct_ns,
+                    "global_bpm": eff_bpm,
+                    "primary_maqam_lock": eff_maqam,
+                    "title": eff_title,
+                    "sound_description": ar_ns["sound_arabic_positive"],
+                    "five_band_positive_occupancy": bootstrap_ns["session_bootstrap"]["master_state"]["five_band_positive_occupancy"],
+                    "lyrics_register_verbatim": [ln.strip() for ln in compose_ns.splitlines() if ln.strip()],
+                    "sections": ns_sections,
+                },
+                "gemini_api_v1beta_ready": api_ns,
+                "local_dsp_mastering_cli": ns_dsp_cli,
+            }
+
+        prof = build_vocal_genre_profile(genre=g_key, dialect=eff_dialect, maqam=eff_maqam, bpm=eff_bpm)
         sound_ns = (
             f"{prof['sound_prompt']}, commanding lead Munshid vocal clearly dominant in foreground (+3.5 dB "
             f"above choir and acoustic Daf pulse), dignified spiritual Waqar, approximately {est_sec} seconds "
             f"long ending cleanly with a 5-second fade. Structure: {struct_ns}"
         )
-        compose_ns = "\n".join(
-            ["[Chorus]"] + chorus_lines + ["", "[Verse 1]"] + verse_lines + ["", "[Chorus]"] + chorus_lines
-        )
-        tm_boot = "track_b" if g_key in ("nasheed", "operetta") else "track_c"
-        bootstrap_ns = build_v63_session_bootstrap_json(
-            tm_boot, dialect=eff_dialect, target_duration=dur_str, maqam=eff_maqam, bpm=eff_bpm
-        )
         return {
             "skill_version": SKILL_VERSION,
+            "lyria_model": "lyria-3.5",
+            "target_sample_rate_hz": 44100,
             "genre": g_key,
             "sacred_wing": "2_celebratory_and_spiritual_arts",
             "dialect": eff_dialect,
@@ -11591,7 +11987,6 @@ def build_omni_sacred_vocal_package_v70(
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "producer_chat_bootstrap_json": bootstrap_ns,
             },
-            "part_0_session_preconditioning_json": bootstrap_ns,
             "method_2_primary_stage_json": {
                 "stage_id": f"stage_1_{g_key}",
                 "target_duration": dur_str,
@@ -11600,26 +11995,7 @@ def build_omni_sacred_vocal_package_v70(
                 "primary_maqam_lock": eff_maqam,
                 "title": eff_title,
                 "sound_description": sound_ns,
-                "sections": [
-                    {
-                        "section_tag": "[اللازمة الجماعية]",
-                        "canonical_lyria_tag": "[Chorus]",
-                        "performer": "Harmonious Male Vocal Choir with Lead Munshid Anchor",
-                        "lyrics_arabic": chorus_lines,
-                    },
-                    {
-                        "section_tag": "[المقطع الإنشادي]",
-                        "canonical_lyria_tag": "[Verse 1]",
-                        "performer": "Solo Warm Baritone Munshid in Foreground",
-                        "lyrics_arabic": verse_lines,
-                    },
-                    {
-                        "section_tag": "[اللازمة الختامية]",
-                        "canonical_lyria_tag": "[Chorus]",
-                        "performer": "Harmonious Male Vocal Choir Resolution & Clean Fade",
-                        "lyrics_arabic": chorus_lines,
-                    },
-                ],
+                "sections": ns_sections,
             },
             "method_1_secondary_compose": {
                 "title": eff_title,
@@ -11628,19 +12004,48 @@ def build_omni_sacred_vocal_package_v70(
                 "sound": sound_ns,
                 "lyrics": compose_ns,
             },
-            "local_dsp_mastering_cli": (
-                f"python3 scripts/hussaini_dsp_montage.py --input {g_key}_raw.wav "
-                f"--output {g_key}_mastered.wav --mode vocal_pure_master --bpm {eff_bpm} --no-synth-rhythm"
-            ),
+            "local_dsp_mastering_cli": ns_dsp_cli,
         }
 
     raise ValueError(f"Unsupported sacred vocal genre for V70 package: {genre}")
 
 
+BANNED_LYRIA_INSTRUMENT_KEYWORDS_V76 = (
+    "piano",
+    "guitar",
+    "violin",
+    "cello",
+    "strings",
+    "oud",
+    "synthesizer",
+    "synth",
+    "drum kit",
+    "kick drum",
+    "snare",
+    "rimshot",
+    "shaker",
+    "hi-hat",
+    "drums",
+    "flute",
+    "clarinet",
+    "trumpet",
+    "saxophone",
+)
+
 LYRIA4_COPRODUCTION_ARCHITECTURE_V75 = {
     "model_id": "lyria-4",
     "release_date": "2026-12-15",
     "api_version": "v1beta",
+    "interactions_api_endpoint": "https://generativelanguage.googleapis.com/v1beta/interactions",
+    "interactions_api_required_headers": {
+        "Content-Type": "application/json",
+        "Api-Revision": "2026-05-20",
+    },
+    "generate_content_endpoint": "https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent",
+    "generate_content_rest_wav_config": {
+        "responseModalities": ["AUDIO", "TEXT"],
+        "responseFormat": {"audio": {"mimeType": "AUDIO_WAV"}},
+    },
     "recommended_timeout_ms": 300000,
     "native_sample_rate_hz": 48000,
     "default_mime_type": "audio/mpeg",
@@ -11648,20 +12053,361 @@ LYRIA4_COPRODUCTION_ARCHITECTURE_V75 = {
     "min_duration_floor_sec": 45,
     "safe_nai_duration_floor_sec": 48,
     "max_duration_ceiling_sec": 307,
+    "audio_reference_window_sec": [3, 307],
+    "style_conditioning_window_sec": 30,
     "price_per_request_usd": 0.10,
     "price_per_edit_turn_usd": 0.10,
+    "paid_tier_only": True,
+    "active_models_catalog": {
+        "lyria-4": {"sample_rate_hz": 48000, "duration": "~45s to 5 min (307s)", "price_usd": 0.10, "editing": "multi-turn & single-stem"},
+        "lyria-3.5": {"sample_rate_hz": 44100, "duration": "up to ~3 min", "price_usd": 0.08, "editing": "single-turn (up to 10 images)"},
+        "lyria-3-clip-preview": {"sample_rate_hz": 44100, "duration": "30s MP3", "price_usd": 0.04, "editing": "single-turn"},
+    },
     "deprecated_models_shut_down": ["lyria-realtime-exp"],
     "forbidden_api_parameters": [
         "system_instruction",
-        "thinking_level",
-        "thinking_summaries",
         "image_inputs",
         "audio/l16",
+        "thinking_config",
+        "thinking_level",
+        "thinking_budget",
+        "thinking_summaries",
+        "tools",
+        "google_search",
+        "batch_api",
+        "context_caching",
+        "flex_and_priority_inference",
     ],
-    "raw_api_upload_rule": "purely_instrumental_only_zero_vocals_or_humming_else_http_400_prohibited_content",
-    "vocal_edit_chaining_rule": "chain_via_previous_interaction_id_or_thought_signature_with_inline_base64_for_55d_retention",
+    "streaming_behavior": "buffers_until_generation_completes_no_incremental_audio_chunks",
+    "prompt_language_rule_nc95": "write_prompt_in_arabic_first_to_adapt_vocal_style_and_arabic_makharij_pronunciation",
+    "zero_forbidden_instrument_tokens_rule_nc96": True,
+    "raw_api_upload_rule": "one_purely_instrumental_wav_or_mp3_3s_to_307s_zero_vocals_speech_or_humming",
+    "vocal_edit_chaining_rule": "interactions_previous_interaction_id_with_store_true_and_inline_base64_55d_OR_generate_content_signed_Part_thought_signature",
+    "dual_safety_block_codes": {
+        "interactions_api_lowercase": ["prohibited_content", "recitation", "safety", "blocklist", "content_blocked"],
+        "generate_content_uppercase": ["PROHIBITED_CONTENT", "RECITATION", "SAFETY", "BLOCKLIST", "OTHER"],
+    },
     "provenance": ["SynthID", "C2PA"],
 }
+
+
+def build_lyria4_arabic_positive_prompts_v76(
+    genre: str = "latmiya",
+    dialect: str = "iraqi",
+    maqam: str = "saba_zamzam",
+    bpm: int = 58,
+    latmiya_style: str = "traditional_majlis",
+    structure_outline: str = "[Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]",
+    target_duration_str: str = "02:50",
+) -> dict:
+    """Module 89 (V76.0 — NC95/NC96): Build Arabic-first positive-only Lyria 4 Sound prompts across all 4 Sacred Arts.
+
+    1. Follows official Google AI Studio `Non-English vocals` guidance ('Write your prompt in the language you want
+       for the lyrics') so Lyria 4 adapts vocal phrasing and phoneme pronunciation natively to Iraqi/Fusha Makharij.
+    2. Contains ZERO forbidden instrument keywords (obeying NC1 + NC39 + NC96) so no unintended instrument tokens
+       enter Lyria 4's generative attention window.
+    """
+    g_key = (genre or "latmiya").strip().lower()
+    d_key = (dialect or "iraqi").strip().lower()
+    st_key = (latmiya_style or "traditional_majlis").strip().lower()
+    mq_map_ar = {
+        "saba": "الصبا",
+        "saba_zamzam": "صبا زمزم",
+        "lami": "اللامي العراقي",
+        "bayati": "البياتي",
+        "bayati_shuri": "البياتي الشوري",
+        "husseini": "الحسيني",
+        "hijaz": "الحجاز",
+        "hijaz_kar": "حجاز كار",
+        "kurd": "الكرد",
+        "nahawand": "النهاوند",
+        "nawa_athar": "نوى أثر",
+        "sikah": "السيكاه",
+        "rast": "الراست",
+        "suznak": "السوزناك",
+        "ajam": "العجم",
+    }
+    mq_key = (maqam or "saba_zamzam").strip().lower()
+    mq_ar = mq_map_ar.get(mq_key, mq_key.replace("_", " "))
+    dialect_ar = (
+        "باللهجة العراقية الكربلائية الجنوبية الأصيلة"
+        if d_key in ("iraqi", "iraqi_bahrani")
+        else (
+            "باللهجة البحرانية الخليجية الأصيلة"
+            if d_key == "bahrani"
+            else (
+                "باللهجة القطيفية الشرقية الأصيلة"
+                if d_key == "qatifi"
+                else "باللغة العربية الفصحى التراثية الناصعة"
+            )
+        )
+    )
+    eff_bpm = max(0, int(bpm or 0))
+
+    if g_key == "latmiya" and st_key == "modern_studio":
+        bpm_val = max(56, eff_bpm or 60)
+        base_ar = (
+            f"لطمية حسينية عراقية استوديوية حديثة حزينة ومؤثرة بأداء صوتي بشري خالص (a cappella) — تُؤدَّى {dialect_ar} "
+            f"بمخارج حروف عربية حلقية ولثوية صافية وتعبير وجداني عميق، بلحن حسيني كربلائي احترافي مبدع على مقام {mq_ar} "
+            "والنهاوند والبياتي يتطور بحرية لحنية من سرد خاشع دافئ في طبقة القرار خلال النزلات إلى انكسار نعي هامس دامع "
+            f"في الكسرة وذروة وجدانية مؤثرة في المستهل، على نبض لطم صدر استوديوي بشري عميق ومكتوم منتظم بسرعة {bpm_val} BPM، "
+            "بصوت رادود عراقي باريتون دافئ جهوري مهيمن بوضوح في المقدمة (Male Baritone lead vocal) بثبات طبقة راسخ وبلا صراخ حاد، "
+            "مع هارموني كورال ردّادة رجالي استوديوي متزامن تماماً بصوت واحد في المستهل فقط دون صدى متأخر، وطبقات آهات بشرية "
+            "رجالية مخملية منخفضة القرار بالحناجر البشرية الخالصة دون طغيان على صوت الرادود، وصدى قبة استوديوية حسينية حديثة "
+            f"واسعة بوقار حسيني مهيب، وتنتهي بتلاشٍ همهمي صامت خاشع. المدة المستهدفة: {target_duration_str}. "
+            f"Structure: {structure_outline}"
+        )
+        ref_ar = (
+            f"اعتماداً على قرار مقام {mq_ar} ونبض لطم الصدر الاستوديوي المكتوم بسرعة {bpm_val} BPM في هذا المرجع الصوتي، "
+            f"ألّف لطمية حسينية استوديوية حديثة كاملة شديدة الشجن بأداء صوتي بشري خالص (a cappella) {dialect_ar} "
+            "ومخارج حروف عربية صافية، بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) مع هارموني "
+            "ردّادة رجالية متزامنة بصوت واحد في المستهل فقط دون صدى متأخر، وطبقات آهات بشرية رجالية مخملية منخفضة القرار، "
+            f"وصدى قبة استوديوية حسينية مهيبة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+        )
+    elif g_key == "latmiya":
+        bpm_val = max(54, eff_bpm or 58)
+        base_ar = (
+            f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع بأداء صوتي بشري خالص (a cappella) — تُؤدَّى {dialect_ar} "
+            f"بمخارج حروف عربية حلقية ولثوية واضحة ونطق طبيعي متقن، بلحن رثائي شجي ومؤثر على مقام {mq_ar} ومقام اللامي "
+            "العراقي الحزين بأرباع تون شرقية أصيلة تتدرج بخشوع من طبقة القرار الدافئة في النزلات إلى مستهل جماعي يهز الوجدان "
+            f"وانكسار نعي هامس باكي النبرة في الكسرة، على نبض لطم صدر بشري عميق ومكتوم منتظم بسرعة {bpm_val} BPM، بصوت رادود "
+            "باريتون دافئ جهوري راسخ الطبقة في المقدمة (Male Baritone lead vocal) بلا صراخ حاد، مع ردّادة رجالية جماعية "
+            "متزامنة تماماً بصوت واحد في المستهل فقط دون صدى متأخر، وزَنّة قرار بشرية هادئة، وصدى قبة حسينية كربلائية واسعة "
+            "مهيبة، تقتصر كلياً على الحناجر البشرية ونبض لطم الصدور المكتوم وتنتهي بتلاشٍ همهمي صامت خاشع. "
+            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+        )
+        ref_ar = (
+            f"اعتماداً على أرباع التون الشرقية لمقام {mq_ar} ونبض لطم الصدر البشري المكتوم بسرعة {bpm_val} BPM في هذا المرجع "
+            f"الصوتي، ألّف لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بأداء صوتي بشري خالص (a cappella) {dialect_ar} "
+            "ومخارج حروف عربية واضحة، بصوت رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية "
+            "جماعية متزامنة بصوت واحد في المستهل فقط دون صدى متأخر، وانكسار نعي لامي هامس في الكسرة، وصدى قبة حسينية كربلائية "
+            f"مهيبة، تقتصر كلياً على الأصوات البشرية ولطم الصدور المكتوم. المدة المستهدفة: {target_duration_str}. "
+            f"Structure: {structure_outline}"
+        )
+    elif g_key in ("nai", "ibtihalat"):
+        title_kind = "ابتهال ديني روحاني مرسل" if g_key == "ibtihalat" else "نعي حسيني منبري فراتي حر الإيقاع شديد الشجن والانكسار"
+        base_ar = (
+            f"{title_kind} بأداء صوتي بشري فردي خالص (a cappella) — يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة "
+            f"على مقام {mq_ar} بأرباع تون شرقية حزينة، يبدأ بتمهيد ونّة همهمة مغلقة الفم لمدة 6 ثوانٍ بلا كلمات، ثم أداء "
+            "فردي مرسل حر التوقيت (0 BPM Rubato) بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) يتدرج من "
+            "القرار إلى الجواب ثم يعود للقرار وينتهي بتلاشٍ همهمي مغلق الفم لمدة 10 ثوانٍ إلى الصمت التام بلا أي كلمات مضافة، "
+            f"مع صدى قبة روحانية خاشعة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+        )
+        ref_ar = (
+            f"اعتماداً على قرار مقام {mq_ar} الشرقي في هذا المرجع الصوتي، قدّم {title_kind} بأداء صوتي بشري فردي خالص "
+            f"(a cappella) {dialect_ar} ومخارج حروف عربية ناصعة بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) "
+            f"بلا إيقاع، وينتهي بتلاشٍ همهمي مغلق الفم إلى الصمت التام. المدة المستهدفة: {target_duration_str}. "
+            f"Structure: {structure_outline}"
+        )
+    elif g_key in ("tawashih", "muwashah"):
+        bpm_val = max(60, eff_bpm or 74)
+        base_ar = (
+            f"توشيح وموشح ديني روحاني أصيل باللغة العربية الفصحى بأداء صوتي بشري خالص (a cappella) — يُؤدَّى بمخارج تجويد "
+            f"عربية فصيحة ناصعة وقاف فصيحة صافية على مقام {mq_ar} الشرقي الأصيل بسرعة {bpm_val} BPM، بصوت منشد باريتون "
+            "جهوري دافئ في المقدمة (Male Baritone lead vocal) مع تجاوب بطانة رجالية متزامنة بصوت واحد في المطلع والقفلة دون "
+            "تداخل، وصدى قبة مسجد تراثية واسعة بوقار روحاني خاشع، وينتهي بتلاشٍ هادئ نظيف. "
+            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+        )
+        ref_ar = (
+            f"اعتماداً على مقام {mq_ar} وسرعة {bpm_val} BPM في هذا المرجع الصوتي، ألّف توشيحاً دينياً روحانياً باللغة العربية "
+            "الفصحى بأداء صوتي بشري خالص (a cappella) ومخارج تجويد عربية ناصعة بصوت منشد باريتون جهوري في المقدمة "
+            f"(Male Baritone lead vocal) وبطانة رجالية متزامنة في المطلع والقفلة. المدة المستهدفة: {target_duration_str}. "
+            f"Structure: {structure_outline}"
+        )
+    else:
+        bpm_val = max(70, eff_bpm or 90)
+        base_ar = (
+            f"نشيد إسلامي وقور ومؤثر بأداء صوتي بشري متصدر — يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة على مقام "
+            f"{mq_ar} الأصيل بسرعة {bpm_val} BPM، بصوت منشد باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) "
+            "مع هارموني كورال رجالي متزن في اللازمة ونبض دف إطاري تراثي دافئ خفيف يسند الإيقاع بوقار دون طغيان على الكلمات، "
+            f"وصدى قاعة روحانية رحبة، وينتهي بتلاشٍ هادئ متقن. المدة المستهدفة: {target_duration_str}. "
+            f"Structure: {structure_outline}"
+        )
+        ref_ar = (
+            f"اعتماداً على مقام {mq_ar} ونبض {bpm_val} BPM في هذا المرجع الصوتي، ألّف نشيداً إسلامياً وقوراً {dialect_ar} "
+            "بصوت منشد باريتون دافئ متصدر في المقدمة (Male Baritone lead vocal) وكورال رجالي متزن ونبض دف إطاري تراثي خفيف. "
+            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+        )
+
+    return {
+        "sound_arabic_positive": base_ar,
+        "sound_with_48khz_guide_stem_ref": ref_ar,
+    }
+
+
+def build_lyria4_dual_api_payloads_v76(
+    sound_prompt: str,
+    lyrics_text: str,
+    target_duration_str: str = "02:50",
+    sound_with_guide_stem: str = None,
+    guide_stem_wav_path: str = None,
+) -> dict:
+    """Module 89 (V76.0 — NC97/NC98/NC90): Build official Gemini API v1beta payloads for Interactions API & generateContent."""
+    clean_lyr = (lyrics_text or "").strip()
+    combined_text = f"{sound_prompt.strip()}\n\nLyrics:\n\n{clean_lyr}"
+    ref_prompt = (sound_with_guide_stem or sound_prompt).strip()
+    combined_ref_text = f"{ref_prompt}\n\nLyrics:\n\n{clean_lyr}"
+
+    inline_b64 = "<BASE64_48KHZ_INSTRUMENTAL_GUIDE_STEM_WAV>"
+    if guide_stem_wav_path and os.path.isfile(guide_stem_wav_path):
+        with open(guide_stem_wav_path, "rb") as fh_w:
+            inline_b64 = base64.b64encode(fh_w.read()).decode("ascii")
+
+    interactions_headers = {
+        "Content-Type": "application/json",
+        "Api-Revision": "2026-05-20",
+        "x-goog-api-key": "$GEMINI_API_KEY",
+    }
+    gen_content_headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": "$GEMINI_API_KEY",
+    }
+    return {
+        "target_duration": target_duration_str,
+        "interactions_api": {
+            "endpoint": "https://generativelanguage.googleapis.com/v1beta/interactions",
+            "headers": interactions_headers,
+            "timeout_ms": 300000,
+            "body": {
+                "model": "lyria-4",
+                "store": True,
+                "input": combined_text,
+                "response_format": {"type": "audio", "mime_type": "audio/wav"},
+            },
+            "body_with_inline_48khz_guide_stem": {
+                "model": "lyria-4",
+                "store": True,
+                "input": [
+                    {"type": "text", "text": combined_ref_text},
+                    {"type": "audio", "mime_type": "audio/wav", "data": inline_b64},
+                ],
+                "response_format": {"type": "audio", "mime_type": "audio/wav"},
+            },
+            "response_parsing_rule": (
+                "Iterate over interaction.steps (step.type == 'model_output') to extract ALL interleaved text "
+                "(Song Plan + Lyrics) and base64 audio blocks; interaction.output_audio / output_text return ONLY the last block."
+            ),
+            "retention_rule": (
+                "store=True retains state for 55 days on Paid Tier when passing inline base64 audio data; "
+                "Files API URIs expire after 48 hours and break subsequent previous_interaction_id turns."
+            ),
+        },
+        "generate_content_api": {
+            "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent",
+            "headers": gen_content_headers,
+            "timeout_ms": 300000,
+            "body_rest_wav": {
+                "contents": [{"parts": [{"text": combined_text}]}],
+                "generationConfig": {
+                    "responseModalities": ["AUDIO", "TEXT"],
+                    "responseFormat": {"audio": {"mimeType": "AUDIO_WAV"}},
+                },
+            },
+            "body_with_inline_48khz_guide_stem": {
+                "contents": [
+                    {
+                        "parts": [
+                            {"inline_data": {"mime_type": "audio/wav", "data": inline_b64}},
+                            {"text": combined_ref_text},
+                        ]
+                    }
+                ],
+                "generationConfig": {
+                    "responseModalities": ["AUDIO", "TEXT"],
+                    "responseFormat": {"audio": {"mimeType": "AUDIO_WAV"}},
+                },
+            },
+            "multi_turn_chaining_rule": (
+                "Forward the generated audio Part carrying Part.thought_signature (thoughtSignature, up to ~5 MB for "
+                "5-min tracks, no 48h expiration) alongside the edit text Part; Python SDK part.inline_data.data is raw "
+                "bytes whereas REST inlineData.data is base64, and responseFormat overrides on generateContent are REST-only."
+            ),
+        },
+    }
+
+
+def diagnose_lyria_api_response_v76(response_payload: dict, api_mode: str = "auto") -> dict:
+    """Module 89 (V76.0 — NC94/NC97/NC98): Diagnose Interactions API & generateContent responses, steps & block codes."""
+    if not isinstance(response_payload, dict):
+        raise ValueError("response_payload must be a dict")
+
+    mode = (api_mode or "auto").strip().lower()
+    if mode == "auto":
+        if "candidates" in response_payload or "prompt_feedback" in response_payload or "promptFeedback" in response_payload:
+            mode = "generate_content"
+        else:
+            mode = "interactions"
+
+    text_blocks = []
+    audio_blocks = 0
+    block_code = None
+    block_message = None
+    has_thought_sig = False
+
+    if mode == "interactions":
+        err_obj = response_payload.get("error")
+        if isinstance(err_obj, dict) and err_obj.get("code"):
+            block_code = str(err_obj.get("code"))
+            block_message = str(err_obj.get("message", ""))
+        elif response_payload.get("status") == "failed" and response_payload.get("errors"):
+            first_err = response_payload["errors"][0]
+            block_code = str(first_err.get("code", "failed"))
+            block_message = str(first_err.get("message", ""))
+
+        for step in response_payload.get("steps", []) or []:
+            if isinstance(step, dict) and step.get("type") == "model_output":
+                for c_blk in step.get("content", []) or []:
+                    if not isinstance(c_blk, dict):
+                        continue
+                    if c_blk.get("type") == "text" and c_blk.get("text"):
+                        text_blocks.append(str(c_blk["text"]))
+                    elif c_blk.get("type") == "audio" and c_blk.get("data"):
+                        audio_blocks += 1
+
+        usage = response_payload.get("usage") or {}
+        out_tokens = int(usage.get("total_output_tokens", 0) or 0)
+    else:
+        pf_fb = response_payload.get("prompt_feedback") or response_payload.get("promptFeedback") or {}
+        if pf_fb.get("block_reason") or pf_fb.get("blockReason"):
+            block_code = str(pf_fb.get("block_reason") or pf_fb.get("blockReason"))
+            block_message = str(pf_fb.get("block_reason_message") or pf_fb.get("blockReasonMessage") or "")
+
+        for cand in response_payload.get("candidates", []) or []:
+            if not isinstance(cand, dict):
+                continue
+            f_rsn = cand.get("finish_reason") or cand.get("finishReason")
+            if f_rsn and str(f_rsn).upper() in ("RECITATION", "PROHIBITED_CONTENT", "SAFETY", "BLOCKLIST"):
+                block_code = str(f_rsn)
+                block_message = str(cand.get("finish_message") or cand.get("finishMessage") or "")
+            content = cand.get("content") or {}
+            for prt in content.get("parts", []) or []:
+                if not isinstance(prt, dict):
+                    continue
+                if prt.get("text"):
+                    text_blocks.append(str(prt["text"]))
+                inl = prt.get("inline_data") or prt.get("inlineData")
+                if isinstance(inl, dict) and inl.get("data"):
+                    audio_blocks += 1
+                if prt.get("thought_signature") or prt.get("thoughtSignature"):
+                    has_thought_sig = True
+
+        usage_m = response_payload.get("usage_metadata") or response_payload.get("usageMetadata") or {}
+        out_tokens = int(usage_m.get("candidates_token_count", usage_m.get("candidatesTokenCount", 0)) or 0)
+
+    is_blocked = bool(block_code) or audio_blocks == 0
+    return {
+        "api_mode": mode,
+        "has_audio": audio_blocks > 0,
+        "audio_blocks_count": audio_blocks,
+        "song_plan_and_lyrics_blocks": text_blocks,
+        "is_blocked": bool(block_code),
+        "block_code": block_code,
+        "block_message": block_message,
+        "reported_output_tokens": out_tokens,
+        "zero_output_tokens_is_normal_flat_billing": True,
+        "billed_usd": 0.00 if is_blocked else 0.10,
+        "has_thought_signature_for_multiturn": bool(mode == "generate_content" and has_thought_sig),
+    }
 
 
 def estimate_lyria4_production_cost_v75(
@@ -11792,15 +12538,17 @@ def export_lyria4_instrumental_guide_stem_v75(
 
     mq_label = mq_key.replace("_", " ").title()
     prompt_cue = (
-        f"Using the {int(round(eff_bpm))} BPM muffled chest-thud heartbeat pulse and 24-EDO Maqam {mq_label} "
-        "low tonic foundation of this audio reference, compose a new Iraqi Karbalaei Husseini Latmiya elegy "
-        "with commanding warm Baritone Radood lead vocal and simultaneous unison male Raddada chorus, "
-        "strictly 100% unaccompanied human voices and bare-hand chest thud only, zero musical instruments."
+        build_lyria4_arabic_positive_prompts_v76(
+            genre="latmiya",
+            dialect="iraqi",
+            maqam=mq_key,
+            bpm=int(round(eff_bpm)) or 58,
+        )["sound_with_48khz_guide_stem_ref"]
         if g_mode == "style_ref"
         else (
-            f"Keep this {int(round(eff_bpm))} BPM muffled chest-thud pulse and 24-EDO Maqam {mq_label} low drone "
-            "intact on its exact timeline and layer a commanding warm Iraqi Karbalaei Baritone Radood lead vocal "
-            "and simultaneous unison male Raddada chorus around it, strictly zero musical instruments."
+            f"أبقِ هذا المسار الإيقاعي المرجعي بنبض لطم الصدر المكتوم ({int(round(eff_bpm))} BPM) وقرار مقام {mq_label} "
+            "ثابتاً على خطه الزمني الأصلي تماماً، وابنِ فوقه أداءً صوتياً بشرياً خالصاً (a cappella) بصوت رادود عراقي "
+            "باريتون دافئ جهوري في المقدمة وردّادة رجالية جماعية متزامنة بصوت واحد في المستهل فقط."
         )
     )
     return {
@@ -11931,10 +12679,37 @@ def plan_lyria4_coproduction_edit_v75(
         "prompt_delta": prompt_delta,
         "warnings": warnings,
         "gemini_interactions_api_v1beta_payload": {
+            "endpoint": "https://generativelanguage.googleapis.com/v1beta/interactions",
+            "headers": {
+                "Content-Type": "application/json",
+                "Api-Revision": "2026-05-20",
+                "x-goog-api-key": "$GEMINI_API_KEY",
+            },
+            "timeout_ms": 300000,
             "model": "lyria-4",
             "previous_interaction_id": str(interaction_or_clip_id),
             "input": prompt_delta,
             "response_format": {"type": "audio", "mime_type": "audio/wav"},
+        },
+        "gemini_generate_content_v1beta_payload": {
+            "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent",
+            "headers": {
+                "Content-Type": "application/json",
+                "x-goog-api-key": "$GEMINI_API_KEY",
+            },
+            "timeout_ms": 300000,
+            "contents": [
+                {
+                    "parts": [
+                        {"inlineData": {"mimeType": "audio/wav", "data": "<PREVIOUS_TURN_AUDIO_BASE64>"}, "thoughtSignature": "<PREVIOUS_TURN_THOUGHT_SIGNATURE>"},
+                        {"text": prompt_delta},
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "responseModalities": ["AUDIO", "TEXT"],
+                "responseFormat": {"audio": {"mimeType": "AUDIO_WAV"}},
+            },
         },
         "retention_note": (
             "Paid-tier stored Lyria 4 interactions retain state for 55 days (`store=True`), EXCEPT turns referencing "
@@ -11957,12 +12732,8 @@ def build_lyria4_5min_full_song_plan_v75(
     eff_maqam = (maqam or ("kurd" if eff_style == "modern_studio" else "saba_zamzam")).strip().lower()
     eff_bpm = int(bpm) if bpm and int(bpm) > 0 else (60 if eff_style == "modern_studio" else 58)
 
-    healed = (
-        audit_iraqi_makharij_and_dialect_v73(poem_text, auto_heal=True)["healed_poem"]
-        if eff_dialect in ("iraqi", "iraqi_bahrani")
-        else (poem_text or "").replace("\\n", "\n").strip()
-    )
-    raw_lines = [ln.strip() for ln in healed.splitlines() if ln.strip()]
+    raw_in = (poem_text or "").replace("\\n", "\n").strip()
+    raw_lines = [ln.strip() for ln in raw_in.splitlines() if ln.strip()]
     secs = []
     cur_h, cur_ls = "[Chorus]", []
     for ln in raw_lines:
@@ -11989,22 +12760,24 @@ def build_lyria4_5min_full_song_plan_v75(
 
     structure_tags = ["[Intro]", "[Chorus]"]
     compose_blocks = ["[Chorus]\n" + "\n".join(chorus_lines)] if chorus_lines else []
+    bridge_indices = [
+        idx_b for idx_b, (h_b, _) in enumerate(body_secs) if any(k in h_b.lower() for k in ("كسر", "bridge"))
+    ]
+    final_bridge_idx = bridge_indices[-1] if bridge_indices else -1
     verse_idx = 1
-    bridge_idx = 1
     for idx_s, (hdr, b_lines) in enumerate(body_secs):
-        is_bridge = any(k in hdr.lower() for k in ("كسر", "bridge"))
-        if is_bridge:
-            c_tag = "[Bridge]" if bridge_idx == 1 else f"[Bridge {bridge_idx}]"
-            bridge_idx += 1
+        is_kasra = any(k in hdr.lower() for k in ("كسر", "bridge"))
+        if idx_s == final_bridge_idx:
+            c_tag = "[Bridge]"
         else:
             c_tag = f"[Verse {verse_idx}]"
             verse_idx += 1
         structure_tags.append(c_tag)
         compose_blocks.append(f"{c_tag}\n" + "\n".join(b_lines))
-        next_is_bridge = (idx_s + 1 < len(body_secs)) and any(
+        next_is_kasra = (idx_s + 1 < len(body_secs)) and any(
             k in body_secs[idx_s + 1][0].lower() for k in ("كسر", "bridge")
         )
-        if chorus_lines and (is_bridge or not next_is_bridge):
+        if chorus_lines and (is_kasra or not next_is_kasra):
             structure_tags.append("[Chorus]")
             compose_blocks.append("[Chorus]\n" + "\n".join(chorus_lines))
 
@@ -12027,15 +12800,17 @@ def build_lyria4_5min_full_song_plan_v75(
     dur_str = f"{d_mm:02d}:{d_ss:02d}"
     structure_str = " -> ".join(structure_tags)
 
-    dual_prompts = build_v73_dual_style_creative_prompts(
-        dialect=eff_dialect, maqam=eff_maqam, bpm=eff_bpm, structure_outline=structure_str
+    ar_prompts = build_lyria4_arabic_positive_prompts_v76(
+        genre="latmiya",
+        dialect=eff_dialect,
+        maqam=eff_maqam,
+        bpm=eff_bpm,
+        latmiya_style=eff_style,
+        structure_outline=structure_str,
+        target_duration_str=dur_str,
     )
-    base_sound = (
-        dual_prompts["sound_v73_modern_studio_creative_3min"]
-        if eff_style == "modern_studio"
-        else dual_prompts["sound_v73_traditional_creative_3min"]
-    )
-    api_combined_input = f"Target duration: {dur_str}. {base_sound}\n\nLyrics:\n\n{compose_lyrics}"
+    base_sound = ar_prompts["sound_arabic_positive"]
+    ref_sound = ar_prompts["sound_with_48khz_guide_stem_ref"]
 
     boot_track = "track_a_modern" if eff_style == "modern_studio" else "track_a"
     five_band = build_v63_session_bootstrap_json(
@@ -12077,7 +12852,7 @@ def build_lyria4_5min_full_song_plan_v75(
                 else f"24-EDO Maqam {maqam_lbl} Iraqi Karbalaei Tor — {eff_bpm} BPM"
             ),
             "instrumentation_rule": (
-                "Strictly 100% unaccompanied human voices and deep muffled bare-hand chest thud ONLY (zero drums, zero strings, zero piano)"
+                "Strictly 100% unaccompanied human voices (a cappella) and deep muffled bare-hand chest-latm heartbeat pulse ONLY (NC1/NC96)"
             ),
             "lyrics_arabic": p_lns,
         })
@@ -12107,6 +12882,13 @@ def build_lyria4_5min_full_song_plan_v75(
         "sections": plan_json_sections,
     }
 
+    dual_api = build_lyria4_dual_api_payloads_v76(
+        base_sound,
+        compose_lyrics,
+        target_duration_str=dur_str,
+        sound_with_guide_stem=ref_sound,
+    )
+
     return {
         "skill_version": SKILL_VERSION,
         "lyria_model": "lyria-4",
@@ -12121,17 +12903,11 @@ def build_lyria4_5min_full_song_plan_v75(
         "overload_audit": overload_chk,
         "structure_outline": structure_str,
         "flow_music_compose_sound": base_sound,
+        "flow_music_compose_sound_with_guide_stem": ref_sound,
         "flow_music_compose_lyrics": compose_lyrics,
         "flow_music_producer_song_plan_json": producer_song_plan_json,
-        "gemini_interactions_api_v1beta_payload": {
-            "endpoint": "https://generativelanguage.googleapis.com/v1beta/interactions",
-            "timeout_ms": 300000,
-            "body": {
-                "model": "lyria-4",
-                "input": api_combined_input,
-                "response_format": {"type": "audio", "mime_type": "audio/wav"},
-            },
-        },
+        "gemini_api_v1beta_ready": dual_api,
+        "gemini_interactions_api_v1beta_payload": dual_api["interactions_api"],
     }
 
 
@@ -12401,7 +13177,12 @@ def parse_args(argv=None):
         type=int,
         metavar=("INITIAL_GENS", "EDIT_TURNS"),
         default=None,
-        help="V75.0 (NC94): Compute pre-flight GATE 2 flat-rate cost ($0.10/turn on lyria-4)",
+        help="V75.0-V76.0 (NC94): Compute pre-flight GATE 2 flat-rate cost ($0.10/turn on lyria-4)",
+    )
+    parser.add_argument(
+        "--diagnose-lyria-response",
+        default=None,
+        help="V76.0 (NC94/NC97/NC98): Diagnose Lyria 4 Interactions API or generateContent JSON response file or inline JSON",
     )
     parser.add_argument("--extract-profile", default=None, help="Reverse-engineer reference WAV/MP3 profile")
     parser.add_argument("--audit-vocal-forward", default=None, help="V68.0 (NC62): Audit Vocal-Forward Sovereignty (Mid vs Side lead dB)")
@@ -12423,6 +13204,16 @@ def main(argv=None):
                 indent=2,
             )
         )
+        return 0
+
+    if args.diagnose_lyria_response is not None:
+        raw_arg = args.diagnose_lyria_response
+        if os.path.isfile(raw_arg):
+            with open(raw_arg, "r", encoding="utf-8") as fh_r:
+                resp_obj = json.load(fh_r)
+        else:
+            resp_obj = json.loads(raw_arg)
+        print(json.dumps(diagnose_lyria_api_response_v76(resp_obj), ensure_ascii=False, indent=2))
         return 0
 
     if args.export_lyria4_guide_stem is not None:
@@ -12848,6 +13639,7 @@ SACRED_AND_CELEBRATORY_ARTS_TAXONOMY = SACRED_AND_CELEBRATORY_ARTS_TAXONOMY_V68
 WAQAR_AND_MODERNIZATION_LAWS = WAQAR_AND_MODERNIZATION_LAWS_V68
 FLOWMUSIC_PLATFORM_MECHANICS = FLOWMUSIC_PLATFORM_MECHANICS_V69
 LYRIA4_COPRODUCTION_ARCHITECTURE = LYRIA4_COPRODUCTION_ARCHITECTURE_V75
+BANNED_LYRIA_INSTRUMENT_KEYWORDS = BANNED_LYRIA_INSTRUMENT_KEYWORDS_V76
 
 # pylint: disable=invalid-name
 audit_syllable_density = audit_syllable_density_v60
@@ -12877,6 +13669,9 @@ estimate_lyria4_production_cost = estimate_lyria4_production_cost_v75
 export_lyria4_instrumental_guide_stem = export_lyria4_instrumental_guide_stem_v75
 plan_lyria4_coproduction_edit = plan_lyria4_coproduction_edit_v75
 build_lyria4_5min_full_song_plan = build_lyria4_5min_full_song_plan_v75
+build_lyria4_arabic_positive_prompts = build_lyria4_arabic_positive_prompts_v76
+build_lyria4_dual_api_payloads = build_lyria4_dual_api_payloads_v76
+diagnose_lyria_api_response = diagnose_lyria_api_response_v76
 # pylint: enable=invalid-name
 
 

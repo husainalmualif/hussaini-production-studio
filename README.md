@@ -1,6 +1,6 @@
-# استوديو الإنتاج الحسيني والإسلامي الشامل — Hussaini Production Studio (`V75.0 OMNI-ARCHITECT`)
+# استوديو الإنتاج الحسيني والإسلامي الشامل — Hussaini Production Studio (`V76.0 OMNI-ARCHITECT`)
 
-منظومة هندسية موحّدة وخالية من التكرار وتضارب الأسماء للإنتاج الصوتي الحسيني والإسلامي الاحترافي عبر **`Google DeepMind Lyria 4` (`lyria-4` — `48 kHz` ستيريو `WAV/MP3`، تخطيط `Song Plan` حتى `5:00` دقائق، وجراحة المسارات الفردية عبر `flowmusic.google` / `flowmusic.app` و`Gemini Interactions API v1beta`)** مع التوافق العكسي الكامل مع `Lyria 3.5`، والمحرك المحلي لمعالجة الإشارة الرقمية (**`21` وضع `DSP`** بدقة **`48 kHz`** ومعيار **`EBU R128 / -14 / -16 / -18 / -23 LUFS / -1.0 dBTP`**)، مبنية على التحليل الطيفي والميداني لمدونة **`175+` تسجيلاً مرجعياً** عبر **المدارس التسع** و**`15` مقاماً شرقياً (`24-EDO`)** و**`19` بصمة لحنية** والقوانين الميدانية الموحّدة (**`Modules 39–89` / `NC1–NC94`**).
+منظومة هندسية موحّدة وخالية من التكرار وتضارب الأسماء للإنتاج الصوتي الحسيني والإسلامي الاحترافي عبر **`Google DeepMind Lyria 4` (`lyria-4` — `48 kHz` ستيريو `WAV/MP3`، تخطيط `Song Plan` حتى `5:00` دقائق، برومتات عربية إيجابية أصيلة بلا تسمم آلات محظورة، وعقدَي `Gemini API v1beta`: `Interactions API` بترويسة `Api-Revision: 2026-05-20` و`generateContent` بصيغة `AUDIO_WAV` وتوقيع `Part.thought_signature`)** مع التوافق العكسي النظيف مع `Lyria 3.5`، والمحرك المحلي لمعالجة الإشارة الرقمية (**`21` وضع `DSP`** بدقة **`48 kHz`** ومعيار **`EBU R128 / -14 / -16 / -18 / -23 LUFS / -1.0 dBTP`**)، مبنية على التحليل الطيفي والميداني لمدونة **`175+` تسجيلاً مرجعياً** عبر **المدارس التسع** و**`15` مقاماً شرقياً (`24-EDO`)** و**`19` بصمة لحنية** والقوانين الميدانية الموحّدة (**`Modules 39–89` / `NC1–NC100`**).
 
 ---
 
@@ -23,11 +23,10 @@
    - الصق **برومت التهيئة المسبقة (`INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE`)** في **`Producer Chat` أولاً (`0` رصيد)** لقفل الحزم الطيفية الخمس الإيجابية (`NC39`) وقفل الحرفية واللهجة، وانتظر ردّ التأكيد من `3` نقاط قبل التوليد.
 2. **الخطوة 1 — تدقيق المخارج واللهجة والعروض والتوثيق التاريخي (`--audit-makharij` / `--audit-orthoepy` / `--verify-history` — `NC56–NC86 / NC94`):**
    - أكدت DeepMind رسمياً أن دقة النطق في بعض اللغات لا تزال قيد التطوير في `Lyria 4` (`NC94`)؛ لذا تبقى جميع ضوابط المخارج إلزامية `100%`: حظر الحركات القصيرة في أواخر الكلمات العامية (`NC56`)، وحظر الكسرات والشدّات الوسطية (`NC59 / NC70`)، وتثبيت حركة الحرف الأول عند اللبس، وعلاج مصائد `جسمك` و`دِما + نـ` (`NC81`)، وعلاج تنوين الأسماء المؤنثة قبل حرف الجر و`مَگطوع الزنود` وسكون `المَشْرَعه` (`NC86`).
-3. **الخطوة 2 — التوليد المخطّط عبر `Lyria 4 Song Plan` (`48 kHz`، من `~45s` حتى `5:00` / `307s` — `NC83 / NC84 / NC89 / NC94`):**
-   - في نفس الجلسة المُهيَّأة، ولّد عبر **`Compose > Lyrics` (الأساسي `NC84`)** أو **`Stage-1 JSON` (`inherit_master_state: true`)**:
-     - للقصائد من نزلة واحدة (`16` سطراً `4×4` `~2:50`): استخدم `primary_compose_ready`.
-     - للقصائد متعددة النزلات حتى **`28` سطراً (`2–3` نزلات `~4:30` دقيقة)**: استخدم **`lyria4_5min_full_song_plan_ready`** لتوليد القصيدة كاملةً في تمريرة `Lyria 4` واحدة متماسكة بلا درزات تمديد!
-   - عبر **`Gemini Interactions API` (`v1beta`، `timeout=300_000`، `$0.10` لكل طلب/تعديل `NC94`)**: اطلب دائماً `mime_type: "audio/wav"` بدقة `48 kHz` (`NC93`)، ولا تمرّر `system_instruction` أو `thinking` أو الصور على `lyria-4` (`400 INVALID_ARGUMENT`).
+3. **الخطوة 2 — التوليد المخطّط الموحّد عبر `Lyria 4 Song Plan` (`48 kHz`، من `~45s` حتى `5:00` / `307s` — `NC84 / NC89 / NC95–NC100`):**
+   - تُكتب برومتات `Sound` باللغة العربية أولاً (`NC95`) لتكييف مخرج النطق العربي في `Lyria 4`، وبصياغة إيجابية خالصة (`0` ذكر لأسماء الآلات المحظورة `NC96`) وبالوسوم القياسية المعتمدة فقط (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]` — بدون `[Bridge 2]` `NC99`).
+   - في نفس الجلسة المُهيَّأة، ولّد القصيدة الكاملة (`حتى 28 سطراً` في تمريرة واحدة غير مبتورة وبصفر تكرار `NC100`) عبر **`Compose > Lyrics` (`primary_compose_ready`)** أو **`Producer Chat JSON` (`secondary_json_ready` مع `inherit_master_state: true`)**.
+   - عبر **`Gemini API v1beta` (`timeout=300_000`، `$0.10` لكل طلب/تعديل `NC94`)**: تتوفر الحمولتان الرسميتان في `gemini_api_v1beta_ready`: **`interactions_api`** (`Api-Revision: 2026-05-20` + `audio/wav` + `steps` `NC97`) و**`generate_content_api`** (`AUDIO_WAV` + `Part.thought_signature` `NC98`) بالوضع النصي وبمرفق المرجع `48 kHz` (`inline base64`).
 4. **الخطوة 3 — بوابة التقييم السداسي، جراحة المسار الفردي (`Single-Stem Surgery`)، ترميم الكلمات (`>= 10s Inpaint`)، والتمديد الثلاثي (`Outpaint`) (`NC17 / NC42 / NC91 / NC92`):**
    - **افحص المخرج كاملاً:** سمعياً من `0:00` للنهاية + `--audit-six-pillars` (`NC79 / NC88`).
    - **جراحة المسارات الفردية (`--plan-lyria4-edit <id> stem_remove|stem_isolate|stem_swap` — `NC91`):** مسار واحد في كل تمريرة لحذف طبول/وتريات متسربة مع بقاء صوت الرادود واللحن مقفولَين، أو عزل مسار الأكابيلا الصافي (`48 kHz`).
@@ -55,8 +54,9 @@ python scripts/hussaini_dsp_montage.py --build-sacred-package "<أبيات ال�
 python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص التوشيح>" --genre tawashih --dialect fusha --maqam-drone hijaz --bpm 74
 python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص النشيد>" --genre nasheed --dialect fusha --maqam-drone bayati --bpm 90
 
-# 3. تقدير التكلفة المسبقة لبوابة الاعتماد (GATE 2 — $0.10 لكل تمريرة توليد أو تعديل في Lyria 4)
+# 3. تقدير التكلفة المسبقة لبوابة الاعتماد (GATE 2) وتشخيص استجابات API وأكواد الحظر
 python scripts/hussaini_dsp_montage.py --estimate-lyria4-cost 1 2
+python scripts/hussaini_dsp_montage.py --diagnose-lyria-response '{"steps":[{"type":"model_output","content":[{"type":"text","text":"[Chorus]"}]}]}'
 ```
 
 ### ب. تدقيق المخارج، جراحة المسارات الفردية، والترميم الموضعي في `Lyria 4`
@@ -80,7 +80,7 @@ python scripts/hussaini_dsp_montage.py --input approved_48k.wav --output mastere
 
 ## 4. الواجهة البرمجية الموحّدة (`Canonical Python API`)
 
-- **التهيئة وبناء الحزم و`Lyria 4`:** `build_session_bootstrap_json`, `build_omni_sacred_vocal_package`, `build_lyria4_5min_full_song_plan`, `export_lyria4_instrumental_guide_stem`, `plan_lyria4_coproduction_edit`, `estimate_lyria4_production_cost`, `build_multipart_json_and_compose_package`, `plan_chained_surgical_replace`, `load_constitution`
+- **التهيئة وبناء الحزم و`Lyria 4`:** `build_session_bootstrap_json`, `build_omni_sacred_vocal_package`, `build_lyria4_5min_full_song_plan`, `build_lyria4_arabic_positive_prompts`, `build_lyria4_dual_api_payloads`, `diagnose_lyria_api_response`, `export_lyria4_instrumental_guide_stem`, `plan_lyria4_coproduction_edit`, `estimate_lyria4_production_cost`, `build_multipart_json_and_compose_package`, `plan_chained_surgical_replace`, `load_constitution`
 - **تدقيق المخارج والنص:** `audit_iraqi_makharij_and_dialect`, `audit_arabic_singing_phonotactics`, `audit_iraqi_latmiya_preflight`, `audit_fusha_shadda_wasl_and_makharij`, `format_clean_lyrics_for_lyria35`, `verify_historical_narratives`
 - **التشريح الصوتي والماسترينغ (`48 kHz`):** `evaluate_six_pillars_hussaini_work`, `audit_latmiya_audio_ground_truth`, `measure_vocal_stability_and_throat_quality`, `measure_vocal_forward_waqar_balance`, `detect_sustained_synth_pad_and_rush`, `detect_piano_and_pop_snare_transients`, `master_lyria_studio_latmiya`, `process_audio_file`
 
@@ -91,14 +91,14 @@ python scripts/hussaini_dsp_montage.py --input approved_48k.wav --output mastere
 ```text
 hussaini-production-studio/
 ├── SKILL.md                                         # موجّه المهارة الرشيق (<= 10.5 KB — الخطوات 0..4 على Lyria 4)
-├── VERSION                                          # مصدر الحقيقة الوحيد للإصدار (V75.0 OMNI-ARCHITECT)
+├── VERSION                                          # مصدر الحقيقة الوحيد للإصدار (V76.0 OMNI-ARCHITECT)
 ├── README.md                                        # الدليل المعماري والتشغيلي الموحّد
 ├── requirements.txt                                 # الاعتماديات العلمية وأدوات الفحص (numpy, scipy, pylint, pytest)
 ├── .github/workflows/ci.yml                         # خط الفحص الآلي (Python 3.10 / 3.11 / 3.12)
 ├── scripts/
 │   └── hussaini_dsp_montage.py                      # المحرك الموحّد للصوتيات والمخارج وLyria 4 و21 وضع DSP
 ├── references/
-│   ├── hussaini_os_v50_0_constitution.json          # الدستور المهيكل الموحّد والمتناغم مع NC1–NC94
+│   ├── hussaini_os_v50_0_constitution.json          # الدستور المهيكل الموحّد والمتناغم مع NC1–NC100
 │   ├── atwar_maqamat_and_poetry_guide.md            # موسوعة الأطوار والمقامات الـ 15 والبحور الشعرية
 │   ├── radoods_and_khutaba_encyclopedia.md          # موسوعة المدارس التسع للرواديد والخطباء
 │   ├── corpus/                                      # فهرس وتقرير المدونة الصوتية المرجعية (175 تسجيلاً)

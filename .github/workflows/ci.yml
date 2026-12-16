@@ -1,4 +1,4 @@
-name: Hussaini Production Studio CI (V75.0 OMNI-ARCHITECT Validation)
+name: Hussaini Production Studio CI (V76.0 OMNI-ARCHITECT Validation)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate-skill-and-dsp:
-    name: Validate V75.0 Docs, Pylint, Unit Tests & 21-Mode DSP (Py ${{ matrix.python-version }})
+    name: Validate V76.0 Docs, Pylint, Unit Tests & 21-Mode DSP (Py ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,7 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Validate V75.0 Canonical Tree, Router Budget (<=10.5KB), Corpus & Constitution
+      - name: Validate V76.0 Canonical Tree, Router Budget (<=10.5KB), Corpus & Constitution
         run: |
           test -f VERSION
           test -f SKILL.md
@@ -90,7 +90,7 @@ jobs:
           ! test -f references/modules/module_52_pro_dsp_dynamic_ahaat_and_multi_ai_router.md
           ! test -f ci.yml
           ! test -d saved_tests_and_checkpoints
-          python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V75.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V75.0 OMNI-ARCHITECT'"
+          python -c "import json, pathlib; assert pathlib.Path('VERSION').read_text(encoding='utf-8').strip() == 'V76.0 OMNI-ARCHITECT'; assert pathlib.Path('SKILL.md').stat().st_size <= 10500; data = json.loads(pathlib.Path('references/hussaini_os_v50_0_constitution.json').read_text(encoding='utf-8')); assert data['protocol_metadata']['protocol_name'] == 'Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT'; assert data['protocol_metadata']['skill_version'] == 'V76.0 OMNI-ARCHITECT'"
 
       - name: Run Pylint Static Analysis
         run: |
@@ -128,6 +128,7 @@ jobs:
           python scripts/hussaini_dsp_montage.py --audit-orthoepy "عَجِّلْ فَدَتْكَ نُفُوسُ المُخْلِصِينْ"
           python scripts/hussaini_dsp_montage.py --explain-flowmusic
           python scripts/hussaini_dsp_montage.py --estimate-lyria4-cost 1 2
+          python scripts/hussaini_dsp_montage.py --diagnose-lyria-response '{"error":{"code":"prohibited_content","message":"vocal upload"}}'
           python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem /tmp/guide_48k.wav --maqam-drone saba_zamzam --bpm 58 --guide-duration 6
           test -s /tmp/guide_48k.wav
           python scripts/hussaini_dsp_montage.py --plan-lyria4-edit v1_int_123 stem_remove "drum kit and strings"

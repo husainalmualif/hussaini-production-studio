@@ -1,37 +1,42 @@
-# Module 89 (`V75.0 OMNI-ARCHITECT`): Official Google DeepMind `Lyria 4` (`lyria-4`) Co-Production, `48 kHz` WAV, `5-Minute` Song Plan, `0-Credit` Instrumental Guide Stems & Single-Stem Surgery (`NC89–NC94`)
+# Module 89 (`V75.0–V76.0 OMNI-ARCHITECT`): Live-Verified Google DeepMind `Lyria 4` (`lyria-4`) Co-Production, Arabic-First Zero-Inversion Prompting, Dual `v1beta` APIs (`Interactions` & `generateContent`), `48 kHz` WAV, `5-Minute` Song Plan & Single-Stem Surgery (`NC89–NC100`)
 
-## 1. Architectural Shift (`Lyria 3.5` -> `Lyria 4`, Released 2026-12-15)
+## 1. Live-Verified `Lyria 4` Model Catalog & Capabilities (`music-generation` & `lyria-prompt-guide`)
 
-`Lyria 4` (`model="lyria-4"`) upgrades sacred vocal production across **Google Flow Music** (`https://flowmusic.google/` / `https://www.flowmusic.app/`), **Google AI Studio** (`/new_music?model=lyria-4`), and the **Gemini Interactions API (`v1beta`)** from single-turn clip generation to **stateful multi-turn studio co-production**:
+| Model ID | Inputs | Duration Window | Native Output | Editing & State | Flat Pricing |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`lyria-4`** (Default) | Text + `1` instrumental audio clip (`WAV/MP3`, `3s–307s`) | `~45s` to `5:00` (`307s`) | `48 kHz` stereo MP3 (`192 kbps`) or `16-bit PCM WAV` | Multi-turn inpaint, outpaint (`prepend/insert/extend`) & `1`-stem/turn surgery | **`$0.10` / request** (Paid Tier only; `$0.10` per edit turn) |
+| **`lyria-3.5`** | Text + up to `10` images | Up to `~3:00` | `44.1 kHz` MP3 or WAV | Single-turn only (no `thought_signature`) | `$0.08` / song |
+| **`lyria-3-clip-preview`** | Text + image | `30s` fixed | `44.1 kHz` MP3 | Single-turn only | `$0.04` / clip |
+| **`lyria-realtime-exp`** | Live WebSocket (`BidiGenerateMusic` / `live.music.connect`) | **Shut down 2026-12-15** | Fails with no auto-rerouting | Permanently retired | N/A |
 
-1. **Pre-Generation Timestamped Song Plan (`~45s` to `5:00` / `307s` — `NC89`):**
-   - Before synthesizing audio, `Lyria 4` builds an internal structured, timestamped **Song Plan** mapping sections (`[Intro]`, `[Chorus]`, `[Verse 1]`, `[Bridge]`, `[Verse 2]`, `[Outro]`), tempo (`50–200 BPM`), styling, and verbatim lyrics (`interaction.output_text`).
-   - **Multi-Stanza Poems in One Coherent Pass:** Poems up to **`28` vertical lines (`2–3` Nazla stanzas, `~04:20–04:50`)** now fit cleanly inside one unified `Lyria 4` Song Plan (`build_lyria4_5min_full_song_plan`) without multi-part `Extend` seam drift (`--lyria-model lyria-3.5` retains the `<= 16`-line `~3:00` cap).
-   - **Mandatory `>= 48s` Duration Floor on Short `0-BPM` Nai & Ibtihalat (`NC89`):** Because `Lyria 4` enforces a `~45-second` minimum song floor, short `2–4`-line Abudhiyah, Darmi, and Ibtihalat packages automatically allocate **`>= 48s`** (`6s` closed-mouth sorrowful Wannah breath intro + solo Rubato verse + `10s` closed-mouth hum decay to silence) so the model never pads the tail with improvised words.
+## 2. Core Prompting, Orthography & Structure Laws (`NC89, NC95, NC96, NC99, NC100`)
 
-2. **`0-Credit` `48 kHz` Vocal-Free `24-EDO Maqam + Bare-Chest Latm` Guide Stems (`NC90`):**
-   - `Lyria 4` supports two prompt-steered audio reference modes (`WAV` or `MP3`, `3s` to `307s`):
-     - **Style Conditioning (`style_ref`, `~30s` window):** Anchors Maqam microtonality, groove, and acoustic palette on a new structure.
-     - **Timeline-Locked Direct Arrangement (`timeline_lock`, up to `307s`):** Locks the uploaded percussion/drone stem onto its exact timeline and layers vocals around it.
-   - **Platform Boundary Guard:** While the **Flow Music Web UI** accepts vocal references (where regionally enabled), **raw Gemini API `lyria-4` uploads MUST be purely instrumental** — any detected singing, speech, or humming triggers HTTP `400` `"prohibited_content"`.
-   - Use `--export-lyria4-guide-stem` (`export_lyria4_instrumental_guide_stem`) to synthesize a `0-credit`, `100%` vocal-free `48 kHz` `16-bit PCM` stereo WAV combining a `24-EDO` quarter-tone low-octave tonic/jins sub-drone (`Saba Zamzam`, `Lami`, `Bayati`, `Sikah`, `Hijaz`, `Kurd`) with muffled bare-chest Husseiniya Latm thuds (`< 240 Hz`) — `100%` safe in both Flow Music and Gemini API.
+1. **Arabic-First Prompt Language Adaptation (`NC95`):**
+   - Official Google AI Studio `Non-English vocals` guidance explicitly states: *"Lyria 4 and Lyria 3.5 generate lyrics in the language of your prompt and adapt vocal style and pronunciation to match... Tip: Write your prompt in the language you want for the lyrics."*
+   - `build_lyria4_arabic_positive_prompts` authors `Sound` prompts predominantly in eloquent Arabic musical terminology (retaining only canonical markers `a cappella`, `Male Baritone`, `BPM`, and `Structure: [Intro] -> ...`) so `Lyria 4` activates Arabic pharyngeal/interdental Makharij rather than English singing priors.
+2. **Zero Forbidden-Instrument Keywords in Prompts & JSON (`NC1 + NC39 + NC96`):**
+   - `lyria-4` has **no `negative_prompt` parameter**, and neither official doc uses `"no piano, no guitar, no drum kit"` lists during initial generation; listing recognized `Lyria` instrument keywords injects them into the model's attention window.
+   - All initial `Sound` prompts, `Step-0` bootstrap JSON, and `Stage-1` Poem Production JSON contain **`0` forbidden instrument keywords** (`BANNED_LYRIA_INSTRUMENT_KEYWORDS`), occupying all 5 spectral bands (`40 Hz – 16 kHz`) exclusively with positive human vocal `a cappella` and muffled bare-chest latm descriptions. Explicit `"Remove ..."` verbs are reserved strictly for post-generation **Single-Stem Edit** turns (`NC91`), and `"Instrumental only, no vocals"` is reserved for silent instrumental cues.
+3. **Canonical Section Tags & Parentheses Semantics (`NC89 + NC99 + NC100`):**
+   - Full `2–3` stanza poems (`<= 28` lines, `~04:20–04:50`) compile into one unified non-truncated Song Plan across `primary_compose_ready`, `secondary_json_ready`, and `gemini_api_v1beta_ready` with **zero duplicated `Step 0` JSON** and **zero leaked `Lyria 3.5` strings** (`NC100`).
+   - Only recognized section tags (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]`) are emitted — never invented `[Bridge 2]`; `[Bridge]` is reserved for the pre-finale weeping breakdown (`NC72 + NC99`).
+   - In `lyria-prompt-guide`, `(...)` parentheses denote **backing-vocal echoes or ad-libs** (e.g., `We keep moving on (moving on)`), confirming why full unison `[Chorus]` lines must use **zero outer `(...)` parentheses** (`NC63-B`).
+   - Short `0-BPM` Nai (Abudhiyah, Darmi, Mimar, Zuhayri) and Ibtihalat enforce a **`>= 48s` duration floor** (`6s` closed-mouth Wannah breath intro + solo Rubato verse + `10s` closed-mouth hum decay) so `Lyria 4`'s `~45s` minimum song length never triggers improvised tail padding (`NC89`).
 
-3. **Native Single-Stem Surgical Rescue (`1` Stem Operation per Turn — `NC91`):**
-   - Instead of discarding a melodically moving Radood take when unwanted percussion or harmonic layers leak in, execute **one stem change per turn** via `--plan-lyria4-edit`:
-     - `stem_remove`: Strip leaked drum kits, snares, rimshots, or string pads while keeping the Baritone lead vocal, unison chorus, Maqam, and chest thud untouched.
-     - `stem_isolate`: Extract a clean `48 kHz` pure vocal stem directly from the model without phase-bleed source-separation artifacts.
-     - `stem_swap` / `stem_add`: Replace percussion with bare-hand chest-latm or add low human `Qarar` Ahaat drones.
+## 3. Dual `Gemini API v1beta` Contracts, Guide Stems & Block Diagnostics (`NC90–NC94, NC97, NC98`)
 
-4. **`>= 10s` Melody-Preserving Lyric Inpainting & 3-Mode Outpainting (`NC92`):**
-   - Official DeepMind `Lyria 4` guidance specifies targeting **a full named section or a `>= 10-second` (`10–18s`) window** for clean transitions rather than sub-5s micro-tweaks, and executing multi-window fixes **Back-to-Front (`NC42`)**.
-   - Outpainting supports **`Prepend`** (adding a `10–15s` chest-latm/Zannah intro *before `0:00`* — never phrase as `"Replace the intro"`), **`Insert`** (adding a weeping `Lami` breakdown between sections), and **`Extend`** (appending up to `307s` total).
-
-5. **Native `48 kHz` Uncompressed WAV Pipeline & Provenance (`NC93`):**
-   - Request uncompressed **`48 kHz` stereo `16-bit PCM WAV`** (`response_format={"type": "audio", "mime_type": "audio/wav"}`) and preserve `48 kHz` end-to-end through `karbalaei_studio_master` (`-14 / -16 / -18 / -23 LUFS`), protecting Arabic pharyngeal/sibilant Makharij (`ح، ع، ص، ش، ظ`) and retaining `SynthID` + `C2PA` provenance.
-
-6. **Gemini Interactions API (`v1beta`) Contract, Cost Governance & Uncompromising Arabic Makharij (`NC94`):**
-   - Pin `api_version="v1beta"` and `timeout=300_000` (`300s`).
-   - Never pass `system_instruction`, `thinking_level`, `thinking_summaries`, `image` inputs, or `audio/l16` to `lyria-4` (`400 INVALID_ARGUMENT`); `lyria-realtime-exp` was permanently shut down on `2026-12-15`.
-   - Chain multi-turn vocal edits via `previous_interaction_id` (`store=True`, 55-day retention; pass inline base64 `data` rather than `48h`-expiring Files API URIs for persistent chains).
-   - **Cost Governance (`GATE 2`):** Every `lyria-4` generation and every edit turn costs **`$0.10` flat** (`estimate_lyria4_production_cost`). Complete all `0-credit` preparation (`Step-0` pre-conditioning, `--audit-makharij`, `--export-lyria4-guide-stem`) first.
-   - **Arabic Makharij Vigilance:** DeepMind explicitly notes subtle lyric pronunciation across certain languages remains active research on `Lyria 4`; therefore **100% of `NC56–NC88` Iraqi & Fusha Makharij laws and full-track ear + 6-Pillar DSP audits remain mandatory**.
+- **Mandatory Client Config & Unsupported Parameters (`NC94`):**
+  - Pin `api_version="v1beta"` and `timeout=300_000` (`300s`).
+  - Never pass `system_instruction`, `image` inputs, `audio/l16`, `thinking_config` (`thinking_level`, `thinking_budget`, `thinking_summaries`), `tools`, `google_search`, `Batch API`, `Context caching`, or `Flex/Priority` on `lyria-4`. Streaming (`stream=True` / `streamGenerateContent`) buffers until generation completes.
+- **Contract A — `Interactions API` (`NC97`):**
+  - `POST https://generativelanguage.googleapis.com/v1beta/interactions` with required header **`Api-Revision: 2026-05-20`**, `store: true`, and `response_format: {"type": "audio", "mime_type": "audio/wav"}` (`48 kHz 16-bit PCM WAV`).
+  - Iterate over `interaction.steps` (`step.type == "model_output"`) to read all interleaved `text` (Song Plan + Lyrics) and `audio` blocks (`interaction.output_audio` / `output_text` return only the final block).
+  - Chain multi-turn edits via `previous_interaction_id`. Stored interactions persist **55 days**, EXCEPT chains referencing `Files API` URIs which expire after **48 hours** — pass **inline base64 audio `data`** for full 55-day editability.
+- **Contract B — `generateContent` (`NC98`):**
+  - `POST https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent`.
+  - Request `48 kHz WAV` via REST `generationConfig: {"responseModalities": ["AUDIO", "TEXT"], "responseFormat": {"audio": {"mimeType": "AUDIO_WAV"}}}` (REST-only override; Python SDK `part.inline_data.data` returns raw `bytes`, REST returns base64).
+  - Chain multi-turn edits by forwarding the signed audio `Part` carrying **`Part.thought_signature`** (`thoughtSignature`, up to `~5 MB` for 5-minute tracks, no 48h expiry).
+- **`0-Credit` `48 kHz` Instrumental Guide Stems & Dual Block Diagnostics (`NC90, NC91, NC92, NC94`):**
+  - Raw API audio uploads accept **one purely instrumental `WAV` or `MP3` (`3s–307s`)**; any singing, speech, or humming triggers `400 "prohibited_content"` (`Interactions API`) or `HTTP 200 prompt_feedback.block_reason == "PROHIBITED_CONTENT"` (`generateContent`). `--export-lyria4-guide-stem` synthesizes a `0-credit` `48 kHz` vocal-free `24-EDO Maqam + Bare-Chest Latm` WAV safe on both Flow Music UI and Gemini API.
+  - `--diagnose-lyria-response` (`diagnose_lyria_api_response`) handles lowercase `Interactions API` block codes (`prohibited_content`, `recitation`, `safety`, `blocklist`, `content_blocked`) and uppercase `generateContent` `block_reason` / `candidates[].finish_reason` (`RECITATION`, `PROHIBITED_CONTENT`, `SAFETY` — `$0.00` charge on blocked calls), while recognizing `total_output_tokens == 0` as normal flat-rate billing (`$0.10`).
+  - Single-stem edits (`stem_remove`, `stem_isolate`, `stem_swap`, `stem_add` — `1` stem/turn), Back-to-Front `>= 10s` (`10–18s`) `lyric_inpaint`, and `outpaint_prepend / insert / extend` preserve `48 kHz` WAV + `SynthID` + `C2PA` provenance through `karbalaei_studio_master`.
