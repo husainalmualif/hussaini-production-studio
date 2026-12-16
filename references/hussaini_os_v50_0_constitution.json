@@ -1,9 +1,9 @@
 {
   "protocol_metadata": {
     "protocol_name": "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT",
-    "skill_version": "V76.0 OMNI-ARCHITECT",
-    "previous_baseline_version": "V75.0 OMNI-ARCHITECT & V74.0 OMNI-ARCHITECT",
-    "previous_baseline_commit_sha": "3e1d84b",
+    "skill_version": "V77.0 OMNI-ARCHITECT",
+    "previous_baseline_version": "V76.0 OMNI-ARCHITECT & V75.0 OMNI-ARCHITECT",
+    "previous_baseline_commit_sha": "3964561",
     "canonical_repository": "https://github.com/husainalmualif/hussaini-production-studio",
     "primary_studio_url": "https://flowmusic.google/ (https://www.flowmusic.app/)",
     "target_engines": [
@@ -2510,6 +2510,17 @@
       "NC98_generate_content_audio_wav_and_thought_signature_contract": "Support official /v1beta/models/lyria-4:generateContent alongside Interactions API: request 48 kHz WAV in REST via generationConfig.responseModalities=['AUDIO','TEXT'] and generationConfig.responseFormat.audio.mimeType='AUDIO_WAV', chain multi-turn edits by forwarding the signed audio Part carrying Part.thought_signature (~5 MB, no 48h expiry), and diagnose both lowercase Interactions errors and uppercase generateContent block_reason / finish_reason (including RECITATION) with 0 output tokens treated as normal flat-rate billing.",
       "NC99_canonical_lyria_section_tags_and_parentheses_semantics": "Use only recognized Lyria section tags ([Intro], [Chorus], [Verse 1..N], [Bridge], [Outro] — never invented [Bridge 2]), keeping [Bridge] as the pre-finale emotional drop while forbidding outer '(...)' on full unison [Chorus] lines (parentheses in Lyria 4 trigger backing-vocal echoes).",
       "NC100_unified_zero_duplication_zero_lyria35_leak_package_schema": "Across all 4 Sacred Vocal Arts on lyria-4, emit a single clean package schema with ONE step_0_preconditioning_prompt_ready, full non-truncated <=28-line primary_compose_ready and secondary_json_ready, dual gemini_api_v1beta_ready payloads (text-only + multimodal 48 kHz Guide Stem), and ZERO leaked Lyria 3.5 instructions."
+    }
+  },
+  "v77_0_module_90_upgrades": {
+    "version": "V77.0 OMNI-ARCHITECT",
+    "module_reference": "references/modules/module_90_v77_lyria4_wave1_forensics_pure_acapella_stem_lock_and_065x_makharij.md",
+    "permanent_constraints_nc101_to_nc105": {
+      "NC101_upfront_pure_acapella_stem_closing_lock_and_custom_instructions": "Lead all Latmiya, Nai, Ibtihalat, Tawashih, and Muwashah Lyria 4 prompts with an explicit Arabic-first stem-closing unaccompanied vocal lock ('أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella)') containing zero banned instrument keywords, attach the 0-credit 48 kHz vocal-free 24-EDO Maqam + Bare-Chest Latm Guide Stem, and surface FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK for Flow Music Producer settings -> Instructions.",
+      "NC102_wave1_065x_phoneme_microscope_iraqi_g2p_locks": "Auto-heal all 7 empirical Wave-1 0.65x phoneme traps: feminine '-ه/ة' name + 'الليله/بليل' construct tā' marbūṭah liaison ('-> هالليله'), 'هالمكان -> هالمَكان' Fatha lock (blocking 'هالمُكان'), 'دخان -> دُخان' Damma lock (blocking 'تْخان'), 'مگطوع -> مَگطوع' Fatha lock, 'وياي -> وِيّاي' Kasra+Shadda lock, lunar 'يبو الـ -> يا بو الـ' Kunyah split (preserving 'يَبو اليِمّه' & solar 'يَبو السَجّاد'), and 'ما ظلّي صيوان -> ما ظَل لي صِيوان'.",
+      "NC103_climax_final_chorus_adlib_ban_and_closed_lip_outro_lock": "Enforce 100% simultaneous unison across ALL [Chorus] sections including the final climax [Chorus] (zero delayed call-and-response ad-lib shouts) and lock [Outro] strictly to closed-lip humming ('ممم') with zero open-mouth 'آه' melisma.",
+      "NC104_lyria4_48khz_autodetect_six_pillars_and_batched_fft_autocorrelation": "Auto-detect lyria_model='lyria-4' in evaluate_six_pillars_hussaini_work whenever sample_rate >= 48000 or duration_sec > 185.0 so <=28-line 5-minute WAVs pass Pillar 1 without legacy 16-line Stage-1 overload veto, while >100x batched zero-padded FFT autocorrelation + single-pass reuse preserves float64 numerical parity.",
+      "NC105_stereo_mid_side_ai_percussion_snare_backbeat_remediation": "Apply strip_ai_percussion_from_vocal across both Mid and Side stereo channels when replace_ai_percussion=True in karbalaei_studio_master, attenuating <25 ms snare-body and high-band clap spikes while preserving sustained vocal formants and reinforcing <360 Hz bare-palm chest-latm thuds at 48 kHz."
     }
   }
 }

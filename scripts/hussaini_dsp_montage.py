@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines,too-many-return-statements,too-many-branches,too-many-locals,too-many-statements,too-many-arguments,too-many-positional-arguments,no-member,chained-comparison
-"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V76.0 OMNI-ARCHITECT).
+"""Hussaini Audio Omni-Architect DSP, 5-Track DAW & Phonetics Compiler (V77.0 OMNI-ARCHITECT).
 
 Standalone empirical production engine implementing Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT
 and V52.0–V68.0 field & 177-track empirical upgrades:
@@ -4191,8 +4191,8 @@ def format_clean_lyrics_for_lyria35(
         "چدي": "چِذي",
         "چذي": "چِذي",
         "تشدي": "چِذي",
-        "مچان": "مكان",
-        "متشان": "مكان",
+        "مچان": "مَكان",
+        "متشان": "مَكان",
         "چبير": "تشِبير",
         "تشبير": "تشِبير",
         "غناتي": "غَنَاتِي",
@@ -4365,7 +4365,32 @@ def format_clean_lyrics_for_lyria35(
             "السجاد": "السَجّاد",
             "تنتظره": "تِنتظره",
             "تتنادى": "تِتنادى",
+            # NC102 (V77.0 Wave-1 0.65x Phoneme Microscope Locks):
+            # 1) Fatha lock on مكان family (blocks 9/9 labialization to 'هالمُكان')
+            "مكان": "مَكان",
+            "المكان": "المَكان",
+            "هالمكان": "هالمَكان",
+            "بمكان": "بمَكان",
+            # 2) Explicit Damma on دخان/ودخان (blocks 8/9 regressive devoicing 'دخان -> تْخان', NC70-safe)
+            "دخان": "دُخان",
+            "ودخان": "ودُخان",
+            # 3) Explicit Kasra + Shadda on وياي family (blocks 'وَوْياي' double-waw conjunction parse)
+            "وياي": "وِيّاي",
+            "وياك": "وِيّاك",
+            "وياه": "وِيّاه",
+            "وياها": "وِيّاها",
+            "ويانا": "وِيّانا",
+            "وياهم": "وِيّاهم",
+            "ويّاي": "وِيّاي",
+            "ويّاك": "وِيّاك",
+            "ويّاهم": "وِيّاهم",
+            # 4) Fatha before گط cluster & Kasra on صيوان (blocks [gṭ]->[kṭ] partial devoicing & solar liaison)
+            "مگطوع": "مَگطوع",
+            "مگطوعه": "مَگطوعه",
+            "مگطوعة": "مَگطوعه",
+            "صيوان": "صِيوان",
         })
+        cleaned = re.sub(r"(?<!\w)ما\s+ظلّ?ي(?=\s)", "ما ظَل لي", cleaned)
     else:
         for colloquial_epenthetic in ("الصدر", "والصدر", "الصبر", "الجمر", "العمر", "الصبح", "والصبح"):
             token_map.pop(colloquial_epenthetic, None)
@@ -7117,18 +7142,18 @@ def suppress_whip_snap_transients(signal, sample_rate):
 
 
 def strip_ai_percussion_from_vocal(signal, sample_rate):
-    """Module 44, 67 & 71: Attenuate AI sub-thumps (<105Hz) & high-band whip-snap transients while preserving air."""
+    """Module 44, 67, 71 & 90 (NC105): Attenuate AI sub-thumps (<105Hz), <25ms snare-body pops & whip-snap transients."""
     de_snapped = suppress_whip_snap_transients(signal, sample_rate)
     cleaned = butter_filter(de_snapped, 105.0, sample_rate, btype="high", order=4)
     fast_win = max(1, int(0.005 * sample_rate))
-    slow_win = max(fast_win + 2, int(0.060 * sample_rate))
+    slow_win = max(fast_win + 2, int(0.075 * sample_rate))
 
     sq = cleaned**2
     fast_rms = np.sqrt(np.maximum(_fast_boxcar_mean(sq, fast_win), 1e-12))
     slow_rms = np.sqrt(np.maximum(_fast_boxcar_mean(sq, slow_win), 1e-12))
 
     ratio = fast_rms / (slow_rms + 1e-6)
-    transient_gain = np.where(ratio > 1.95, np.clip(1.95 / np.maximum(ratio, 1e-6), 0.35, 1.0), 1.0)
+    transient_gain = np.where(ratio > 1.72, np.clip((1.72 / np.maximum(ratio, 1e-6)) ** 1.35, 0.22, 1.0), 1.0)
     smooth_win = max(1, int(0.004 * sample_rate))
     smooth_gain = _fast_boxcar_mean(transient_gain, smooth_win)
     declicked = cleaned * smooth_gain
@@ -9043,13 +9068,17 @@ def master_lyria_studio_latmiya_v66(
     mid = 0.5 * (stereo_in[:, 0] + stereo_in[:, 1])
     side = 0.5 * (stereo_in[:, 0] - stereo_in[:, 1])
 
-    # 2. Tame sharp AI rim/frame clicks (>1.85 kHz fast percussive spikes) on Mid & Side
+    # 2. Tame sharp AI rim/frame/snare clicks (>1.85 kHz & <25ms percussive spikes) on BOTH Mid & Side (NC105)
     mid_clean = (
         strip_ai_percussion_from_vocal(mid, sample_rate)
         if replace_ai_percussion
         else suppress_whip_snap_transients(mid, sample_rate)
     )
-    side_clean = suppress_whip_snap_transients(side, sample_rate)
+    side_clean = (
+        strip_ai_percussion_from_vocal(side, sample_rate)
+        if replace_ai_percussion
+        else suppress_whip_snap_transients(side, sample_rate)
+    )
 
     # 3. Mid-channel Iraqi Radood Makharij, 215 Hz Boxiness Cleanup & 62 Hz Chest Warmth (NC74)
     if 215.0 < 0.44 * sample_rate:
@@ -9209,9 +9238,10 @@ def build_v63_session_bootstrap_json(
         "qatifi": "Strict authentic Eastern Arabian Qatifi-Hasawi phonetic delivery (NC35, No-MSA drift, zero Fusha Tanween)",
         "iraqi": (
             "Strict authentic Southern Iraqi Karbalaei phonetic delivery: pronounce Iraqi 'گ' strictly as voiced velar [g] "
-            "(NEVER Egyptian/Levantine 'ج' [dʒ]), preserve pure [k] in 'مكان / هالمَكان' (NEVER hyper-affricate to 'مچان'), "
-            "preserve Sukun on closed C2 syllables ('المَشْرَعه، شِفْتَك'), and ban all Fusha Tanween (-an/-in/-un) on "
-            "colloquial words and feminine '-ه/ة' names ('رُقيّه، سِكينه، فاطمه') (NC56/NC81/NC86)."
+            "(NEVER Egyptian/Levantine 'ج' [dʒ]), lock Fatha on 'هالمَكان / مَكان' (NEVER labialize to 'هالمُكان' or hyper-affricate "
+            "to 'مچان'), lock Damma on 'دُخان' (NEVER devoice to 'تْخان'), lock Kasra+Shadda on 'وِيّاي', preserve Sukun on closed "
+            "C2 syllables ('المَشْرَعه، شِفْتَك'), and ban all Fusha Tanween (-an/-in/-un) and construct tā' marbūṭah '-ti l-' "
+            "liaison on feminine '-ه' names ('رُقيّه هالليله، سِكينه هالليله') (NC56/NC81/NC86/NC102)."
         ),
         "fusha": "Crystal-clear Classical Arabic Fusha with Tajweed-grade Shadda, pure Fusha Qaf [q] (NC66) & Makharij (NC37)",
         "iraqi_bahrani": "Dual-stage dialect lock: Fusha narrative intro + colloquial emotional chorus isolated in separate JSON stages",
@@ -9262,14 +9292,16 @@ def build_v63_session_bootstrap_json(
                 ),
                 "punctuation_and_choir_lock": (
                     "Unison [Chorus] lines use ZERO outer (...) parentheses (NC63-B/NC99); enforce strictly simultaneous "
-                    "time-aligned unison male choir in [Chorus] ONLY with ZERO delayed call-and-response canon echo (NC78); "
-                    "solo unadorned lead voice in [Verse 1..N] and [Bridge]."
+                    "time-aligned unison male choir in ALL [Chorus] occurrences including the final climax [Chorus] with "
+                    "ZERO delayed call-and-response canon echo or climax ad-lib shouts (NC78/NC103); solo unadorned lead "
+                    "voice in [Verse 1..N] and [Bridge]; closed-lip humming ('ممم') ONLY in [Outro] with zero open-mouth 'آه'."
                 ),
                 "strict_constraints": (
                     {
                         "acoustic_purity_lock": (
-                            "Strictly 100% unaccompanied human voices (a cappella) and authorized ritual chest or frame pulse "
-                            "ONLY; melodic accompaniment is not permitted (NC1/NC39/NC96)."
+                            "أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف — Strictly 100% unaccompanied human "
+                            "voices (pure vocal a cappella) and authorized ritual bare-palm chest or frame pulse ONLY; "
+                            "close all instrumental melody/harmony/percussion backing stems completely (NC1/NC39/NC96/NC101)."
                         ),
                         "allowed_percussion": (
                             ["synchronized deep muffled bare-hand chest-latm heartbeat thumping"]
@@ -9802,6 +9834,7 @@ def audit_latmiya_audio_ground_truth_v64(
     wav_path: str,
     expected_maqam: str = "lami",
     target_bpm: float = 62.0,
+    precomputed_stability: dict = None,
 ) -> dict:
     """V64.0 (NC46-NC47): Audio-Driven Ground-Truth Gate for Iraqi/Bahrani Latmiyas.
 
@@ -9910,7 +9943,7 @@ def audit_latmiya_audio_ground_truth_v64(
 
     ceiling = 9.8
     reasons = []
-    stab = measure_vocal_stability_and_throat_quality_v65(wav_path)
+    stab = precomputed_stability or measure_vocal_stability_and_throat_quality_v65(wav_path)
     wobble_cents = float(stab["held_note_wobble_cents"])
     weeping_wannah_ok_nc72 = bool(
         wobble_cents <= 29.5
@@ -10048,30 +10081,34 @@ def measure_vocal_stability_and_throat_quality_v65(wav_path: str) -> dict:
     rms = np.array([float(np.sqrt(np.mean(voc[i * hop : i * hop + win] ** 2))) for i in range(nf)]) if nf > 0 else np.zeros(1)
     gate = max(1e-5, 0.35 * float(np.percentile(rms, 90))) if nf > 0 else 1e-5
 
-    f0s = []
+    f0s = np.full(nf, np.nan, dtype=np.float64)
     hnrs = []
     hann = np.hanning(win)
     lo_l = max(1, int(sr / 450.0))
     hi_l = max(lo_l + 1, int(sr / 95.0))
-    for i in range(nf):
-        if rms[i] < gate:
-            f0s.append(np.nan)
-            continue
-        fr = voc[i * hop : i * hop + win] * hann
-        ac = np.correlate(fr, fr, mode="full")[win - 1 :]
-        if len(ac) <= hi_l or ac[0] <= 1e-9:
-            f0s.append(np.nan)
-            continue
-        ac = ac / float(ac[0])
-        pk = lo_l + int(np.argmax(ac[lo_l:hi_l]))
-        r_pk = float(ac[pk])
-        if r_pk < 0.45:
-            f0s.append(np.nan)
-            continue
-        f0s.append(sr / float(pk))
-        hnrs.append(10.0 * math.log10(max(r_pk, 1e-4) / max(1.0 - r_pk, 1e-4)))
+    if nf > 0 and win > hi_l:
+        # NC104 (V77.0): Exact zero-padded batched FFT power-spectrum autocorrelation (>100x faster on 48 kHz 5-min WAVs,
+        # float64 machine-epsilon identical to np.correlate(fr, fr, mode="full")[win - 1 :])
+        n_fft = 1 << ((2 * win - 1) - 1).bit_length()
+        active_idx = [i for i in range(nf) if rms[i] >= gate]
+        for b0 in range(0, len(active_idx), 512):
+            batch_ids = active_idx[b0 : b0 + 512]
+            frames = np.vstack([voc[idx_f * hop : idx_f * hop + win] * hann for idx_f in batch_ids])
+            spec_b = np.fft.rfft(frames, n=n_fft, axis=1)
+            ac_b = np.fft.irfft(spec_b * np.conj(spec_b), n=n_fft, axis=1)[:, : hi_l + 1]
+            for row_i, idx_f in enumerate(batch_ids):
+                ac0 = float(ac_b[row_i, 0])
+                if ac0 <= 1e-9:
+                    continue
+                ac_norm = ac_b[row_i] / ac0
+                pk = lo_l + int(np.argmax(ac_norm[lo_l:hi_l]))
+                r_pk = float(ac_norm[pk])
+                if r_pk < 0.45:
+                    continue
+                f0s[idx_f] = sr / float(pk)
+                hnrs.append(10.0 * math.log10(max(r_pk, 1e-4) / max(1.0 - r_pk, 1e-4)))
 
-    f0_arr = np.array(f0s, dtype=np.float64)
+    f0_arr = f0s
     raw_stds = []
     detrended_stds = []
     x_ax = np.arange(12, dtype=np.float64)
@@ -10196,10 +10233,11 @@ FLOWMUSIC_PLATFORM_MECHANICS_V69 = {
         "native_48khz_and_api_nc93_nc94": "48 kHz stereo PCM16 WAV (`mime_type: 'audio/wav'`) + SynthID & C2PA; pin `api_version='v1beta'` & `timeout=300_000`; ban `system_instruction`, `thinking`, & images on `lyria-4`; flat $0.10 per generation/edit turn (GATE 2); keep 100% of NC56-NC88 Arabic Makharij & 6-Pillar audits active.",
     },
     "key_studio_tools": {
-        "Instructions_and_Memories": "Put invariant sacred vocal rules in persistent Instructions; toggle Memories OFF across new poems or contrasting genres (NC64) to prevent mood bleed.",
+        "Instructions_and_Memories": "Save FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK in Flow Music > Producer settings > Instructions (auto-enabled across sessions at 0 credits); toggle Memories OFF across new poems or contrasting genres (NC64) to prevent instrumental bleed.",
+        "Live_Session_UI_and_Credits": "In /session, click '+' -> Create -> Style (Lyria 4, BPM, Duration up to 5:00) + Create -> Lyrics (0/3000) + optional Upload -> Audio (48 kHz vocal-free Guide Stem). Step 0 = 0 credits; full Lyria 4 generation = 5 credits on flowmusic.app.",
         "Upload_Audio_Reference": "Attach 0-credit 48 kHz vocal-free 24-EDO Maqam + Latm guide WAV (--export-lyria4-guide-stem, NC90) in Flow Music or Gemini API, or a 15-30s Majlis vocal clip in Flow Music UI.",
         "Remix_Replace_Trim_Extend_Cover": "Never re-roll a 90% clean take from scratch: use >=10s Melody-Preserving Lyric Inpaint, Single-Stem Remove/Swap, Prepend/Insert/Extend Outpainting, or Trim.",
-        "Split_Stems_and_Spaces_fmx": "Isolate pure 48 kHz vocal stems natively via Lyria 4 Single-Stem Isolate or Split Stems, then master via local 48 kHz karbalaei_studio_master.",
+        "Split_Stems_and_Spaces_fmx": "Download native Lyria 4 multi-track stems directly via More options -> Download -> As stems (or Split stems / Single-Stem Isolate) for 0-drift 48 kHz pure vocal isolation, then master via karbalaei_studio_master.",
     },
 }
 
@@ -10258,17 +10296,25 @@ def evaluate_six_pillars_hussaini_work_v65(
     expected_maqam: str = "saba",
     target_bpm: float = 60.0,
     pillar_ear_scores=None,
+    lyria_model: str = "auto",
 ) -> dict:
-    """V65.0–V68.0 (NC48-NC62): Comprehensive 6-Pillar Hussaini Evaluation with Single-Pillar Veto & Waqar Gate.
+    """V65.0–V77.0 (NC48-NC62/NC104): Comprehensive 6-Pillar Hussaini Evaluation with Lyria 4 Auto-Detection.
 
     Evaluates all 6 canonical pillars (1. Poetry & Doctrine, 2. Melody & Maqamat, 3. Radood Vocal
     Performance & Stability, 4. Rhythm & Latm, 5. Choral/Ahaat & SFX, 6. Mixing & Mastering + Vocal-Forward
-    Sovereignty), applies objective DSP ceilings, and enforces the Single-Pillar Veto (< 7.0/10).
+    Sovereignty), auto-detects 48 kHz / >185s Lyria 4 WAVs (`lyria_model='auto'`) so valid <=28-line 5-minute
+    Song Plans never trigger the legacy 16-line Lyria 3.5 overload veto, and reuses single-pass FFT vocal
+    stability telemetry across Ground-Truth and Pillar 3.
     """
-    gt = audit_latmiya_audio_ground_truth_v64(wav_path, expected_maqam=expected_maqam, target_bpm=target_bpm)
-    stab = measure_vocal_stability_and_throat_quality_v65(wav_path)
-    art = detect_piano_and_pop_snare_transients(wav_path)
     aud = audit_rendered_audio(wav_path)
+    stab = measure_vocal_stability_and_throat_quality_v65(wav_path)
+    gt = audit_latmiya_audio_ground_truth_v64(
+        wav_path,
+        expected_maqam=expected_maqam,
+        target_bpm=target_bpm,
+        precomputed_stability=stab,
+    )
+    art = detect_piano_and_pop_snare_transients(wav_path)
     vf = measure_vocal_forward_waqar_balance_v68(wav_path)
     synth_wall = detect_sustained_synth_pad_and_rush_v72(
         wav_path,
@@ -10278,13 +10324,26 @@ def evaluate_six_pillars_hussaini_work_v65(
         art_report=art,
     )
 
+    norm_lm = (lyria_model or "auto").strip().lower()
+    if norm_lm == "auto":
+        eff_lyria_model = (
+            "lyria-4"
+            if (int(aud.get("sample_rate", 0)) >= 48000 or float(aud.get("duration_sec", 0.0)) > 185.0)
+            else "lyria-3.5"
+        )
+    else:
+        eff_lyria_model = "lyria-4" if norm_lm == "lyria-4" else "lyria-3.5"
+
     p1_ceil = 9.8
     if poem_text and poem_text.strip():
         hist = verify_historical_narratives(poem_text)
         if not hist["is_historically_clean"]:
             p1_ceil = min(p1_ceil, 4.5)
         iq_pf = audit_iraqi_latmiya_preflight_v64(
-            poem_text, target_bpm=target_bpm, allow_unwrapped_mustahal=True
+            poem_text,
+            target_bpm=target_bpm,
+            allow_unwrapped_mustahal=True,
+            lyria_model=eff_lyria_model,
         )
         if not iq_pf["v64_iraqi_preflight_passed"] or iq_pf["nc63_prefix_glottal_warnings"]:
             p1_ceil = min(p1_ceil, 5.5)
@@ -10353,6 +10412,7 @@ def evaluate_six_pillars_hussaini_work_v65(
 
     return {
         "wav_path": wav_path,
+        "detected_lyria_model": eff_lyria_model,
         "overall_six_pillar_score_10": overall,
         "single_pillar_veto_triggered": veto,
         "failed_pillars": failed_pillars,
@@ -10512,6 +10572,8 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
     tiqbal_dialect_traps = []
     dhal_devoicing_traps = []
     feminine_prep_tanween_traps = []
+    feminine_definite_ta_liaison_traps = []
+    lunar_kunyah_duplication_traps = []
     maqtuah_solar_liaison_traps = []
     mashraah_epenthesis_traps = []
 
@@ -10531,7 +10593,15 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
             dhal_devoicing_traps.append(f"{raw_ln}: unvocalized 'وما ظل' risks devoicing to 'وما طَل' -> write 'وما ظَل'")
         if re.search(r"(?:رقي[هة]|سكين[هة]|فاطم[هة])\s+بليل", bare_ln):
             feminine_prep_tanween_traps.append(
-                f"{raw_ln}: feminine name '-ه/ة' before 'بليل' triggers Fusha Tanween ('رُقَيَّن بليل' NC86) -> heal to 'الليله'"
+                f"{raw_ln}: feminine name '-ه/ة' before 'بليل' triggers Fusha Tanween ('رُقَيَّن بليل' NC86) -> heal to 'هالليله'"
+            )
+        if re.search(r"(?:رقي[هة]|سكين[هة]|فاطم[هة]|زهر[هة]|حميد[هة])\s+الليل[هة]", bare_ln):
+            feminine_definite_ta_liaison_traps.append(
+                f"{raw_ln}: feminine name '-ه/ة' before 'الليله' triggers Fusha construct tā' marbūṭah ('-ti l-laylah' 3/3 in Wave-1 NC102) -> heal to 'هالليله'"
+            )
+        if re.search(r"(?<!\w)يبو\s+ال(?=[أإآابجحخعغفقكمهوي])(?!يم[هة])", bare_ln):
+            lunar_kunyah_duplication_traps.append(
+                f"{raw_ln}: fused 'يَبو + lunar الـ' risks 'يَبو لُو الـ' syllable duplication (NC102) -> heal to 'يا بو الـ'"
             )
         if re.search(r"مقطوع[هة]\s+الزنود", bare_ln):
             maqtuah_solar_liaison_traps.append(
@@ -10557,11 +10627,17 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
             ("جِسمك", "جسمك"),
             (
                 rf"ر{diac}ق{diac}ي{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل{diac}\s+ا{diac}ل{diac}ط{diac}ف",
-                "رُقيّه الليله",
+                "رُقيّه هالليله",
             ),
-            (rf"ر{diac}ق{diac}ي{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل", "رُقيّه الليله"),
-            (rf"س{diac}ك{diac}ي{diac}ن{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل", "سِكينه الليله"),
-            (rf"ف{diac}ا{diac}ط{diac}م{diac}[هة]{diac}\s+ب{diac}ل{diac}ي{diac}ل", "فاطمه الليله"),
+            (rf"ر{diac}ق{diac}ي{diac}[هة]{diac}\s+(?:ب{diac}ل{diac}ي{diac}ل|ا{diac}ل{diac}ل{diac}ي{diac}ل{diac}[هة])", "رُقيّه هالليله"),
+            (rf"س{diac}ك{diac}ي{diac}ن{diac}[هة]{diac}\s+(?:ب{diac}ل{diac}ي{diac}ل|ا{diac}ل{diac}ل{diac}ي{diac}ل{diac}[هة])", "سِكينه هالليله"),
+            (rf"ف{diac}ا{diac}ط{diac}م{diac}[هة]{diac}\s+(?:ب{diac}ل{diac}ي{diac}ل|ا{diac}ل{diac}ل{diac}ي{diac}ل{diac}[هة])", "فاطمه هالليله"),
+            (rf"ز{diac}ه{diac}ر{diac}[هة]{diac}\s+ا{diac}ل{diac}ل{diac}ي{diac}ل{diac}[هة]", "زَهره هالليله"),
+            (rf"ح{diac}م{diac}ي{diac}د{diac}[هة]{diac}\s+ا{diac}ل{diac}ل{diac}ي{diac}ل{diac}[هة]", "حَميده هالليله"),
+            (
+                rf"(?<!\w)ي{diac}ب{diac}و{diac}\s+ا{diac}ل(?=[أإآابجحخعغفقكمهوي])(?!ي{diac}م{diac}[هة])",
+                "يا بو ال",
+            ),
             (rf"م{diac}ق{diac}ط{diac}و{diac}ع{diac}[هة]{diac}\s+ا{diac}ل{diac}ز{diac}ن{diac}و{diac}د", "مَگطوع الزنود"),
             (rf"ا{diac}ل{diac}م{diac}ش{diac}ر{diac}ع{diac}[هة]", "المَشْرَعه"),
         )
@@ -10579,6 +10655,8 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
         + len(tiqbal_dialect_traps)
         + len(dhal_devoicing_traps)
         + len(feminine_prep_tanween_traps)
+        + len(feminine_definite_ta_liaison_traps)
+        + len(lunar_kunyah_duplication_traps)
         + len(maqtuah_solar_liaison_traps)
         + len(mashraah_epenthesis_traps)
     )
@@ -10591,6 +10669,8 @@ def audit_iraqi_makharij_and_dialect_v73(poem_text: str, auto_heal: bool = False
         "tiqbal_tinam_dialect_split_traps": tiqbal_dialect_traps,
         "dhal_devoicing_traps": dhal_devoicing_traps,
         "feminine_preposition_tanween_traps": feminine_prep_tanween_traps,
+        "feminine_definite_ta_liaison_traps": feminine_definite_ta_liaison_traps,
+        "lunar_kunyah_duplication_traps": lunar_kunyah_duplication_traps,
         "maqtuah_solar_liaison_traps": maqtuah_solar_liaison_traps,
         "mashraah_epenthesis_traps": mashraah_epenthesis_traps,
         "v72_phonotactics_report": base_v72,
@@ -11103,7 +11183,14 @@ def build_multipart_json_and_compose_package_v65(
                 "requires_step_0_preconditioning": "MUST send step_0_preconditioning_prompt_ready in Producer Chat FIRST (0 credits) and wait for 3-bullet confirmation before sending this Stage-1 JSON (NC85).",
                 "verbatim_rewrite_ban": "STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS",
                 "single_line_pass_rule": "Sing each line in lyrics_register_verbatim ONCE ONLY in exact order; NEVER repeat, double, or triple any solo verse line.",
-                "intro_outro_vocable_ban": "Closed-mouth hum or chest-latm pulse ONLY in [Intro] and [Outro]; zero sung words or invented syllables before [Chorus] or after final [Chorus].",
+                "intro_outro_vocable_ban": (
+            "Closed-lip humming ('ممم') or chest-latm pulse ONLY in [Intro] and [Outro]; zero open-mouth 'آه' melisma "
+            "and zero sung words or invented syllables before [Chorus] or after final [Chorus] (NC85/NC103)."
+        ),
+        "climax_chorus_adlib_ban": (
+            "100% simultaneous unison in ALL [Chorus] sections including the final climax [Chorus]; strictly zero "
+            "overlapping call-and-response shouts or delayed trailing word echoes (NC78/NC103)."
+        ),
                 "title": title,
                 "latmiya_style": eff_style,
                 "target_duration": "02:50",
@@ -11318,6 +11405,7 @@ def build_omni_sacred_vocal_package_v70(
                     "credit_cost": 0,
                     "lyria_model": "lyria-4",
                     "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
+                    "flow_music_custom_instructions_lock": FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK_V77,
                     "producer_chat_bootstrap_json": p0_boot,
                 },
                 "primary_compose_ready": {
@@ -12010,6 +12098,14 @@ def build_omni_sacred_vocal_package_v70(
     raise ValueError(f"Unsupported sacred vocal genre for V70 package: {genre}")
 
 
+FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK_V77 = (
+    "أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (100% Pure Unaccompanied Human Vocal A Cappella): "
+    "اعتمد الحناجر البشرية وحدها ونبض لطم الصدر البشري المكتوم باليد حصراً، وأغلق جميع مسارات العزف الآلي تماماً. "
+    "التزم بالنص العربي حرفياً 100% دون تعديل أو تكرار للأسطر الفردية، وبمخارج حروف عربية عراقية/فصيحة ناصعة "
+    "(نطق گ بالجيم القاهرية المجهورة [g]، وقفل الفتحة على هالمَكان والضمة على دُخان ومنع التاء المربوطة قبل الـ)، "
+    "وترديد جماعي متزامن بصوت واحد في جميع مقاطع [Chorus] بلا صيحات إيكو متأخرة، وهمهمة شفاه مطبقة مغلقة الفم فقط في [Intro] و[Outro]."
+)
+
 BANNED_LYRIA_INSTRUMENT_KEYWORDS_V76 = (
     "piano",
     "guitar",
@@ -12147,70 +12243,78 @@ def build_lyria4_arabic_positive_prompts_v76(
     if g_key == "latmiya" and st_key == "modern_studio":
         bpm_val = max(56, eff_bpm or 60)
         base_ar = (
-            f"لطمية حسينية عراقية استوديوية حديثة حزينة ومؤثرة بأداء صوتي بشري خالص (a cappella) — تُؤدَّى {dialect_ar} "
-            f"بمخارج حروف عربية حلقية ولثوية صافية وتعبير وجداني عميق، بلحن حسيني كربلائي احترافي مبدع على مقام {mq_ar} "
-            "والنهاوند والبياتي يتطور بحرية لحنية من سرد خاشع دافئ في طبقة القرار خلال النزلات إلى انكسار نعي هامس دامع "
-            f"في الكسرة وذروة وجدانية مؤثرة في المستهل، على نبض لطم صدر استوديوي بشري عميق ومكتوم منتظم بسرعة {bpm_val} BPM، "
+            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
+            f"لطمية حسينية عراقية استوديوية معاصرة حزينة ومؤثرة تعتمد الحناجر البشرية وحدها ونبض لطم الصدر البشري باليد حصراً، "
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية ونطق عراقي دقيق، بأداء رثائي كربلائي خاشع على مقام {mq_ar} "
+            "والنهاوند والبياتي يتدرج بوقار من سرد حزين دافئ في طبقة القرار خلال النزلات إلى انكسار نعي هامس دامع "
+            f"في الكسرة وذروة وجدانية جماعية في المستهل، على نبض لطم صدر بشري عميق ومكتوم باليد فقط بسرعة {bpm_val} BPM، "
             "بصوت رادود عراقي باريتون دافئ جهوري مهيمن بوضوح في المقدمة (Male Baritone lead vocal) بثبات طبقة راسخ وبلا صراخ حاد، "
-            "مع هارموني كورال ردّادة رجالي استوديوي متزامن تماماً بصوت واحد في المستهل فقط دون صدى متأخر، وطبقات آهات بشرية "
-            "رجالية مخملية منخفضة القرار بالحناجر البشرية الخالصة دون طغيان على صوت الرادود، وصدى قبة استوديوية حسينية حديثة "
-            f"واسعة بوقار حسيني مهيب، وتنتهي بتلاشٍ همهمي صامت خاشع. المدة المستهدفة: {target_duration_str}. "
-            f"Structure: {structure_outline}"
+            "مع ترديد جماعي رجالي متزامن 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع المستهل بما فيها المستهل الختامي "
+            "دون أي صيحات إيكو متأخرة أو مقاطع خلفية متداخلة، وزَنّة قرار بشرية رجالية منخفضة بالحناجر البشرية الخالصة وحدها "
+            "دون طغيان على صوت الرادود، وصدى قبة استوديوية حسينية واسعة، وتنتهي بهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام "
+            f"بلا مدّ مفتوح الفم وبلا أي كلمات مضافة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
-            f"اعتماداً على قرار مقام {mq_ar} ونبض لطم الصدر الاستوديوي المكتوم بسرعة {bpm_val} BPM في هذا المرجع الصوتي، "
-            f"ألّف لطمية حسينية استوديوية حديثة كاملة شديدة الشجن بأداء صوتي بشري خالص (a cappella) {dialect_ar} "
-            "ومخارج حروف عربية صافية، بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) مع هارموني "
-            "ردّادة رجالية متزامنة بصوت واحد في المستهل فقط دون صدى متأخر، وطبقات آهات بشرية رجالية مخملية منخفضة القرار، "
-            f"وصدى قبة استوديوية حسينية مهيبة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
+            f"اعتماداً على قرار مقام {mq_ar} ونبض لطم الصدر البشري المكتوم بسرعة {bpm_val} BPM في هذا المرجع الصوتي الخالي من العزف، "
+            f"أدِّ لطمية حسينية عراقية استوديوية معاصرة شديدة الشجن بالحناجر البشرية وحدها {dialect_ar} ومخارج حروف عربية صافية، "
+            "بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) مع ترديد ردّادة رجالية متزامنة 100% بصوت واحد "
+            "في جميع مقاطع المستهل دون أي صيحات إيكو متأخرة، وزَنّة قرار بشرية منخفضة بالحناجر فقط، وختام همهمة شفاه مطبقة مغلقة الفم "
+            f"تتلاشى للصمت التام. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key == "latmiya":
         bpm_val = max(54, eff_bpm or 58)
         base_ar = (
-            f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع بأداء صوتي بشري خالص (a cappella) — تُؤدَّى {dialect_ar} "
-            f"بمخارج حروف عربية حلقية ولثوية واضحة ونطق طبيعي متقن، بلحن رثائي شجي ومؤثر على مقام {mq_ar} ومقام اللامي "
-            "العراقي الحزين بأرباع تون شرقية أصيلة تتدرج بخشوع من طبقة القرار الدافئة في النزلات إلى مستهل جماعي يهز الوجدان "
-            f"وانكسار نعي هامس باكي النبرة في الكسرة، على نبض لطم صدر بشري عميق ومكتوم منتظم بسرعة {bpm_val} BPM، بصوت رادود "
+            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
+            f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع تقتصر كلياً على الحناجر البشرية ونبض لطم الصدور باليد حصراً، "
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية واضحة ونطق عراقي أصيل متقن، بطور رثائي كربلائي شجي على مقام {mq_ar} "
+            "ومقام اللامي العراقي الحزين بأرباع تون صوتية بشرية أصيلة تتدرج بخشوع من طبقة القرار الدافئة في النزلات إلى مستهل جماعي "
+            f"مهيب وانكسار نعي هامس باكي النبرة في الكسرة، على نبض لطم صدر بشري عميق ومكتوم باليد فقط بسرعة {bpm_val} BPM، بصوت رادود "
             "باريتون دافئ جهوري راسخ الطبقة في المقدمة (Male Baritone lead vocal) بلا صراخ حاد، مع ردّادة رجالية جماعية "
-            "متزامنة تماماً بصوت واحد في المستهل فقط دون صدى متأخر، وزَنّة قرار بشرية هادئة، وصدى قبة حسينية كربلائية واسعة "
-            "مهيبة، تقتصر كلياً على الحناجر البشرية ونبض لطم الصدور المكتوم وتنتهي بتلاشٍ همهمي صامت خاشع. "
-            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            "متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع المستهل بما فيها المستهل الختامي دون أي صيحات إيكو متأخرة "
+            "أو تداخل خلفي، وزَنّة قرار بشرية هادئة بالحناجر فقط، وصدى قبة حسينية كربلائية واسعة مهيبة، وتنتهي بهمهمة شفاه مطبقة "
+            f"مغلقة الفم (ممم) تتلاشى للصمت التام بلا مدّ مفتوح الفم وبلا أي كلمات مضافة. المدة المستهدفة: {target_duration_str}. "
+            f"Structure: {structure_outline}"
         )
         ref_ar = (
-            f"اعتماداً على أرباع التون الشرقية لمقام {mq_ar} ونبض لطم الصدر البشري المكتوم بسرعة {bpm_val} BPM في هذا المرجع "
-            f"الصوتي، ألّف لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بأداء صوتي بشري خالص (a cappella) {dialect_ar} "
-            "ومخارج حروف عربية واضحة، بصوت رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية "
-            "جماعية متزامنة بصوت واحد في المستهل فقط دون صدى متأخر، وانكسار نعي لامي هامس في الكسرة، وصدى قبة حسينية كربلائية "
-            f"مهيبة، تقتصر كلياً على الأصوات البشرية ولطم الصدور المكتوم. المدة المستهدفة: {target_duration_str}. "
-            f"Structure: {structure_outline}"
+            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
+            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ونبض لطم الصدر البشري المكتوم بسرعة {bpm_val} BPM في هذا المرجع الصوتي، "
+            f"أدِّ لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بالحناجر البشرية وحدها {dialect_ar} ومخارج حروف عربية واضحة، "
+            "بصوت رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد في جميع "
+            "مقاطع المستهل دون أي صيحات إيكو متأخرة، وانكسار نعي لامي هامس في الكسرة، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام. "
+            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key in ("nai", "ibtihalat"):
         title_kind = "ابتهال ديني روحاني مرسل" if g_key == "ibtihalat" else "نعي حسيني منبري فراتي حر الإيقاع شديد الشجن والانكسار"
         base_ar = (
-            f"{title_kind} بأداء صوتي بشري فردي خالص (a cappella) — يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة "
-            f"على مقام {mq_ar} بأرباع تون شرقية حزينة، يبدأ بتمهيد ونّة همهمة مغلقة الفم لمدة 6 ثوانٍ بلا كلمات، ثم أداء "
+            f"أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — "
+            f"{title_kind} يُؤدَّى بالحنجرة البشرية المنفردة وحدها {dialect_ar} ومخارج حروف عربية واضحة متقنة "
+            f"على مقام {mq_ar} بأرباع تون صوتية حزينة، يبدأ بتمهيد ونّة همهمة شفاه مطبقة مغلقة الفم لمدة 6 ثوانٍ بلا كلمات، ثم أداء "
             "فردي مرسل حر التوقيت (0 BPM Rubato) بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) يتدرج من "
-            "القرار إلى الجواب ثم يعود للقرار وينتهي بتلاشٍ همهمي مغلق الفم لمدة 10 ثوانٍ إلى الصمت التام بلا أي كلمات مضافة، "
+            "القرار إلى الجواب ثم يعود للقرار وينتهي بتلاشٍ همهمي مغلق الفم (ممم) لمدة 10 ثوانٍ إلى الصمت التام بلا أي كلمات مضافة، "
             f"مع صدى قبة روحانية خاشعة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
-            f"اعتماداً على قرار مقام {mq_ar} الشرقي في هذا المرجع الصوتي، قدّم {title_kind} بأداء صوتي بشري فردي خالص "
-            f"(a cappella) {dialect_ar} ومخارج حروف عربية ناصعة بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) "
+            f"أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied solo human vocal a cappella) — "
+            f"اعتماداً على قرار مقام {mq_ar} في هذا المرجع الصوتي، قدّم {title_kind} بالحنجرة البشرية المنفردة وحدها "
+            f"{dialect_ar} ومخارج حروف عربية ناصعة بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) "
             f"بلا إيقاع، وينتهي بتلاشٍ همهمي مغلق الفم إلى الصمت التام. المدة المستهدفة: {target_duration_str}. "
             f"Structure: {structure_outline}"
         )
     elif g_key in ("tawashih", "muwashah"):
         bpm_val = max(60, eff_bpm or 74)
         base_ar = (
-            f"توشيح وموشح ديني روحاني أصيل باللغة العربية الفصحى بأداء صوتي بشري خالص (a cappella) — يُؤدَّى بمخارج تجويد "
-            f"عربية فصيحة ناصعة وقاف فصيحة صافية على مقام {mq_ar} الشرقي الأصيل بسرعة {bpm_val} BPM، بصوت منشد باريتون "
-            "جهوري دافئ في المقدمة (Male Baritone lead vocal) مع تجاوب بطانة رجالية متزامنة بصوت واحد في المطلع والقفلة دون "
-            "تداخل، وصدى قبة مسجد تراثية واسعة بوقار روحاني خاشع، وينتهي بتلاشٍ هادئ نظيف. "
+            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
+            f"توشيح وموشح ديني روحاني أصيل باللغة العربية الفصحى يقتصر كلياً على الحناجر البشرية وحدها، يُؤدَّى بمخارج تجويد "
+            f"عربية فصيحة ناصعة وقاف فصيحة صافية على مقام {mq_ar} الأصيل بسرعة {bpm_val} BPM، بصوت منشد باريتون "
+            "جهوري دافئ في المقدمة (Male Baritone lead vocal) مع تجاوب بطانة رجالية متزامنة 100% بصوت واحد في المطلع والقفلة دون "
+            "تداخل أو صدى متأخر، وصدى قبة مسجد تراثية واسعة بوقار روحاني خاشع، وينتهي بتلاشٍ همهمي مغلق الفم هادئ نظيف. "
             f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
-            f"اعتماداً على مقام {mq_ar} وسرعة {bpm_val} BPM في هذا المرجع الصوتي، ألّف توشيحاً دينياً روحانياً باللغة العربية "
-            "الفصحى بأداء صوتي بشري خالص (a cappella) ومخارج تجويد عربية ناصعة بصوت منشد باريتون جهوري في المقدمة "
+            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
+            f"اعتماداً على مقام {mq_ar} وسرعة {bpm_val} BPM في هذا المرجع الصوتي، قدّم توشيحاً دينياً روحانياً باللغة العربية "
+            "الفصحى بالحناجر البشرية وحدها ومخارج تجويد عربية ناصعة بصوت منشد باريتون جهوري في المقدمة "
             f"(Male Baritone lead vocal) وبطانة رجالية متزامنة في المطلع والقفلة. المدة المستهدفة: {target_duration_str}. "
             f"Structure: {structure_outline}"
         )
@@ -12868,7 +12972,14 @@ def build_lyria4_5min_full_song_plan_v75(
         ),
         "verbatim_rewrite_ban": "STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS",
         "single_line_pass_rule": "Sing each line in lyrics_register_verbatim ONCE ONLY in exact order; NEVER repeat, double, or triple any solo verse line.",
-        "intro_outro_vocable_ban": "Closed-mouth hum or chest-latm pulse ONLY in [Intro] and [Outro]; zero sung words or invented syllables before [Chorus] or after final [Chorus].",
+        "intro_outro_vocable_ban": (
+            "Closed-lip humming ('ممم') or chest-latm pulse ONLY in [Intro] and [Outro]; zero open-mouth 'آه' melisma "
+            "and zero sung words or invented syllables before [Chorus] or after final [Chorus] (NC85/NC103)."
+        ),
+        "climax_chorus_adlib_ban": (
+            "100% simultaneous unison in ALL [Chorus] sections including the final climax [Chorus]; strictly zero "
+            "overlapping call-and-response shouts or delayed trailing word echoes (NC78/NC103)."
+        ),
         "title": title,
         "latmiya_style": eff_style,
         "target_duration": dur_str,
@@ -13129,7 +13240,12 @@ def parse_args(argv=None):
     parser.add_argument(
         "--audit-six-pillars",
         default=None,
-        help="V65.0 (NC48-NC50): Comprehensive 6-Pillar Hussaini Evaluation with Single-Pillar Veto & Credit Gate",
+        help="V65.0-V77.0 (NC48-NC50/NC104): Comprehensive 6-Pillar Hussaini Evaluation with Lyria 4 Auto-Detection & Credit Gate",
+    )
+    parser.add_argument(
+        "--poem-text",
+        default="",
+        help="V77.0 (NC104): Optional poem text passed to --audit-six-pillars for Pillar 1 orthoepy & overload evaluation",
     )
     parser.add_argument(
         "--build-multipart-package",
@@ -13549,8 +13665,10 @@ def main(argv=None):
             json.dumps(
                 evaluate_six_pillars_hussaini_work_v65(
                     args.audit_six_pillars,
+                    poem_text=args.poem_text,
                     expected_maqam=args.maqam_drone,
                     target_bpm=args.bpm,
+                    lyria_model="auto",
                 ),
                 ensure_ascii=False,
                 indent=2,
@@ -13640,6 +13758,7 @@ WAQAR_AND_MODERNIZATION_LAWS = WAQAR_AND_MODERNIZATION_LAWS_V68
 FLOWMUSIC_PLATFORM_MECHANICS = FLOWMUSIC_PLATFORM_MECHANICS_V69
 LYRIA4_COPRODUCTION_ARCHITECTURE = LYRIA4_COPRODUCTION_ARCHITECTURE_V75
 BANNED_LYRIA_INSTRUMENT_KEYWORDS = BANNED_LYRIA_INSTRUMENT_KEYWORDS_V76
+FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK = FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK_V77
 
 # pylint: disable=invalid-name
 audit_syllable_density = audit_syllable_density_v60

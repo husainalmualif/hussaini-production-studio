@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=wrong-import-position,too-many-lines,no-member,too-few-public-methods
-"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V76.0 OMNI-ARCHITECT)."""
+"""Comprehensive Unit & Integration Test Suite for Hussaini Production Studio (V77.0 OMNI-ARCHITECT)."""
 
 import ast
 import collections
@@ -59,8 +59,8 @@ import hussaini_dsp_montage as hds  # noqa: E402
 
 
 def test_single_source_version_and_v50_architecture():
-    """Verify V76.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 89."""
-    assert hds.SKILL_VERSION == "V76.0 OMNI-ARCHITECT"
+    """Verify V77.0 OMNI-ARCHITECT version lock, SKILL.md router budget, JSON constitution, and Module 90."""
+    assert hds.SKILL_VERSION == "V77.0 OMNI-ARCHITECT"
     skill_md = os.path.join(ROOT_DIR, "SKILL.md")
     assert os.path.isfile(skill_md)
     assert os.path.getsize(skill_md) <= 10500
@@ -243,7 +243,7 @@ def test_single_source_version_and_v50_architecture():
         constitution["protocol_metadata"]["protocol_name"]
         == "Hussaini_Production_Studio_OS_V50_0_OMNI_ARCHITECT"
     )
-    assert constitution["protocol_metadata"]["skill_version"] == "V76.0 OMNI-ARCHITECT"
+    assert constitution["protocol_metadata"]["skill_version"] == "V77.0 OMNI-ARCHITECT"
     assert len(constitution["5_master_sound_prompts_library_modules_36_44_46_48_52"]) == 25
     assert len(hds.MASTER_SOUND_PROMPTS_V50) == 25
     assert len(constitution["8_v50_empirical_175_corpus_and_9_schools_modules_54_65"]["unified_9_schools_architecture"]) == 9
@@ -2578,12 +2578,12 @@ def test_v73_clean_zero_collision_architecture():
 def test_v74_mandatory_step0_preconditioning_restoration_and_round10_forensics():
     """Verify V74.0 Module 88 (NC85-NC88): Mandatory Step-0 Pre-Conditioning across all genres, Round-10 Makharij & Modern Zero-Drum/String locks."""
     # 1. NC85: Step-0 Pre-Conditioning surfaced first across ALL 4 sacred arts, zero contradictions, 5-band occupancy valid
-    fargani_round10 = (
+    round10_fixture = (
         "[المستهل]\n"
-        "إِشلون أمشي بظَعَن .. وأعوف هالمَكان\n"
-        "يا خويه بَعدك .. فارَگني الأمان\n"
+        "دمع العيون يسيل .. بوحشة الميدان\n"
+        "يا راية العبّاس .. ونبضة الوجدان\n"
         "عالتَلّه أنادي .. والخيمه دُخان\n"
-        "يا خويه بَعدك .. فارَگني الأمان\n"
+        "يا راية العبّاس .. ونبضة الوجدان\n"
         "[النزلة الأولى]\n"
         "ناديت عالنَهَر .. وينك يَبو الجود\n"
         "يَم المَشرعه .. مَقطوعه الزنود\n"
@@ -2595,7 +2595,7 @@ def test_v74_mandatory_step0_preconditioning_restoration_and_round10_forensics()
         "مَبحوح صوتي .. ما تِسمع نِداي\n"
         "ضاع الخدر بَعدك .. والصَدُر نيران\n"
     )
-    raw_r10_audit = hds.audit_iraqi_makharij_and_dialect(fargani_round10, auto_heal=False)
+    raw_r10_audit = hds.audit_iraqi_makharij_and_dialect(round10_fixture, auto_heal=False)
     assert raw_r10_audit["nc81_makharij_and_dialect_clean"] is False
     assert raw_r10_audit["feminine_preposition_tanween_traps"]
     assert raw_r10_audit["maqtuah_solar_liaison_traps"]
@@ -2606,7 +2606,7 @@ def test_v74_mandatory_step0_preconditioning_restoration_and_round10_forensics()
         ("modern_studio", "TRACK_A_MODERN_STUDIO_VOCAL_SYMPHONY"),
     ):
         pkg_l = hds.build_omni_sacred_vocal_package(
-            fargani_round10, genre="latmiya", title="فارگني الأمان", dialect="iraqi", latmiya_style=style_k, bpm=58
+            round10_fixture, genre="latmiya", title="لطمية عاشورائية", dialect="iraqi", latmiya_style=style_k, bpm=58
         )
         assert "step_0_preconditioning_prompt_ready" in pkg_l
         s0 = pkg_l["step_0_preconditioning_prompt_ready"]
@@ -2619,9 +2619,9 @@ def test_v74_mandatory_step0_preconditioning_restoration_and_round10_forensics()
         assert "STRICT_100_PERCENT_VERBATIM_LOCK" in boot["session_bootstrap"]["master_state"]["verbatim_lyrics_lock"]
         assert hds.validate_spectral_occupancy(boot)["nc39_passed"] is True
 
-        # NC86: Verify Round-10 Makharij auto-heals applied in primary_compose_ready & secondary_json_ready
+        # NC86 + NC102: Verify Makharij auto-heals applied in primary_compose_ready & secondary_json_ready
         lyr = pkg_l["primary_compose_ready"]["lyrics"]
-        assert "رُقيّه الليله" in lyr and "رُقيّه بليل" not in lyr
+        assert "رُقيّه هالليله" in lyr and "رُقيّه بليل" not in lyr and "رُقيّه الليله" not in lyr
         assert "مَگطوع الزنود" in lyr and "مَقطوعه الزنود" not in lyr
         assert "المَشْرَعه" in lyr
 
@@ -2775,30 +2775,30 @@ def test_v76_live_aistudio_lyria4_zero_inversion_dual_api_and_zero_collision(tmp
 
     full_28_line_poem = (
         "[المستهل]\n"
-        "إِشلون أمشي بظعن .. وأعوف هالمكان\n"
-        "يا خويه بَعدك .. فارگني الأمان\n"
-        "عالتَلّه أنادي .. والخيمه دخان\n"
-        "يا خويه بَعدك .. فارگني الأمان\n"
+        "يا كربلا بالدمع .. نحيي الليالي\n"
+        "نبچي على المظلوم .. بين العوالي\n"
+        "ما ننسى عاشوراء .. مهما يجرالي\n"
+        "نبچي على المظلوم .. بين العوالي\n"
         "[النزلة الأولى]\n"
-        "ناديت عالنهر .. وينك يَبو الجود\n"
-        "يم المَشْرَعه .. مَگطوع الزنود\n"
-        "والعيله بالحرم .. تنتظرك تعود\n"
-        "شِفتك عالرَمضى .. مَرمي وعطشان\n"
+        "سرت بظلام الليل .. والروح حيرانه\n"
+        "أنظر خيام الطف .. بالنار شعلانه\n"
+        "والعيله بالصحرا .. تمشي وعطشانه\n"
+        "ناديت يا عباس .. ضاعت آمالي\n"
         "[الكسرة الأولى]\n"
-        "رُقيّه الليله .. تِرجف وياي\n"
-        "تنحب على صدري .. وتسأل عالماي\n"
-        "مبحوح صوتي .. ما تِسمع نِداي\n"
-        "ضاع الخدر بَعدك .. والصَدُر نيران\n"
+        "بالظلمه وحدي .. والدمع يجري\n"
+        "مفجوعه بالطف .. ومنهدم صبري\n"
+        "ذبلانه عالتله .. ومكسور ظهري\n"
+        "من يسمع الونات .. ويرحم لحالي\n"
         "[النزلة الثانية]\n"
-        "گَعدت يم النهر .. والخَد عالتراب\n"
-        "يا خويه شيّبني .. هَضمك والمصاب\n"
-        "ظَلّيت بالصحرا .. يحرگني الغياب\n"
-        "ترضى أروح الشام .. ما ظَلي صيوان\n"
+        "رديت للميدان .. أدور أحبابي\n"
+        "شفت الگمر مطروح .. ومخضب ترابي\n"
+        "صحت بحزن مبحوح .. يا داحي البابي\n"
+        "إشلون أروح الشام .. مقيد حبالي\n"
         "[الكسرة الثانية]\n"
-        "أيتامك الليله .. ظَلوا ضايعين\n"
-        "عالغَبره ينحبون .. والمدمع حنين\n"
-        "من يمشي هالظعن .. يذبحني الونين\n"
-        "ودَعتك بدمعي .. والگَلب حيران\n"
+        "أيتامك بصحرا .. ظلوا ضايعين\n"
+        "عالغبره ينحبون .. والمدمع حنين\n"
+        "يم النهر ناديت .. يا راعي اليمين\n"
+        "ودعتك بدمعي .. وهمي بقى ببالي\n"
     )
 
     samples = [
@@ -2906,3 +2906,103 @@ def test_v76_live_aistudio_lyria4_zero_inversion_dual_api_and_zero_collision(tmp
     })
     assert blk_gc["is_blocked"] is True and blk_gc["block_code"] == "RECITATION" and blk_gc["billed_usd"] == 0.00
     assert hds.main(["--diagnose-lyria-response", '{"error":{"code":"safety","message":"blocked"}}']) == 0
+
+
+def test_v77_lyria4_wave1_forensics_pure_acapella_065x_makharij_and_48khz_fft_audit(tmp_path):
+    """Verify V77.0 Module 90 (NC101-NC105): Upfront pure a cappella stem lock, 0.65x phoneme heals, 48kHz Lyria 4 6-Pillar auto-detect & Mid+Side snare stripping."""
+    mod90 = os.path.join(
+        ROOT_DIR,
+        "references",
+        "modules",
+        "module_90_v77_lyria4_wave1_forensics_pure_acapella_stem_lock_and_065x_makharij.md",
+    )
+    assert os.path.isfile(mod90)
+    const = hds.load_constitution()
+    assert const["protocol_metadata"]["skill_version"] == "V77.0 OMNI-ARCHITECT"
+    assert "v77_0_module_90_upgrades" in const
+
+    # 1. NC101 + NC102 + NC103: Upfront stem-closing pure vocal lock + 7 Wave-1 0.65x phoneme traps healed
+    wave1_trap_fixture = (
+        "[المستهل]\n"
+        "بوحشة البرّيه .. ضاق المكان\n"
+        "نار الخيم تسعر .. والجو دخان\n"
+        "عالتله ناديتك .. بدمع وحنان\n"
+        "نار الخيم تسعر .. والجو دخان\n"
+        "[النزلة الأولى]\n"
+        "صوب النهر ناديت .. وينك يبو الجود\n"
+        "يم المشرعه .. مگطوع الزنود\n"
+        "والعيله بالصحرا .. تنتظرك تعود\n"
+        "ترضى نمشي غربه .. ما ظلي صيوان\n"
+        "[الكسرة الأولى]\n"
+        "سكينه الليله .. ترجف وياي\n"
+        "بَعدك يبو اليمه .. من يسمع نداي\n"
+        "تندب يبو السجاد .. وتنادي عالماي\n"
+        "ضاع الخدر بعدك .. والصدر نيران\n"
+        "[النزلة الثانية]\n"
+        "رديت للميدان .. والخد عالتراب\n"
+        "يا خويه شيبني .. هضمك والمصاب\n"
+        "ظليت بالصحرا .. يحرگني الغياب\n"
+        "أودع هالمكان .. وبروحي أحزان\n"
+    )
+    raw_makh = hds.audit_iraqi_makharij_and_dialect(wave1_trap_fixture, auto_heal=False)
+    assert raw_makh["feminine_definite_ta_liaison_traps"]
+    assert raw_makh["lunar_kunyah_duplication_traps"]
+
+    for st_mode in ("traditional_majlis", "modern_studio"):
+        pkg77 = hds.build_omni_sacred_vocal_package(
+            wave1_trap_fixture, genre="latmiya", latmiya_style=st_mode, dialect="iraqi", lyria_model="lyria-4"
+        )
+        s0 = pkg77["step_0_preconditioning_prompt_ready"]
+        assert "أكابيلا صوتية بشرية خالصة بدون موسيقى" in s0["flow_music_custom_instructions_lock"]
+        snd77 = pkg77["primary_compose_ready"]["sound"]
+        assert snd77.startswith("أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف")
+        assert "بما فيها المستهل الختامي دون أي صيحات إيكو متأخرة" in snd77
+        assert "بهمهمة شفاه مطبقة مغلقة الفم" in snd77
+        for banned_kw in hds.BANNED_LYRIA_INSTRUMENT_KEYWORDS:
+            assert banned_kw not in snd77.lower()
+
+        lyr77 = pkg77["primary_compose_ready"]["lyrics"]
+        assert "المَكان" in lyr77 and "هالمَكان" in lyr77
+        assert "دُخان" in lyr77
+        assert "يا بو الجود" in lyr77 and "يَبو الجود" not in lyr77
+        assert "يَبو اليِمّه" in lyr77 and "يَبو السَجّاد" in lyr77
+        assert "مَگطوع الزنود" in lyr77
+        assert "سِكينه هالليله" in lyr77 and "سِكينه الليله" not in lyr77
+        assert "وِيّاي" in lyr77
+        assert "ما ظَل لي صِيوان" in lyr77
+        assert "climax_chorus_adlib_ban" in pkg77["secondary_json_ready"]
+
+    # 2. NC104: 48 kHz Lyria 4 auto-detection in evaluate_six_pillars_hussaini_work + batched FFT vocal stability parity
+    sr_48 = 48000
+    dur_s = 4.0
+    t_ax = np.arange(int(sr_48 * dur_s), dtype=np.float64) / float(sr_48)
+    clean_baritone = 0.25 * np.sin(2.0 * np.pi * 165.0 * t_ax) + 0.08 * np.sin(2.0 * np.pi * 330.0 * t_ax)
+    stereo_48 = np.column_stack((clean_baritone, 0.35 * clean_baritone))
+    wav_48 = str(tmp_path / "clean_lyria4_48k.wav")
+    hds._write_wav_pcm16(wav_48, sr_48, stereo_48)  # pylint: disable=protected-access
+
+    healed_24_lines = pkg77["primary_compose_ready"]["lyrics"]
+    six_auto = hds.evaluate_six_pillars_hussaini_work(
+        wav_48, poem_text=healed_24_lines, expected_maqam="kurd", target_bpm=60.0, lyria_model="auto"
+    )
+    assert six_auto["detected_lyria_model"] == "lyria-4"
+    assert six_auto["pillars"]["pillar_1_poetry_and_doctrine"]["score_10"] >= 9.0
+    assert abs(six_auto["vocal_stability_telemetry"]["median_vocal_f0_hz"] - 165.0) < 3.0
+    assert six_auto["vocal_stability_telemetry"]["held_note_wobble_cents"] < 5.0
+    assert hds.main(["--audit-six-pillars", wav_48, "--maqam-drone", "kurd", "--bpm", "60", "--poem-text", healed_24_lines]) == 0
+
+    # 3. NC105: Stereo Mid+Side AI-snare transient suppression at 48 kHz in master_lyria_studio_latmiya
+    rng = np.random.default_rng(77)
+    snare_48 = stereo_48.copy()
+    for hit_t in (0.6, 1.4, 2.2, 3.0):
+        idx0 = int(hit_t * sr_48)
+        burst = rng.normal(0.0, 0.38, int(0.014 * sr_48))
+        snare_48[idx0 : idx0 + len(burst), 0] += burst
+        snare_48[idx0 : idx0 + len(burst), 1] -= burst
+    snare_in = str(tmp_path / "snare_48k.wav")
+    snare_out = str(tmp_path / "remediated_48k.wav")
+    hds._write_wav_pcm16(snare_in, sr_48, np.clip(snare_48, -0.95, 0.95))  # pylint: disable=protected-access
+    rem_res = hds.master_lyria_studio_latmiya(snare_in, snare_out, bpm=58.0, replace_ai_percussion=True)
+    assert rem_res["sample_rate"] == 48000
+    assert rem_res["replace_ai_percussion"] is True
+    assert rem_res["vocal_forward_waqar_passed"] is True

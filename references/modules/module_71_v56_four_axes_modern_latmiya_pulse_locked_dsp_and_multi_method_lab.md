@@ -19,9 +19,9 @@ Codified in `MODERN_LATMIYA_FOUR_AXES_V56` inside `scripts/hussaini_dsp_montage.
 
 ---
 
-## 2. Reverse-Engineering the User's Saved Favorite Track (`لحن وطور مميز.mp3`, `04:48`)
+## 2. Reverse-Engineering the Benchmark Maqam Lami Reference Track (`04:48`)
 
-Auditing the user's saved reference file `Desktop\لطميات تجربة\لحن وطور مميز.mp3` (`288.62s`, `f0 = 207.93 Hz`, `Maqam Lami = 0.861`, `sub = -15.32 dB`, `core = -5.77 dB`) and tracing its exact provenance to the `V50.1` production of «صوت أم البنين يصيح» revealed **why** it achieved the deepest Husseini melody and solemn Tor:
+Auditing the archived benchmark reference recording (`288.62s`, `f0 = 207.93 Hz`, `Maqam Lami = 0.861`, `sub = -15.32 dB`, `core = -5.77 dB`) from the `V50.1` production benchmark revealed **why** it achieved the deepest Husseini melody and solemn Tor:
 
 1. **Autoregressive Maqam Conditioning in the First 15 Seconds (`Axis 3 & Axis 4` Intro):**
    - In `Lyria 3.5`, the first 15–20 seconds of audio establish the harmonic scale and microtonal `24-EDO` pitch center for the entire 3-to-5-minute generation.
