@@ -25,6 +25,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Install FFmpeg for compressed audio probing
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Install DSP, Lint & Test dependencies from requirements.txt
         run: |
           python -m pip install --upgrade pip
