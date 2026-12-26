@@ -1,0 +1,2375 @@
+#!/usr/bin/env python3
+# pylint: disable=too-many-lines
+"""Native 48 kHz DSP Mastering, 21-Mode Husseini Montage, EBU R128 Loudness & Guide Stem Engine."""
+
+import math
+import os
+import shutil
+import struct
+import subprocess
+import wave
+
+import numpy as np
+
+try:
+    from scipy.signal import butter, fftconvolve, iirnotch, lfilter, sosfilt
+except ImportError:  # pragma: no cover - pure-NumPy fallback when scipy DLLs are unavailable
+    def fftconvolve(in1, in2, mode="full"):
+        """Pure-NumPy FFT convolution fallback matching scipy.signal.fftconvolve."""
+        a = np.asarray(in1, dtype=np.float64)
+        b = np.asarray(in2, dtype=np.float64)
+        n = a.size + b.size - 1
+        if n <= 0:
+            return np.zeros(0, dtype=np.float64)
+        nfft = 1 << (n - 1).bit_length()
+        out = np.fft.irfft(np.fft.rfft(a, nfft) * np.fft.rfft(b, nfft), nfft)[:n]
+        if mode == "same":
+            start = (b.size - 1) // 2
+            return out[start : start + a.size]
+        return out
+
+    def iirnotch(w0, q_factor, fs=2.0):
+        """Pure-NumPy 2nd-order IIR notch filter design matching scipy.signal.iirnotch."""
+        w0_rad = 2.0 * math.pi * float(w0) / float(fs)
+        alpha = math.sin(w0_rad) / (2.0 * max(float(q_factor), 1e-6))
+        cos_w0 = math.cos(w0_rad)
+        b = np.array([1.0, -2.0 * cos_w0, 1.0], dtype=np.float64) / (1.0 + alpha)
+        a = np.array(
+            [1.0, -2.0 * cos_w0 / (1.0 + alpha), (1.0 - alpha) / (1.0 + alpha)],
+            dtype=np.float64,
+        )
+        return b, a
+
+    def lfilter(b, a, x):
+        """Pure-NumPy frequency-domain IIR/FIR linear filter fallback."""
+        arr = np.asarray(x, dtype=np.float64)
+        if arr.size == 0:
+            return arr.copy()
+        b_arr = np.asarray(b, dtype=np.float64) / float(a[0])
+        a_arr = np.asarray(a, dtype=np.float64) / float(a[0])
+        nfft = 1 << max(4, (arr.size + 64 - 1).bit_length())
+        w = 2.0 * np.pi * np.fft.rfftfreq(nfft)
+        ejw = np.exp(-1j * w)
+        num = np.zeros_like(ejw, dtype=np.complex128)
+        den = np.zeros_like(ejw, dtype=np.complex128)
+        for idx_b, coef in enumerate(b_arr):
+            num += coef * (ejw**idx_b)
+        for idx_a, coef in enumerate(a_arr):
+            den += coef * (ejw**idx_a)
+        den = np.where(np.abs(den) < 1e-12, 1e-12, den)
+        return np.fft.irfft(np.fft.rfft(arr, nfft) * (num / den), nfft)[: arr.size]
+
+    def butter(order_n, wn_val, btype="low", output="sos"):
+        """Descriptor return for pure-NumPy Butterworth filter fallback."""
+        _ = output
+        return ("butter_spec", int(order_n), wn_val, str(btype))
+
+    def sosfilt(sos, x):
+        """Pure-NumPy zero-clipping Butterworth frequency response filter."""
+        arr = np.asarray(x, dtype=np.float64)
+        if arr.size == 0:
+            return arr.copy()
+        _, order, wn, btype = sos
+        nfft = 1 << max(4, (arr.size + 64 - 1).bit_length())
+        freqs = np.fft.rfftfreq(nfft) * 2.0
+        eps = 1e-12
+        if btype == "low":
+            fc = max(float(wn), eps)
+            h_mag = 1.0 / np.sqrt(1.0 + (freqs / fc) ** (2 * order))
+        elif btype == "high":
+            fc = max(float(wn), eps)
+            h_mag = 1.0 / np.sqrt(1.0 + (fc / np.maximum(freqs, eps)) ** (2 * order))
+            h_mag[0] = 0.0
+        else:
+            f_lo = max(float(wn[0]), eps)
+            f_hi = max(float(wn[1]), f_lo + eps)
+            hp = 1.0 / np.sqrt(1.0 + (f_lo / np.maximum(freqs, eps)) ** (2 * order))
+            hp[0] = 0.0
+            lp = 1.0 / np.sqrt(1.0 + (freqs / f_hi) ** (2 * order))
+            h_mag = hp * lp
+        return np.fft.irfft(np.fft.rfft(arr, nfft) * h_mag, nfft)[: arr.size]
+
+from scripts import SKILL_VERSION
+
+MAQAM_FREQS = {
+    "bayati": [146.83, 160.00, 174.61, 220.00],
+    "bayati_shuri": [146.83, 160.00, 174.61, 196.00, 207.65, 246.94],
+    "husseini": [146.83, 160.00, 174.61, 196.00, 220.00, 240.00],
+    "saba": [146.83, 160.00, 174.61, 207.65],
+    "saba_zamzam": [146.83, 155.56, 174.61, 185.00, 220.00],
+    "hijaz": [146.83, 155.56, 185.00, 220.00],
+    "hijaz_kar": [130.81, 138.59, 164.81, 174.61, 196.00, 207.65, 246.94],
+    "lami": [146.83, 155.56, 174.61, 196.00, 207.65],
+    "kurd": [146.83, 155.56, 174.61, 220.00],
+    "nahawand": [146.83, 164.81, 174.61, 220.00],
+    "nawa_athar": [130.81, 146.83, 155.56, 185.00, 196.00, 207.65, 246.94],
+    "sikah": [160.00, 174.61, 196.00, 220.00],
+    "rast": [130.81, 146.83, 160.00, 196.00],
+    "suznak": [130.81, 146.83, 160.00, 174.61, 196.00, 207.65, 246.94],
+    "ajam": [130.81, 146.83, 164.81, 174.61, 196.00],
+}
+
+COMMON_JINS_GRAPH = {
+    "bayati": ["husseini", "bayati_shuri", "saba", "saba_zamzam", "kurd", "hijaz", "lami", "sikah", "nahawand", "ajam"],
+    "bayati_shuri": ["bayati", "husseini", "hijaz", "hijaz_kar", "saba", "kurd", "nawa_athar"],
+    "husseini": ["bayati", "bayati_shuri", "saba", "rast", "suznak", "hijaz", "lami"],
+    "saba": ["saba_zamzam", "bayati", "husseini", "bayati_shuri", "lami", "hijaz", "rast", "nahawand", "ajam"],
+    "saba_zamzam": ["saba", "lami", "hijaz", "bayati", "kurd"],
+    "hijaz": ["hijaz_kar", "suznak", "bayati_shuri", "saba_zamzam", "bayati", "saba", "kurd", "sikah", "nahawand"],
+    "hijaz_kar": ["hijaz", "suznak", "nawa_athar", "bayati_shuri", "nahawand", "kurd"],
+    "lami": ["saba_zamzam", "saba", "bayati", "husseini", "kurd"],
+    "kurd": ["bayati", "bayati_shuri", "lami", "saba_zamzam", "hijaz", "nahawand", "ajam"],
+    "nahawand": ["nawa_athar", "kurd", "bayati", "saba", "hijaz", "hijaz_kar", "rast", "ajam"],
+    "nawa_athar": ["nahawand", "hijaz_kar", "hijaz", "kurd", "bayati_shuri"],
+    "sikah": ["bayati", "husseini", "hijaz", "rast", "suznak", "saba", "ajam"],
+    "rast": ["suznak", "ajam", "saba", "bayati", "husseini", "hijaz", "sikah", "nahawand"],
+    "suznak": ["rast", "hijaz", "hijaz_kar", "ajam", "husseini", "bayati", "nahawand"],
+    "ajam": ["rast", "suznak", "nahawand", "sikah", "kurd", "bayati"],
+}
+
+QUARTER_TONE_EASTERN_MAQAMS = frozenset(
+    ("saba", "bayati", "bayati_shuri", "husseini", "sikah", "rast", "suznak")
+)
+ORCHESTRAL_12TET_SAFE_MAQAMS = frozenset(
+    ("nahawand", "kurd", "hijaz", "hijaz_kar", "nawa_athar", "lami", "saba_zamzam", "ajam")
+)
+
+SUPPORTED_DSP_MODES = (
+    "vocal_pure_master",
+    "karbalaei_studio_master",
+    "latm",
+    "heavy_clip",
+    "thaqeel_muwazza",
+    "studio_arranged",
+    "modern_studio_ney_strings",
+    "cinematic_foley_latmiya",
+    "fazzaiya",
+    "bahrani_fast",
+    "bahrani_thulathi",
+    "bahrani_rubai",
+    "bahrani_haidari",
+    "bahrani_waqfa",
+    "bahrani_muthakkal",
+    "zanjeel_iraqi",
+    "zanjeel_bahrani",
+    "shoor",
+    "bandari",
+    "mawal",
+    "nai",
+)
+
+PLATFORM_LUFS_TARGETS = {
+    "streaming": {
+        "target_lufs": -14.0,
+        "ceiling_dbtp": -1.0,
+        "tolerance_lu": 1.5,
+        "platforms": "YouTube, Spotify, Tidal",
+    },
+    "apple_music": {
+        "target_lufs": -16.0,
+        "ceiling_dbtp": -1.0,
+        "tolerance_lu": 1.5,
+        "platforms": "Apple Music",
+    },
+    "hires_qobuz": {
+        "target_lufs": -18.0,
+        "ceiling_dbtp": -1.0,
+        "tolerance_lu": 1.5,
+        "platforms": "Qobuz & Hi-Res Audiophile",
+    },
+    "broadcast_tv": {
+        "target_lufs": -23.0,
+        "ceiling_dbtp": -1.0,
+        "tolerance_lu": 1.5,
+        "platforms": "EBU R128 Broadcast Television",
+    },
+}
+
+_MAQAM_24EDO_TEMPLATES = {
+    "bayati": {0: 1.85, 3: 1.75, 5: 0.45, 6: 1.35, 10: 1.55, 14: 1.20, 16: 0.85, 20: 0.90},
+    "bayati_shuri": {0: 1.70, 3: 1.65, 5: 0.40, 6: 1.25, 10: 1.35, 12: 1.45, 18: 1.40, 20: 0.70},
+    "husseini": {0: 1.70, 3: 1.60, 5: 0.40, 6: 1.20, 10: 1.35, 14: 1.65, 17: 1.25, 20: 0.75},
+    "saba": {0: 1.85, 3: 1.75, 5: 0.75, 6: 1.25, 8: 2.00, 14: 0.90, 16: 0.80, 20: 0.60},
+    "saba_zamzam": {0: 1.80, 2: 1.55, 6: 1.35, 8: 2.05, 14: 1.15, 16: 1.05, 20: 0.95},
+    "hijaz": {0: 1.85, 2: 1.65, 8: 1.85, 10: 1.45, 14: 1.25, 16: 1.00, 20: 0.85},
+    "hijaz_kar": {0: 1.75, 2: 1.55, 8: 1.70, 10: 1.20, 14: 1.20, 16: 1.20, 22: 1.30},
+    "lami": {0: 1.85, 2: 1.45, 6: 1.35, 10: 1.45, 12: 1.75, 16: 1.10, 20: 0.95},
+    "kurd": {0: 1.85, 2: 1.45, 6: 1.35, 10: 1.45, 14: 1.40, 16: 1.20, 20: 1.20},
+    "nahawand": {0: 1.85, 4: 1.30, 6: 1.40, 10: 1.35, 14: 1.35, 16: 1.05, 20: 0.90, 22: 0.70},
+    "nawa_athar": {0: 1.75, 4: 1.20, 6: 1.30, 12: 1.75, 14: 1.20, 16: 1.25, 22: 1.45},
+    "sikah": {0: 1.85, 3: 1.50, 7: 1.70, 10: 1.40, 13: 1.35, 17: 1.10, 20: 1.00},
+    "rast": {0: 1.85, 4: 1.25, 7: 1.75, 10: 1.35, 14: 1.25, 18: 1.10, 21: 1.35},
+    "suznak": {0: 1.75, 4: 1.20, 7: 1.60, 10: 1.20, 14: 1.40, 16: 1.35, 22: 1.40},
+    "ajam": {0: 1.80, 4: 1.30, 8: 1.60, 10: 1.30, 14: 1.40, 18: 1.20, 22: 1.30},
+}
+
+
+def butter_filter(data, cutoff, sample_rate, btype="low", order=4):
+    """Apply Nyquist-safe 2nd-order-section (SOS) Butterworth filter across all sample rates."""
+    arr = np.asarray(data, dtype=np.float64)
+    nyq = 0.5 * float(sample_rate)
+    if nyq <= 25.0 or arr.size < 8:
+        return arr.copy()
+
+    if isinstance(cutoff, (list, tuple, np.ndarray)):
+        low = max(12.0, min(float(cutoff[0]), nyq * 0.82))
+        high = max(low + 20.0, min(float(cutoff[1]), nyq * 0.94))
+        if low >= high or high >= nyq:
+            return arr.copy()
+        wn = [low / nyq, high / nyq]
+    else:
+        freq = max(12.0, min(float(cutoff), nyq * 0.92))
+        if freq >= nyq:
+            return arr.copy()
+        wn = freq / nyq
+
+    sos = butter(order, wn, btype=btype, output="sos")
+    return sosfilt(sos, arr)
+
+
+def _write_wav_pcm16(output_path, sample_rate, stereo_float):
+    """Write a float64 [-1, 1] stereo/mono array cleanly to 16-bit PCM WAV using stdlib wave."""
+    clipped = np.clip(np.asarray(stereo_float, dtype=np.float64), -1.0, 1.0)
+    if clipped.ndim == 1:
+        clipped = np.column_stack((clipped, clipped))
+    pcm16 = np.clip(np.round(clipped * 32767.0), -32768, 32767).astype("<i2")
+    with wave.open(output_path, "wb") as wav_out:  # pylint: disable=no-member
+        wav_out.setnchannels(int(pcm16.shape[1]))  # pylint: disable=no-member
+        wav_out.setsampwidth(2)  # pylint: disable=no-member
+        wav_out.setframerate(int(sample_rate))  # pylint: disable=no-member
+        wav_out.writeframes(pcm16.tobytes())  # pylint: disable=no-member
+
+
+def _decode_audio_with_ffmpeg(input_path, return_stereo=False, target_sr=48000):
+    """Decode compressed audio (.mp3/.m4a/.ogg/.flac) natively at 48 kHz via FFmpeg."""
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        raise ValueError(f"FFmpeg required to decode non-WAV audio directly: {input_path}")
+    sr_out = max(8000, int(target_sr))
+    raw = subprocess.check_output(
+        [
+            ffmpeg_bin,
+            "-v",
+            "error",
+            "-i",
+            input_path,
+            "-ac",
+            "2",
+            "-ar",
+            str(sr_out),
+            "-f",
+            "s16le",
+            "-",
+        ],
+        stderr=subprocess.DEVNULL,
+    )
+    arr = np.frombuffer(raw, dtype="<i2").astype(np.float64) / 32768.0
+    usable = (len(arr) // 2) * 2
+    stereo = np.clip(arr[:usable].reshape(-1, 2), -1.0, 1.0)
+    if return_stereo:
+        return sr_out, stereo, 2, "FFmpeg Decoded 16-bit PCM"
+    mono = np.mean(stereo, axis=1) if stereo.shape[0] else np.zeros(0, dtype=np.float64)
+    return sr_out, np.clip(mono, -1.0, 1.0), 2, "FFmpeg Decoded 16-bit PCM"
+
+
+def read_wav_any_depth(input_path, return_stereo=False, target_sr=48000):
+    """Read 8/16/24/32-bit PCM/Float WAV or compressed MP3/M4A/OGG/FLAC into float64 [-1, 1]."""
+    ext = os.path.splitext(str(input_path))[1].lower()
+    if ext in (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma", ".webm"):
+        return _decode_audio_with_ffmpeg(input_path, return_stereo=return_stereo, target_sr=target_sr)
+
+    with open(input_path, "rb") as handle:
+        header = handle.read(12)
+        if len(header) < 12 or header[:4] != b"RIFF" or header[8:12] != b"WAVE":
+            raise ValueError(f"Not a valid RIFF/WAVE file: {input_path}")
+        audio_fmt = 1
+        channels = 1
+        sample_rate = int(target_sr)
+        bits_per_sample = 16
+        data_bytes = b""
+        while True:
+            chunk_hdr = handle.read(8)
+            if len(chunk_hdr) < 8:
+                break
+            chunk_id, chunk_size = struct.unpack("<4sI", chunk_hdr)
+            chunk_payload = handle.read(chunk_size)
+            if chunk_size % 2 == 1:
+                handle.read(1)
+            if chunk_id == b"fmt " and len(chunk_payload) >= 16:
+                audio_fmt, channels, sample_rate, _, _, bits_per_sample = struct.unpack(
+                    "<HHIIHH", chunk_payload[:16]
+                )
+            elif chunk_id == b"data":
+                data_bytes = chunk_payload
+                break
+
+    if not data_bytes:
+        empty_shape = (0, 2) if return_stereo else 0
+        return (
+            int(sample_rate),
+            np.zeros(empty_shape, dtype=np.float64),
+            int(channels),
+            f"{bits_per_sample}-bit PCM",
+        )
+
+    if audio_fmt == 3 and bits_per_sample == 32:
+        raw = np.frombuffer(data_bytes, dtype="<f4").astype(np.float64)
+        bit_depth = "32-bit Float"
+    elif bits_per_sample == 8:
+        raw = (np.frombuffer(data_bytes, dtype=np.uint8).astype(np.float64) - 128.0) / 128.0
+        bit_depth = "8-bit PCM"
+    elif bits_per_sample == 16:
+        raw = np.frombuffer(data_bytes, dtype="<i2").astype(np.float64) / 32768.0
+        bit_depth = "16-bit PCM"
+    elif bits_per_sample == 24:
+        usable = (len(data_bytes) // 3) * 3
+        byte_arr = np.frombuffer(data_bytes[:usable], dtype=np.uint8).reshape(-1, 3)
+        signed = (
+            byte_arr[:, 0].astype(np.int32)
+            | (byte_arr[:, 1].astype(np.int32) << 8)
+            | (byte_arr[:, 2].astype(np.int32) << 16)
+        )
+        neg_mask = (signed & 0x800000) != 0
+        signed[neg_mask] -= 1 << 24
+        raw = signed.astype(np.float64) / 8388608.0
+        bit_depth = "24-bit PCM"
+    else:
+        signed32 = np.frombuffer(data_bytes, dtype="<i4").astype(np.float64)
+        max_abs = float(np.max(np.abs(signed32))) if signed32.size else 0.0
+        if 0.0 < max_abs <= 8388608.0:
+            raw = signed32 / 8388608.0
+            bit_depth = "24-bit PCM (32-bit container)"
+        else:
+            raw = signed32 / 2147483648.0
+            bit_depth = "32-bit PCM"
+
+    if channels > 1:
+        usable_frames = (len(raw) // channels) * channels
+        multichan = raw[:usable_frames].reshape(-1, channels)
+        if return_stereo:
+            return (
+                int(sample_rate),
+                np.clip(multichan[:, :2], -1.0, 1.0),
+                int(channels),
+                bit_depth,
+            )
+        mono = np.mean(multichan, axis=1)
+    else:
+        mono = raw
+        if return_stereo:
+            clipped = np.clip(mono, -1.0, 1.0)
+            return (
+                int(sample_rate),
+                np.column_stack((clipped, clipped)),
+                int(channels),
+                bit_depth,
+            )
+    return int(sample_rate), np.clip(mono, -1.0, 1.0), int(channels), bit_depth
+
+
+def _fast_boxcar_mean(signal, win):
+    """Fast O(N) chunked cumsum boxcar moving average matching centered mode='same' length."""
+    arr = np.asarray(signal, dtype=np.float64)
+    n = arr.shape[0]
+    w = max(1, int(win))
+    if n == 0 or w <= 1:
+        return arr.copy()
+    left_pad = w // 2
+    right_pad = (w - 1) // 2
+    padded = np.pad(arr, (left_pad, right_pad), mode="constant", constant_values=0.0)
+    out = np.empty(n, dtype=np.float64)
+    chunk_sz = 65536
+    inv_w = 1.0 / float(w)
+    for start in range(0, n, chunk_sz):
+        end = min(n, start + chunk_sz)
+        seg = padded[start : end + w - 1]
+        csum = np.empty(seg.shape[0] + 1, dtype=np.float64)
+        csum[0] = 0.0
+        np.cumsum(seg, out=csum[1:])
+        out[start:end] = (csum[w:] - csum[:-w]) * inv_w
+    return out
+
+
+def _classify_maqam_from_pitches(detected_hz):
+    """Find the closest 24-EDO Maqam in MAQAM_FREQS using minimum cents distance."""
+    if isinstance(detected_hz, (list, tuple, np.ndarray)):
+        vals = [float(v) for v in detected_hz if float(v) > 0.0]
+        if not vals:
+            return "saba"
+        detected_hz = float(np.median(vals))
+    if detected_hz <= 0.0:
+        return "saba"
+    best_maqam = "saba"
+    best_cents = 1e9
+    for maqam_name, freqs in MAQAM_FREQS.items():
+        for target_hz in freqs:
+            folded = float(detected_hz)
+            while folded > target_hz * 1.45:
+                folded *= 0.5
+            while folded < target_hz * 0.70:
+                folded *= 2.0
+            cents = abs(1200.0 * np.log2(max(folded, 1e-6) / target_hz))
+            if cents < best_cents:
+                best_cents = cents
+                best_maqam = maqam_name
+    return best_maqam
+
+
+def _extract_24edo_maqam_profile(mono, sample_rate):
+    """Batched FFT cadence-locked 24-EDO chroma & Maqam classifier."""
+    if len(mono) < 512:
+        return "bayati", 146.83, 0.0, [("bayati", 1.0)]
+    voc = butter_filter(mono, [90.0, min(3200.0, 0.45 * sample_rate)], sample_rate, btype="band", order=3)
+    win = max(256, int(0.12 * sample_rate))
+    hop = max(128, int(0.06 * sample_rate))
+    nfft = 16384
+    if len(voc) < win:
+        return "bayati", 146.83, 0.0, [("bayati", 1.0)]
+
+    freqs = np.fft.rfftfreq(nfft, d=1.0 / sample_rate)
+    lo = int(np.searchsorted(freqs, 90.0))
+    hi = int(np.searchsorted(freqs, min(420.0, 0.42 * sample_rate)))
+    hann = np.hanning(win)
+    nf = (len(voc) - win) // hop + 1
+    starts = np.arange(nf) * hop
+    win_offsets = np.arange(win)[None, :]
+    rms = np.empty(nf, dtype=np.float64)
+    for b0 in range(0, nf, 512):
+        b1 = min(nf, b0 + 512)
+        frames = voc[starts[b0:b1, None] + win_offsets]
+        rms[b0:b1] = np.sqrt(np.mean(frames * frames, axis=1))
+    gate = max(1e-4, 0.25 * float(np.percentile(rms, 90))) if nf > 0 else 1e-4
+
+    active_idx = np.where(rms >= gate)[0]
+    obs = []
+    if active_idx.size > 0:
+        for b0 in range(0, active_idx.size, 256):
+            batch = active_idx[b0 : b0 + 256]
+            frames = voc[starts[batch, None] + win_offsets] * hann[None, :]
+            specs = np.abs(np.fft.rfft(frames, n=nfft, axis=1))
+            lim = max(1, specs.shape[1] // 3)
+            s1 = specs[:, :lim]
+            mx = np.max(s1, axis=1, keepdims=True) + 1e-12
+            s2 = specs[:, ::2][:, :lim] / mx
+            s3 = specs[:, ::3][:, :lim] / mx
+            hscores = s1 * (0.35 + 0.45 * s2) * (0.45 + 0.35 * s3)
+            hi_lim = min(hi, hscores.shape[1] - 1)
+            if hi_lim <= lo:
+                continue
+            ks = lo + np.argmax(hscores[:, lo:hi_lim], axis=1)
+            for row_i, i_frame in enumerate(batch):
+                k = int(ks[row_i])
+                hs = hscores[row_i]
+                if 0 < k < len(hs) - 1:
+                    den = hs[k - 1] - 2.0 * hs[k] + hs[k + 1]
+                    dk = 0.5 * (hs[k - 1] - hs[k + 1]) / den if abs(den) > 1e-12 else 0.0
+                    dk = float(np.clip(dk, -0.5, 0.5))
+                    f0 = max(60.0, (k + dk) * (sample_rate / float(nfft)))
+                else:
+                    f0 = max(60.0, float(freqs[k]))
+                is_phrase_end = (i_frame + 2 < nf and rms[i_frame + 2] < 0.60 * rms[i_frame]) or (
+                    i_frame >= nf - 3
+                )
+                cad = 4.5 if is_phrase_end else 1.0
+                obs.append((24.0 * math.log2(f0 / 440.0), f0, float(rms[i_frame]), cad))
+
+    if not obs:
+        return "bayati", 146.83, 0.0, [("bayati", 1.0)]
+
+    med_f0 = float(np.median([item[1] for item in obs]))
+    h120 = np.zeros(120, dtype=np.float64)
+    cad24_global = np.zeros(24, dtype=np.float64)
+    for qt_val, _, r_val, cad_val in obs:
+        h120[int(round(qt_val * 5.0)) % 120] += r_val * cad_val
+        if cad_val > 1.5:
+            cad24_global[int(round(qt_val)) % 24] += r_val * cad_val
+    cad24_sum = float(cad24_global.sum())
+    qt_arr = np.array([item[0] for item in obs], dtype=np.float64)
+    r_arr = np.array([item[2] for item in obs], dtype=np.float64)
+
+    seen = {}
+    for a120 in np.argsort(h120)[::-1][:6]:
+        if h120[a120] <= 0.0:
+            continue
+        a_qt = a120 / 5.0
+        bins = (np.rint(qt_arr - a_qt).astype(np.int64)) % 24
+        ch24 = np.bincount(bins, weights=r_arr, minlength=24).astype(np.float64)
+        ch24 /= float(ch24.sum()) + 1e-9
+        if ch24[0] < 0.09:
+            continue
+        if cad24_sum > 1e-9:
+            a24 = int(round(a_qt)) % 24
+            cad_share = (
+                float(
+                    cad24_global[a24]
+                    + 0.5 * cad24_global[(a24 - 1) % 24]
+                    + 0.5 * cad24_global[(a24 + 1) % 24]
+                )
+                / cad24_sum
+            )
+            if cad_share < 0.10:
+                continue
+        else:
+            cad_share = float(ch24[0])
+        odd_qt = float(ch24[1::2].sum())
+        for mn, prof in _MAQAM_24EDO_TEMPLATES.items():
+            w_norm = float(sum(prof.values())) / 9.90
+            pos = sum(ch24[d] * (w / w_norm) for d, w in prof.items())
+            non_sc = sum(ch24[d] for d in range(24) if d not in prof)
+            has_qt = mn in QUARTER_TONE_EASTERN_MAQAMS
+            qt_bonus = 0.25 * odd_qt if has_qt else -0.25 * max(0.0, odd_qt - 0.12)
+            razor = 0.0
+            if mn == "saba":
+                razor = 0.45 * (ch24[8] - 0.5 * ch24[10])
+            elif mn == "bayati":
+                razor = 0.30 * (ch24[10] - ch24[8])
+            elif mn == "lami":
+                razor = 0.15 * cad_share - 0.35 * ch24[8]
+            sc = pos - 0.6 * non_sc + qt_bonus + razor + 0.12 * cad_share
+            if mn not in seen or sc > seen[mn][0]:
+                seen[mn] = (sc, odd_qt)
+
+    if not seen:
+        return _classify_maqam_from_pitches(med_f0), round(med_f0, 2), 0.0, [("bayati", 1.0)]
+    ranked = sorted([(val[0], name, val[1]) for name, val in seen.items()], reverse=True)
+    _, best_name, best_qt = ranked[0]
+    top3 = [(name, round(float(sc), 3)) for sc, name, _ in ranked[:3]]
+    return best_name, round(med_f0, 2), round(float(best_qt), 3), top3
+
+
+def _compute_dual_band_bpm(mono, sample_rate):
+    """Detect BPM via adaptive local-peak Sub-Chest (45-135Hz) + Fullband autocorrelation & Rubato detection."""
+    hop = max(1, int(0.02 * sample_rate))
+    n_frames = len(mono) // hop
+    if n_frames < 50:
+        return 60, "short_default", False, 0.0
+
+    def _band_acorr(sig):
+        frames = sig[: n_frames * hop].reshape(n_frames, hop)
+        env = np.sqrt(np.mean(frames**2, axis=1) + 1e-12)
+        on_raw = np.maximum(0.0, np.diff(env, prepend=env[0]))
+        loc = _fast_boxcar_mean(on_raw, max(5, int(0.45 / 0.02)))
+        onset = np.maximum(0.0, on_raw - loc)
+        onset -= np.mean(onset)
+        if float(np.std(onset)) <= 1e-7:
+            return 60, 0.0, 0.0, 0.0
+        ac = np.correlate(onset, onset, mode="full")[len(onset) - 1 :]
+        ac = ac / np.maximum(1, len(onset) - np.arange(len(ac)))
+        ac0 = max(float(ac[0]), 1e-12)
+        min_l = max(2, int((60.0 / 145.0) / 0.02))
+        max_l = min(len(ac) - 2, int((60.0 / 48.0) / 0.02))
+        if max_l <= min_l:
+            return 60, 0.0, 0.0, 0.0
+        pks = [
+            k
+            for k in range(min_l, max_l + 1)
+            if ac[k] >= ac[k - 1] and ac[k] >= ac[k + 1] and ac[k] > 0.0
+        ]
+        if not pks:
+            return 0, 0.0, 0.0, 0.0
+        best_l = max(pks, key=lambda k: ac[k])
+        if best_l * 2 <= max_l and ac[best_l * 2] >= 0.72 * ac[best_l]:
+            best_l *= 2
+        strength = float(ac[best_l]) / ac0
+        seg_ac = ac[min_l : max_l + 1]
+        prom = float(ac[best_l]) / max(float(np.median(np.abs(seg_ac))), 1e-9)
+        lag3 = int(round(best_l / 3.0))
+        lag2 = int(round(best_l / 2.0))
+        e3 = max(0.0, float(ac[lag3])) if 0 < lag3 < len(ac) else 0.0
+        e2 = max(0.0, float(ac[lag2])) if 0 < lag2 < len(ac) else 0.0
+        trip = e3 / max(e2 + e3, 1e-9)
+        return int(round(60.0 / (best_l * 0.02))), strength, prom, trip
+
+    low_sig = butter_filter(mono, [45.0, min(135.0, 0.45 * sample_rate)], sample_rate, btype="band", order=3)
+    b_low, st_low, pr_low, tr_low = _band_acorr(low_sig)
+    b_full, st_full, pr_full, tr_full = _band_acorr(mono)
+
+    if st_low >= 0.16 and b_low > 0:
+        return b_low, "sub_chest_45_135hz", False, round(tr_low, 3)
+    if len(mono) >= 12.0 * sample_rate and (
+        max(st_low, st_full) < 0.032 or (max(st_low, st_full) < 0.045 and max(pr_low, pr_full) < 4.5)
+    ):
+        return 0, "rubato_free_tempo", True, 0.0
+    if b_full > 0:
+        return b_full, "fullband_onset", False, round(tr_full, 3)
+    return 0 if len(mono) >= 12.0 * sample_rate else 60, "fallback", False, 0.0
+
+
+def _k_weight_signal(chan, sample_rate):
+    """Apply ITU-R BS.1770-4 Stage-1 (+4dB High Shelf) and Stage-2 (38.1Hz RLB HPF)."""
+    fs = float(max(8000, sample_rate))
+    db_gain = 3.999843853973347
+    vh = 10.0 ** (db_gain / 20.0)
+    vb = vh**0.4996667741545416
+    k0 = np.tan(np.pi * min(1681.974450955533, 0.44 * fs) / fs)
+    q_hs = 0.7071752369554196
+    a0_hs = 1.0 + k0 / q_hs + k0 * k0
+    b_hs = np.array(
+        [
+            (vh + vb * k0 / q_hs + k0 * k0) / a0_hs,
+            2.0 * (k0 * k0 - vh) / a0_hs,
+            (vh - vb * k0 / q_hs + k0 * k0) / a0_hs,
+        ]
+    )
+    a_hs = np.array([1.0, 2.0 * (k0 * k0 - 1.0) / a0_hs, (1.0 - k0 / q_hs + k0 * k0) / a0_hs])
+    stage1 = lfilter(b_hs, a_hs, chan)
+
+    k1 = np.tan(np.pi * 38.13547087602444 / fs)
+    q_hp = 0.5003270373238773
+    a0_hp = 1.0 + k1 / q_hp + k1 * k1
+    b_hp = np.array([1.0 / a0_hp, -2.0 / a0_hp, 1.0 / a0_hp])
+    a_hp = np.array([1.0, 2.0 * (k1 * k1 - 1.0) / a0_hp, (1.0 - k1 / q_hp + k1 * k1) / a0_hp])
+    return lfilter(b_hp, a_hp, stage1)
+
+
+def measure_ebu_r128_loudness(stereo, sample_rate):
+    """Measure ITU-R BS.1770-4 / EBU R128 Gated Integrated Loudness (LUFS), LRA & 4x True Peak."""
+    arr = np.asarray(stereo, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = np.column_stack((arr, arr))
+    if arr.shape[0] == 0:
+        return {"integrated_lufs": -70.0, "lra_lu": 0.0, "true_peak_dbtp": -120.0}
+
+    kw_l = _k_weight_signal(arr[:, 0], sample_rate)
+    kw_r = _k_weight_signal(arr[:, 1], sample_rate)
+    power_sum = kw_l**2 + kw_r**2
+
+    block_len = max(1, int(0.400 * sample_rate))
+    hop_len = max(1, int(0.100 * sample_rate))
+    if len(power_sum) <= block_len:
+        mean_pow = float(np.mean(power_sum) + 1e-12)
+        lufs = -0.691 + 10.0 * np.log10(mean_pow)
+        lra = 0.0
+    else:
+        csum = np.concatenate(([0.0], np.cumsum(power_sum)))
+        starts = np.arange(0, len(power_sum) - block_len + 1, hop_len)
+        block_pow = np.maximum((csum[starts + block_len] - csum[starts]) / float(block_len), 1e-12)
+        block_lufs = -0.691 + 10.0 * np.log10(block_pow)
+
+        abs_mask = block_lufs > -70.0
+        if not np.any(abs_mask):
+            lufs = float(np.mean(block_lufs))
+        else:
+            ungated_pow = float(np.mean(block_pow[abs_mask]))
+            rel_thresh = -0.691 + 10.0 * np.log10(ungated_pow) - 10.0
+            rel_mask = abs_mask & (block_lufs > rel_thresh)
+            gated_pow = float(np.mean(block_pow[rel_mask])) if np.any(rel_mask) else ungated_pow
+            lufs = -0.691 + 10.0 * np.log10(max(gated_pow, 1e-12))
+
+        st_mask = block_lufs > -70.0
+        if np.sum(st_mask) >= 4:
+            vals = block_lufs[st_mask]
+            lra = float(max(0.0, np.percentile(vals, 95) - np.percentile(vals, 10)))
+        else:
+            lra = 0.0
+
+    n_frames = arr.shape[0]
+    if n_frames >= 4:
+        peak_val = float(np.max(np.abs(arr)))
+        chunk_sz = max(4096, int(sample_rate * 10))
+        for start in range(0, n_frames, chunk_sz):
+            seg = arr[start : min(n_frames, start + chunk_sz)]
+            if seg.shape[0] < 4:
+                continue
+            xb = np.arange(seg.shape[0], dtype=np.float64)
+            xo = np.linspace(0.0, float(seg.shape[0] - 1), seg.shape[0] * 4)
+            peak_val = max(
+                peak_val,
+                float(np.max(np.abs(np.interp(xo, xb, seg[:, 0])))),
+                float(np.max(np.abs(np.interp(xo, xb, seg[:, 1])))),
+            )
+    else:
+        peak_val = float(np.max(np.abs(arr)))
+    dbtp = float(20.0 * np.log10(max(peak_val, 1e-9)))
+    return {
+        "integrated_lufs": round(lufs, 2),
+        "lra_lu": round(lra, 2),
+        "true_peak_dbtp": round(dbtp, 2),
+    }
+
+
+def _apply_lookahead_true_peak_limiter(stereo, sample_rate, ceiling_lin):
+    """Smooth lookahead soft-knee True-Peak brickwall limiter preventing hard sample clipping."""
+    if stereo.shape[0] == 0:
+        return stereo
+    mag = np.max(np.abs(stereo), axis=1)
+    needed_gain = np.where(mag > ceiling_lin, ceiling_lin / np.maximum(mag, 1e-9), 1.0)
+    win = min(len(needed_gain), max(1, int(0.012 * sample_rate)))
+    deficit = 1.0 - needed_gain
+    smooth_def = (_fast_boxcar_mean(deficit, win) * (float(win) / float(max(1, win // 2))))[: len(deficit)]
+    env_gain = np.clip(1.0 - smooth_def, 0.05, 1.0)
+    env_gain = np.minimum(env_gain, needed_gain)
+    limited = stereo * env_gain[:, np.newaxis]
+
+    n_frames = limited.shape[0]
+    chunk_sz = max(4096, int(sample_rate * 10))
+    peak_4x = float(np.max(np.abs(limited)))
+    if n_frames >= 4:
+        for start in range(0, n_frames, chunk_sz):
+            seg = limited[start : min(n_frames, start + chunk_sz)]
+            if seg.shape[0] < 4:
+                continue
+            xb = np.arange(seg.shape[0], dtype=np.float64)
+            xo = np.linspace(0.0, float(seg.shape[0] - 1), seg.shape[0] * 4)
+            peak_4x = max(
+                peak_4x,
+                float(np.max(np.abs(np.interp(xo, xb, seg[:, 0])))),
+                float(np.max(np.abs(np.interp(xo, xb, seg[:, 1])))),
+            )
+    if peak_4x > ceiling_lin and peak_4x > 0.0:
+        limited *= (ceiling_lin * 0.996) / peak_4x
+    return np.clip(limited, -ceiling_lin, ceiling_lin)
+
+
+def normalize_lufs_and_true_peak(stereo, sample_rate, target_lufs=-14.0, ceiling_dbtp=-1.0):
+    """Normalize stereo mix to exact ITU-R BS.1770-4 LUFS & True-Peak ceiling."""
+    if stereo.size == 0:
+        return stereo
+    ceiling = 10.0 ** (ceiling_dbtp / 20.0)
+    scaled = stereo.copy()
+    for _ in range(2):
+        stats = measure_ebu_r128_loudness(scaled, sample_rate)
+        gain_db = float(np.clip(target_lufs - stats["integrated_lufs"], -18.0, 24.0))
+        scaled = scaled * (10.0 ** (gain_db / 20.0))
+        scaled = _apply_lookahead_true_peak_limiter(scaled, sample_rate, ceiling)
+        if abs(target_lufs - measure_ebu_r128_loudness(scaled, sample_rate)["integrated_lufs"]) <= 0.25:
+            break
+    return scaled
+
+
+def _resolve_audio_input_mono(audio_path_or_mono, sample_rate=None):
+    """Load file path via read_wav_any_depth or wrap an in-memory 1D/2D NumPy array cleanly."""
+    if isinstance(audio_path_or_mono, (str, os.PathLike)):
+        sr, mono, _, _ = read_wav_any_depth(str(audio_path_or_mono), return_stereo=False)
+        return int(sr), np.asarray(mono, dtype=np.float64)
+    if sample_rate is None:
+        raise ValueError("sample_rate is required when passing an in-memory audio array.")
+    arr = np.asarray(audio_path_or_mono, dtype=np.float64)
+    if arr.ndim == 2:
+        arr = np.mean(arr, axis=1)
+    return int(sample_rate), arr
+
+
+def detect_extend_restart_loop(audio_path_or_mono, sample_rate=None, tail_window_sec=10.5):
+    """Detect accidental trailing restart loop & compute clean trim timestamp."""
+    sr, mono = _resolve_audio_input_mono(audio_path_or_mono, sample_rate=sample_rate)
+    duration_sec = round(len(mono) / max(1.0, float(sr)), 3)
+    hop = max(1, int(0.5 * sr))
+    n_hops = len(mono) // hop
+    if n_hops < 16:
+        return {
+            "tail_loop_detected": False,
+            "duration_sec": duration_sec,
+            "valley_sec": None,
+            "valley_dbfs": None,
+            "reentry_sec": None,
+            "reentry_jump_db": 0.0,
+            "recommended_trim_sec": None,
+        }
+
+    rms_db = np.array(
+        [
+            20.0 * math.log10(float(np.sqrt(np.mean(mono[i * hop : (i + 1) * hop] ** 2)) + 1e-9))
+            for i in range(n_hops)
+        ],
+        dtype=np.float64,
+    )
+    tail_bins = min(n_hops - 10, max(6, int(round(float(tail_window_sec) / 0.5))))
+    start_bin = max(10, n_hops - tail_bins)
+
+    for idx in range(start_bin, n_hops - 2):
+        val_db = float(rms_db[idx])
+        if val_db > -34.0:
+            continue
+        prev_slice = rms_db[max(0, idx - 10) : idx]
+        prev_active = float(np.percentile(prev_slice, 75)) if prev_slice.size > 0 else -18.0
+        if prev_active - val_db < 14.0:
+            continue
+        post_slice = rms_db[idx + 1 : min(n_hops, idx + 16)]
+        if post_slice.size == 0:
+            continue
+        post_peak_rel = int(np.argmax(post_slice))
+        post_peak_db = float(post_slice[post_peak_rel])
+        jump_db = post_peak_db - val_db
+        if jump_db >= 11.0 and post_peak_db > -28.0:
+            valley_sec = round(idx * 0.5, 2)
+            reentry_sec = round((idx + 1 + post_peak_rel) * 0.5, 2)
+            return {
+                "tail_loop_detected": True,
+                "duration_sec": duration_sec,
+                "valley_sec": valley_sec,
+                "valley_dbfs": round(val_db, 2),
+                "reentry_sec": reentry_sec,
+                "reentry_jump_db": round(jump_db, 2),
+                "recommended_trim_sec": round(max(1.0, valley_sec), 2),
+            }
+
+    return {
+        "tail_loop_detected": False,
+        "duration_sec": duration_sec,
+        "valley_sec": None,
+        "valley_dbfs": None,
+        "reentry_sec": None,
+        "reentry_jump_db": 0.0,
+        "recommended_trim_sec": None,
+    }
+
+
+def compute_mono_compatibility(stereo):
+    """Verify Mawkib PA Mono Check (L/R correlation & mono-sum energy retention)."""
+    arr = np.asarray(stereo, dtype=np.float64)
+    if arr.ndim == 1 or arr.shape[0] == 0:
+        return {"lr_phase_correlation": 1.0, "mono_energy_retention_db": 0.0, "mono_safe": True}
+    left = arr[:, 0]
+    right = arr[:, 1]
+    denom = math.sqrt(float(np.sum(left**2)) * float(np.sum(right**2))) + 1e-12
+    corr = float(np.clip(float(np.sum(left * right)) / denom, -1.0, 1.0))
+    mono_sum = 0.5 * (left + right)
+    stereo_pow = 0.5 * (float(np.mean(left**2)) + float(np.mean(right**2))) + 1e-12
+    mono_pow = float(np.mean(mono_sum**2)) + 1e-12
+    retention_db = round(10.0 * math.log10(mono_pow / stereo_pow), 2)
+    return {
+        "lr_phase_correlation": round(corr, 3),
+        "mono_energy_retention_db": retention_db,
+        "mono_safe": bool(corr >= 0.20 and retention_db >= -3.0),
+    }
+
+
+def measure_vocal_forward_waqar_balance(wav_path_or_stereo, sample_rate=None) -> dict:
+    """Measure Vocal-Forward Sovereignty (centered Mid 300-3400 Hz vs Side 300-3400 Hz)."""
+    if isinstance(wav_path_or_stereo, (str, os.PathLike)):
+        sr, arr, _, _ = read_wav_any_depth(str(wav_path_or_stereo), return_stereo=True)
+    else:
+        if sample_rate is None:
+            raise ValueError("sample_rate is required when passing an in-memory array.")
+        sr = int(sample_rate)
+        arr = np.asarray(wav_path_or_stereo, dtype=np.float64)
+
+    if arr.size < 64:
+        return {"lead_to_accompaniment_db": 18.0, "vocal_forward_waqar_passed": True, "minimum_required_db": 1.5}
+    if arr.ndim == 1:
+        return {"lead_to_accompaniment_db": 24.0, "vocal_forward_waqar_passed": True, "minimum_required_db": 1.5}
+
+    mid = 0.5 * (arr[:, 0] + arr[:, 1])
+    side = 0.5 * (arr[:, 0] - arr[:, 1])
+    hi_f = min(3400.0, 0.43 * float(sr))
+    lo_f = min(300.0, 0.25 * float(sr))
+    if hi_f <= lo_f + 40.0:
+        mid_v, side_v = mid, side
+    else:
+        mid_v = butter_filter(mid, [lo_f, hi_f], sr, btype="band", order=2)
+        side_v = butter_filter(side, [lo_f, hi_f], sr, btype="band", order=2)
+
+    mid_rms = float(np.sqrt(np.mean(mid_v**2))) + 1e-9
+    side_rms = float(np.sqrt(np.mean(side_v**2))) + 1e-9
+    ratio_db = round(min(40.0, 20.0 * math.log10(mid_rms / side_rms)), 2)
+    return {
+        "lead_to_accompaniment_db": ratio_db,
+        "vocal_forward_waqar_passed": bool(ratio_db >= 1.5),
+        "minimum_required_db": 1.5,
+    }
+
+
+def extract_reference_audio_profile(input_path):
+    """Reverse-engineer Dual-Band BPM, 24-EDO Maqam, EQ/Stereo & School at native 48 kHz."""
+    sample_rate, stereo, channels, bit_depth = read_wav_any_depth(input_path, return_stereo=True)
+    mono = np.mean(stereo, axis=1) if stereo.shape[0] > 0 else np.zeros(0, dtype=np.float64)
+    duration_sec = round(len(mono) / max(1.0, float(sample_rate)), 3)
+
+    loud_stats = measure_ebu_r128_loudness(stereo if channels > 1 else mono, sample_rate)
+    lufs_approx = loud_stats["integrated_lufs"]
+
+    mid = 0.5 * (stereo[:, 0] + stereo[:, 1]) if stereo.shape[0] > 0 else mono
+    side = 0.5 * (stereo[:, 0] - stereo[:, 1]) if stereo.shape[0] > 0 else np.zeros(0, dtype=np.float64)
+    mid_rms = float(np.sqrt(np.mean(mid * mid) + 1e-12)) if len(mid) else 1e-9
+    side_rms = float(np.sqrt(np.mean(side * side) + 1e-12)) if len(side) else 1e-9
+    side_mid_db = round(20.0 * math.log10(max(side_rms, 1e-9) / max(mid_rms, 1e-9)), 2)
+
+    full_rms = float(np.sqrt(np.mean(mono * mono) + 1e-12)) if len(mono) else 1e-9
+    peak_lin = float(np.max(np.abs(mono)) + 1e-12) if len(mono) else 1e-9
+    crest_db = round(20.0 * math.log10(peak_lin / full_rms), 2)
+    full_db = 20.0 * math.log10(max(full_rms, 1e-9))
+
+    def _rel_band_db(lo_hz, hi_hz):
+        if hi_hz >= 0.46 * sample_rate or lo_hz >= hi_hz or len(mono) < 256:
+            return None
+        filt = butter_filter(mono, [lo_hz, hi_hz], sample_rate, btype="band", order=3)
+        b_rms = float(np.sqrt(np.mean(filt * filt) + 1e-12))
+        return round(20.0 * math.log10(max(b_rms, 1e-9)) - full_db, 2)
+
+    spectral_bands = {
+        "sub_45_95_rel_db": _rel_band_db(45.0, 95.0),
+        "bass_95_220_rel_db": _rel_band_db(95.0, 220.0),
+        "mud_250_550_rel_db": _rel_band_db(250.0, 550.0),
+        "core_600_1800_rel_db": _rel_band_db(600.0, 1800.0),
+        "pres_1800_4500_rel_db": _rel_band_db(1800.0, 4500.0),
+        "sib_5500_8500_rel_db": _rel_band_db(5500.0, 8500.0),
+    }
+
+    closest_maqam, dom_hz, qt_ratio, maqam_top3 = _extract_24edo_maqam_profile(mono, sample_rate)
+    estimated_bpm, bpm_src, is_rubato, triplet_ratio = _compute_dual_band_bpm(mono, sample_rate)
+
+    if is_rubato or estimated_bpm == 0:
+        rec_mode = "nai"
+        school_guess = "School 04/01 (نعي منبري وموال حر مرسل)"
+        eff_bpm = None
+        prompt_desc = (
+            f"نعي حسيني منبري فردي مرسل حرّ الوزن بدون إيقاع على مقام {closest_maqam} بأرباع تون صوتية حزينة "
+            "(free-meter unmeasured rubato solo human vocal recitative)."
+        )
+    elif estimated_bpm >= 115:
+        rec_mode = "shoor"
+        school_guess = "School 05/09 (شور كربلائي متسارع)"
+        eff_bpm = estimated_bpm
+        prompt_desc = (
+            f"لطمية شور حسينية حماسية متسارعة على مقام {closest_maqam} بسرعة {eff_bpm} BPM "
+            "بنبض لطم صدر جماعي متزامن."
+        )
+    elif estimated_bpm >= 92:
+        rec_mode = "bahrani_haidari"
+        school_guess = "School 02/03 (الحيدري الموكبي المتسارع)"
+        eff_bpm = estimated_bpm
+        prompt_desc = f"لطمية حيدرية موكبية على مقام {closest_maqam} بسرعة {eff_bpm} BPM."
+    elif estimated_bpm >= 80:
+        rec_mode = "fazzaiya"
+        school_guess = "School 05/08 (فزاعية ووقفة عاشورائية)"
+        eff_bpm = estimated_bpm
+        prompt_desc = f"فزاعية ووقفة عاشورائية على مقام {closest_maqam} بسرعة {eff_bpm} BPM."
+    elif estimated_bpm >= 70 and triplet_ratio >= 0.26:
+        rec_mode = "bahrani_thulathi"
+        school_guess = "School 03/07 (اللطم الثلاثي البحراني)"
+        eff_bpm = estimated_bpm
+        prompt_desc = f"لطم ثلاثي بحراني موكبي على مقام {closest_maqam} بسرعة {eff_bpm} BPM."
+    elif estimated_bpm >= 70:
+        rec_mode = "bandari"
+        school_guess = "School 05/01 (درج موكبي ومشاية)"
+        eff_bpm = estimated_bpm
+        prompt_desc = f"درج موكبي حسيني على مقام {closest_maqam} بسرعة {eff_bpm} BPM."
+    elif estimated_bpm >= 63:
+        rec_mode = "studio_arranged"
+        school_guess = "School 06/01 (نزلة كربلائية أو حوارية استوديوية)"
+        eff_bpm = estimated_bpm
+        prompt_desc = f"نزلة حسينية وقورة على مقام {closest_maqam} بسرعة {eff_bpm} BPM."
+    else:
+        rec_mode = "thaqeel_muwazza"
+        school_guess = (
+            "School 04 (شجن ثقيل جنائزي)"
+            if estimated_bpm <= 57
+            else "School 01/02 (ثقيل موزع كربلائي/بحراني)"
+        )
+        eff_bpm = estimated_bpm
+        prompt_desc = f"لطمية ثقيلة شجية على مقام {closest_maqam} بسرعة {eff_bpm} BPM."
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "input_path": input_path,
+        "sample_rate": sample_rate,
+        "channels": channels,
+        "bit_depth": bit_depth,
+        "duration_sec": duration_sec,
+        "estimated_bpm": eff_bpm,
+        "tempo_mode": "free_rubato" if eff_bpm is None else "metered",
+        "bpm_source": bpm_src,
+        "is_rubato_free_tempo": is_rubato,
+        "triplet_swing_ratio": triplet_ratio,
+        "estimated_fundamental_hz": round(dom_hz, 2),
+        "closest_maqam": closest_maqam,
+        "maqam_top3_candidates": maqam_top3,
+        "quarter_tone_energy_ratio": qt_ratio,
+        "integrated_lufs": loud_stats["integrated_lufs"],
+        "integrated_lufs_approx": lufs_approx,
+        "lra_lu": loud_stats["lra_lu"],
+        "crest_factor_db": crest_db,
+        "side_mid_stereo_db": side_mid_db,
+        "spectral_bands_rel_db": spectral_bands,
+        "closest_master_school": school_guess,
+        "recommended_dsp_mode": rec_mode,
+        "recommended_sound_prompt": prompt_desc,
+    }
+
+
+def suppress_whip_snap_transients(signal, sample_rate):
+    """Crossover (>1.85 kHz) fast/slow transient ratio suppressor for AI rim/whip-snaps."""
+    if len(signal) < 64 or sample_rate <= 8000:
+        return signal
+    low_mid = butter_filter(signal, 1850.0, sample_rate, btype="low", order=2)
+    snap_band = butter_filter(signal, 1850.0, sample_rate, btype="high", order=2)
+    env = np.abs(snap_band)
+    fast_win = max(1, int(0.003 * sample_rate))
+    slow_win = max(fast_win + 2, int(0.240 * sample_rate))
+    fast_env = _fast_boxcar_mean(env, fast_win)
+    slow_env = _fast_boxcar_mean(env, slow_win) + 1e-7
+    med_hi = float(np.median(env) + 1e-7)
+    ratio = np.maximum(fast_env / slow_env, fast_env / (2.2 * med_hi))
+    thresh = 1.45
+    gain = np.where(ratio > thresh, np.clip((thresh / (ratio + 1e-9)) ** 1.85, 0.10, 1.0), 1.0)
+    smooth_gain = _fast_boxcar_mean(gain, max(1, int(0.004 * sample_rate)))
+    return low_mid + snap_band * smooth_gain
+
+
+def strip_ai_percussion_from_vocal(signal, sample_rate):
+    """Attenuate AI sub-thumps (<105Hz), <25ms snare-body pops & whip-snap transients."""
+    de_snapped = suppress_whip_snap_transients(signal, sample_rate)
+    cleaned = butter_filter(de_snapped, 105.0, sample_rate, btype="high", order=4)
+    fast_win = max(1, int(0.005 * sample_rate))
+    slow_win = max(fast_win + 2, int(0.075 * sample_rate))
+
+    sq = cleaned**2
+    fast_rms = np.sqrt(np.maximum(_fast_boxcar_mean(sq, fast_win), 1e-12))
+    slow_rms = np.sqrt(np.maximum(_fast_boxcar_mean(sq, slow_win), 1e-12))
+
+    ratio = fast_rms / (slow_rms + 1e-6)
+    transient_gain = np.where(ratio > 1.72, np.clip((1.72 / np.maximum(ratio, 1e-6)) ** 1.35, 0.22, 1.0), 1.0)
+    smooth_win = max(1, int(0.004 * sample_rate))
+    smooth_gain = _fast_boxcar_mean(transient_gain, smooth_win)
+    declicked = cleaned * smooth_gain
+    return butter_filter(declicked, min(11500.0, 0.46 * sample_rate), sample_rate, btype="low", order=2)
+
+
+def apply_noise_print_restoration(signal, sample_rate):
+    """Suppress background floor in quiet frames while preserving natural consonant breath."""
+    win = max(1, int(0.025 * sample_rate))
+    sq = signal**2
+    rms_env = np.sqrt(np.maximum(_fast_boxcar_mean(sq, win), 1e-12))
+    noise_floor = float(np.percentile(rms_env, 10))
+    threshold = max(noise_floor * 1.5, 1e-5)
+    gate_gain = np.clip(rms_env / threshold, 0.45, 1.0)
+    smooth = max(1, int(0.015 * sample_rate))
+    gate_smooth = _fast_boxcar_mean(gate_gain, smooth)
+    return signal * gate_smooth
+
+
+def apply_vocal_eq(signal, sample_rate, preserve_chest_thud=False):
+    """Apply calibrated EQ (mud notch @ 450Hz, pharyngeal 1.2kHz, presence)."""
+    hpf_hz = 42.0 if preserve_chest_thud else 84.0
+    out = butter_filter(signal, hpf_hz, sample_rate, btype="high", order=2 if preserve_chest_thud else 4)
+    if 450.0 < 0.45 * sample_rate:
+        b_mud, a_mud = iirnotch(450.0, 2.2, sample_rate)
+        out = 0.72 * out + 0.28 * lfilter(b_mud, a_mud, out)
+    if 2500.0 < 0.45 * sample_rate:
+        b_harsh, a_harsh = iirnotch(2500.0, 3.8, sample_rate)
+        out = 0.88 * out + 0.12 * lfilter(b_harsh, a_harsh, out)
+    core = butter_filter(out, [900.0, min(1750.0, 0.43 * sample_rate)], sample_rate, btype="band", order=2)
+    presence = butter_filter(out, [1850.0, min(4300.0, 0.44 * sample_rate)], sample_rate, btype="band", order=2)
+    warm = (
+        butter_filter(out, [95.0, min(190.0, 0.42 * sample_rate)], sample_rate, btype="band", order=2)
+        if preserve_chest_thud
+        else 0.0
+    )
+    return out + 0.14 * core + (0.14 if preserve_chest_thud else 0.18) * presence + (0.08 * warm if preserve_chest_thud else 0.0)
+
+
+def apply_arabic_deesser(signal, sample_rate, threshold_ratio=0.35, max_atten_db=4.5):
+    """Dynamically tame 5.5-8.5kHz Arabic sibilance (ص/س/ش)."""
+    if len(signal) < 64 or sample_rate <= 18500:
+        return signal
+    hi_cut = min(8500.0, 0.45 * sample_rate)
+    if hi_cut <= 5600.0:
+        return signal
+    sib_band = butter_filter(signal, [5500.0, hi_cut], sample_rate, btype="band", order=3)
+    fast_win = max(1, int(0.008 * sample_rate))
+    slow_win = max(fast_win + 2, int(0.080 * sample_rate))
+    sib_rms = np.sqrt(np.maximum(_fast_boxcar_mean(sib_band**2, fast_win), 1e-12))
+    full_rms = np.sqrt(np.maximum(_fast_boxcar_mean(signal**2, slow_win), 1e-12))
+    thresh = np.maximum(1e-4, threshold_ratio * full_rms)
+    excess = np.maximum(0.0, sib_rms / np.maximum(thresh, 1e-6) - 1.0)
+    min_gain = 10.0 ** (-abs(max_atten_db) / 20.0)
+    gain = np.clip(1.0 / (1.0 + 0.85 * excess), min_gain, 1.0)
+    return (signal - sib_band) + sib_band * gain
+
+
+def apply_optical_vocal_compressor(signal, sample_rate, threshold_db=-20.0, ratio=2.2):
+    """Gentle RMS optical vocal leveler tightening LRA toward 6-9 LU studio sweet spot."""
+    if len(signal) < 64:
+        return signal
+    win = max(1, int(0.080 * sample_rate))
+    rms = np.sqrt(np.maximum(_fast_boxcar_mean(signal**2, win), 1e-12))
+    rms_db = 20.0 * np.log10(np.maximum(rms, 1e-6))
+    over_db = np.maximum(0.0, rms_db - threshold_db)
+    reduced_db = over_db * (1.0 - 1.0 / max(ratio, 1.0))
+    gain = 10.0 ** (-reduced_db / 20.0)
+    smooth_win = max(1, int(0.040 * sample_rate))
+    gain_smooth = _fast_boxcar_mean(gain, smooth_win)
+    return signal * gain_smooth
+
+
+def apply_track01_dammam_eq(signal, sample_rate):
+    """Shape Track 01 Dammam sub-punch (55-90Hz) and remove boxy mid mud."""
+    low_body = butter_filter(signal, 160.0, sample_rate, btype="low", order=2)
+    if 260.0 < 0.46 * sample_rate:
+        b_box, a_box = iirnotch(260.0, 2.2, sample_rate)
+        cleaned = lfilter(b_box, a_box, signal)
+    else:
+        cleaned = signal
+    return 0.75 * cleaned + 0.35 * low_body
+
+
+def compute_smart_sidechain_ducking(vocal_signal, sample_rate, duck_db=-3.0, threshold_dbfs=-28.0):
+    """Compute smooth RMS sidechain ducking envelope when Radood exceeds threshold_dbfs."""
+    win = max(1, int(0.050 * sample_rate))
+    rms = np.sqrt(np.maximum(_fast_boxcar_mean(vocal_signal**2, win), 1e-12))
+    thresh_lin = 10.0 ** (threshold_dbfs / 20.0)
+    min_gain = 10.0 ** (duck_db / 20.0)
+    active = np.clip((rms - thresh_lin) / max(thresh_lin * 2.0, 1e-6), 0.0, 1.0)
+    raw_gain = 1.0 - active * (1.0 - min_gain)
+    rel_win = max(1, int(0.080 * sample_rate))
+    return _fast_boxcar_mean(raw_gain, rel_win)
+
+
+def compute_tempo_synced_delay_ms(bpm, mode="latm"):
+    """Compute BPM-locked analog tape delay time in milliseconds (180-440ms)."""
+    if bpm is None or float(bpm) <= 0.0 or mode in ("mawal", "nai"):
+        return 420.0
+    beat_ms = 60000.0 / float(bpm)
+    delay_ms = beat_ms * 0.25 if beat_ms > 700.0 else beat_ms * 0.5
+    return float(np.clip(delay_ms, 180.0, 440.0))
+
+
+def apply_dynacord_echo(signal, sample_rate, delay_ms=285.0, feedback=0.26, wet=0.20):
+    """Apply warm band-limited Husseiniya Dynacord analog tape echo."""
+    delay_samples = max(1, int((delay_ms / 1000.0) * sample_rate))
+    echo_buf = np.zeros(len(signal) + delay_samples * 3, dtype=np.float64)
+    echo_buf[: len(signal)] = signal
+    for tap in range(1, 4):
+        gain = (feedback**tap) * wet
+        start = tap * delay_samples
+        echo_buf[start : start + len(signal)] += gain * signal
+    trimmed = echo_buf[: len(signal)]
+    warm_echo = butter_filter(trimmed - signal, [180.0, 2800.0], sample_rate, btype="band", order=2)
+    return signal + warm_echo
+
+
+def apply_husseiniya_reverb(signal, sample_rate, rt60_sec=2.8, pre_delay_ms=24.0, wet=0.22, seed=4850):
+    """Apply sacred Husseiniya dome impulse response with discrete early reflections + smooth tail."""
+    ir_len = max(16, int(min(rt60_sec, 3.8) * sample_rate))
+    rng = np.random.default_rng(int(seed))
+    t_ir = np.linspace(0.0, rt60_sec, ir_len, endpoint=False)
+    attack = 1.0 - np.exp(-35.0 * t_ir)
+    decay = np.exp(-6.91 * t_ir / max(rt60_sec, 0.2))
+    ir = rng.normal(0.0, 1.0, ir_len) * attack * decay
+    for tap_ms, tap_amp in ((11.0, 0.28), (19.0, 0.21), (29.0, 0.16), (43.0, 0.11)):
+        idx = int((tap_ms / 1000.0) * sample_rate)
+        if idx < ir_len:
+            ir[idx] += tap_amp
+    ir = butter_filter(ir, [140.0, min(5200.0, 0.44 * sample_rate)], sample_rate, btype="band", order=2)
+    norm = float(np.sqrt(np.sum(ir**2)) + 1e-9)
+    ir /= norm
+
+    pre_samples = max(0, int((pre_delay_ms / 1000.0) * sample_rate))
+    convolved = fftconvolve(signal, ir)[: len(signal)]
+    if 0 < pre_samples < len(convolved):
+        convolved = np.concatenate((np.zeros(pre_samples, dtype=np.float64), convolved[:-pre_samples]))
+    return (1.0 - wet) * signal + wet * convolved
+
+
+def detect_vocal_onset_offset_samples(vocal_signal, sample_rate):
+    """Detect first active Radood vocal onset so percussion locks onto phrase entry."""
+    threshold = max(0.04 * float(np.max(np.abs(vocal_signal)) + 1e-9), 1e-4)
+    idx = np.where(np.abs(vocal_signal) >= threshold)[0]
+    if idx.size == 0:
+        return 0
+    return min(int(idx[0]), int(0.5 * sample_rate))
+
+
+def _load_optional_sample_hit(samples_dir, name, sample_rate):
+    """Load an optional external one-shot WAV from samples_dir if present."""
+    if not samples_dir:
+        return None
+    candidate = os.path.join(samples_dir, f"{name}.wav")
+    if not os.path.isfile(candidate):
+        return None
+    sr_hit, mono_hit, _, _ = read_wav_any_depth(candidate)
+    if sr_hit == sample_rate or mono_hit.size < 4:
+        return mono_hit
+    new_len = max(4, int(len(mono_hit) * (float(sample_rate) / float(sr_hit))))
+    x_old = np.linspace(0.0, 1.0, len(mono_hit))
+    x_new = np.linspace(0.0, 1.0, new_len)
+    return np.interp(x_new, x_old, mono_hit)
+
+
+def synthesize_percussion_hit(sample_rate, kind="latm", variant_idx=0, samples_dir=None):
+    """Synthesize organic round-robin Husseini percussion hits (Latm, Dammam, Zanjeel, Tasa, Breath)."""
+    vel_jit = 0.94 + 0.06 * np.cos(float(variant_idx) * 1.3)
+    ext = _load_optional_sample_hit(samples_dir, kind, sample_rate)
+    if ext is not None:
+        return ext * vel_jit
+
+    rng = np.random.default_rng(4850 + int(variant_idx) * 19)
+    pitch_jit = 1.0 + 0.015 * np.sin(float(variant_idx) * 1.7)
+    dur = 0.24
+    num_samples = max(4, int(dur * sample_rate))
+    t_vec = np.linspace(0.0, dur, num_samples, endpoint=False) * pitch_jit
+    out_sig = None
+
+    if kind == "dammam":
+        freq_env = 88.0 * np.exp(-14.0 * t_vec) + 48.0
+        body = np.sin(2.0 * np.pi * freq_env * t_vec) * np.exp(-10.5 * t_vec)
+        out_sig = vel_jit * apply_track01_dammam_eq(0.90 * body, sample_rate)
+    elif kind == "zanjeel":
+        noise = rng.normal(0.0, 1.0, num_samples)
+        metallic = butter_filter(noise, 2100.0, sample_rate, btype="high", order=2)
+        out_sig = vel_jit * 0.44 * metallic * np.exp(-22.0 * t_vec)
+    elif kind == "tasa":
+        cym = (
+            0.5 * np.sin(2.0 * np.pi * 880.0 * t_vec)
+            + 0.35 * np.sin(2.0 * np.pi * 1345.0 * t_vec)
+            + 0.30 * rng.normal(0.0, 1.0, num_samples)
+        )
+        ring = butter_filter(cym, 1600.0, sample_rate, btype="high", order=2)
+        out_sig = vel_jit * 0.36 * ring * np.exp(-14.0 * t_vec)
+    elif kind == "breath":
+        air = rng.normal(0.0, 1.0, num_samples)
+        shaped_air = butter_filter(air, [240.0, 1400.0], sample_rate, btype="band", order=2)
+        env = np.sin(np.pi * np.linspace(0.0, 1.0, num_samples)) ** 1.5
+        out_sig = vel_jit * 0.16 * shaped_air * env
+    elif kind in ("heavy_clip", "thaqeel_muwazza", "bahrani_muthakkal"):
+        chest_low = np.sin(2.0 * np.pi * (52.0 + 18.0 * np.exp(-24.0 * t_vec)) * t_vec) * np.exp(-11.0 * t_vec)
+        sub_hum = np.sin(2.0 * np.pi * 46.0 * t_vec) * (1.0 - np.exp(-28.0 * t_vec)) * np.exp(-8.0 * t_vec)
+        palm_meat = butter_filter(
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-32.0 * t_vec), [140.0, 520.0], sample_rate, btype="band", order=2
+        )
+        out_sig = vel_jit * (0.72 * chest_low + 0.36 * sub_hum + 0.28 * palm_meat)
+    elif kind in ("bahrani_fast", "bahrani_haidari", "bahrani_waqfa", "fazzaiya"):
+        chest_core = np.sin(2.0 * np.pi * (60.0 + 14.0 * np.exp(-28.0 * t_vec)) * t_vec) * np.exp(-15.0 * t_vec)
+        palm_thump = butter_filter(
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-30.0 * t_vec), [180.0, 780.0], sample_rate, btype="band", order=2
+        )
+        out_sig = vel_jit * (0.74 * chest_core + 0.34 * palm_thump)
+    elif kind in ("studio_arranged", "bahrani_thulathi", "bahrani_rubai"):
+        sub_kick = np.sin(2.0 * np.pi * 55.0 * t_vec) * np.exp(-14.0 * t_vec)
+        palm_body = butter_filter(
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-36.0 * t_vec), [160.0, 620.0], sample_rate, btype="band", order=2
+        )
+        out_sig = vel_jit * (0.72 * sub_kick + 0.26 * palm_body)
+    else:
+        sub_thud = np.sin(2.0 * np.pi * 55.0 * t_vec) * np.exp(-15.0 * t_vec)
+        skin_slap = butter_filter(
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-34.0 * t_vec), [180.0, 750.0], sample_rate, btype="band", order=2
+        )
+        out_sig = vel_jit * (0.80 * sub_thud + 0.24 * skin_slap)
+    return out_sig
+
+
+def _add_hit_at(bed, hit, pos, gain=1.0):
+    """Mix a one-shot percussion array safely into bed at sample index pos."""
+    if pos < 0 or pos >= len(bed):
+        return
+    end = min(len(bed), pos + len(hit))
+    bed[pos:end] += gain * hit[: end - pos]
+
+
+def build_rhythm_bed(
+    num_samples,
+    sample_rate,
+    mode="latm",
+    bpm=60.0,
+    offset_samples=0,
+    swing=0.0,
+    samples_dir=None,
+    vocal_signal=None,
+):
+    """Build 21-mode round-robin Husseiniya percussion bed with optional vocal-envelope gating."""
+    bed = np.zeros(num_samples, dtype=np.float64)
+    if bpm is None or float(bpm) <= 0.0 or mode in ("vocal_pure_master", "mawal", "nai") or num_samples <= 0:
+        return bed
+
+    beat_samples = max(1, int((60.0 / float(bpm)) * sample_rate))
+    rr_count = 4
+    hit_kind = mode if mode not in ("zanjeel_iraqi", "zanjeel_bahrani", "bandari", "shoor") else "latm"
+    main_bank = [
+        synthesize_percussion_hit(sample_rate, kind=hit_kind, variant_idx=i, samples_dir=samples_dir)
+        for i in range(rr_count)
+    ]
+    dammam_bank = [
+        synthesize_percussion_hit(sample_rate, kind="dammam", variant_idx=i, samples_dir=samples_dir)
+        for i in range(rr_count)
+    ]
+    zanjeel_bank = [
+        synthesize_percussion_hit(sample_rate, kind="zanjeel", variant_idx=i, samples_dir=samples_dir)
+        for i in range(rr_count)
+    ]
+    tasa_bank = [
+        synthesize_percussion_hit(sample_rate, kind="tasa", variant_idx=i, samples_dir=samples_dir)
+        for i in range(rr_count)
+    ]
+    breath_bank = [
+        synthesize_percussion_hit(sample_rate, kind="breath", variant_idx=i, samples_dir=samples_dir)
+        for i in range(rr_count)
+    ]
+
+    swing_clamped = float(np.clip(swing, 0.0, 0.45))
+    beat_idx = 0
+    cursor = int(max(0, offset_samples))
+
+    while cursor < num_samples:
+        rr = beat_idx % rr_count
+        if mode == "bahrani_thulathi":
+            step_in_bar = beat_idx % 3
+            if step_in_bar == 0:
+                _add_hit_at(bed, main_bank[rr], cursor, gain=1.08)
+                _add_hit_at(bed, main_bank[(rr + 1) % rr_count], cursor + int(0.36 * beat_samples), gain=0.82)
+            elif step_in_bar == 1:
+                _add_hit_at(bed, main_bank[rr], cursor, gain=0.92)
+                _add_hit_at(bed, main_bank[(rr + 2) % rr_count], cursor + int(0.66 * beat_samples), gain=0.68)
+            else:
+                _add_hit_at(bed, breath_bank[rr], cursor, gain=0.84)
+        elif mode == "bahrani_rubai":
+            accent = 1.18 if (beat_idx % 4 == 3) else 0.92
+            _add_hit_at(bed, main_bank[rr], cursor, gain=accent)
+        elif mode == "zanjeel_iraqi":
+            _add_hit_at(bed, dammam_bank[rr], cursor, gain=0.95)
+            off = cursor + int((0.5 + 0.25 * swing_clamped) * beat_samples)
+            _add_hit_at(bed, zanjeel_bank[rr], off, gain=0.85)
+            if beat_idx % 2 == 1:
+                _add_hit_at(bed, tasa_bank[rr], cursor, gain=0.55)
+        elif mode == "zanjeel_bahrani":
+            _add_hit_at(bed, dammam_bank[rr], cursor, gain=0.92)
+            _add_hit_at(bed, dammam_bank[(rr + 1) % rr_count], cursor + int(0.33 * beat_samples), gain=0.65)
+            _add_hit_at(bed, zanjeel_bank[rr], cursor + int(0.66 * beat_samples), gain=0.82)
+            if beat_idx % 4 == 3:
+                _add_hit_at(bed, tasa_bank[rr], cursor, gain=0.55)
+        elif mode == "bandari":
+            _add_hit_at(bed, dammam_bank[rr], cursor, gain=0.88)
+            sub_pos = cursor + int((0.66 + 0.12 * swing_clamped) * beat_samples)
+            _add_hit_at(bed, main_bank[rr], sub_pos, gain=0.72)
+        elif mode == "shoor":
+            jitter = int(((rr - 1.5) * 0.0025) * sample_rate)
+            _add_hit_at(bed, main_bank[rr], max(0, cursor + jitter), gain=0.96)
+            _add_hit_at(bed, main_bank[(rr + 1) % rr_count], cursor + beat_samples // 2, gain=0.80)
+            _add_hit_at(bed, breath_bank[rr], cursor + beat_samples // 2, gain=0.92)
+        elif mode == "fazzaiya":
+            _add_hit_at(bed, main_bank[rr], cursor, gain=0.98)
+            _add_hit_at(bed, main_bank[(rr + 1) % rr_count], cursor + int(0.5 * beat_samples), gain=0.62)
+        elif mode == "studio_arranged":
+            _add_hit_at(bed, main_bank[rr], cursor, gain=0.95)
+            _add_hit_at(bed, main_bank[(rr + 1) % rr_count], cursor + beat_samples // 2, gain=0.35)
+        else:
+            _add_hit_at(bed, main_bank[rr], cursor, gain=0.92)
+            _add_hit_at(bed, breath_bank[rr], cursor + beat_samples // 2, gain=0.34)
+
+        cursor += beat_samples
+        beat_idx += 1
+
+    if vocal_signal is not None and 0 < num_samples == len(vocal_signal):
+        win = min(num_samples, max(1, int(0.85 * sample_rate)))
+        v_rms = np.sqrt(np.maximum(_fast_boxcar_mean(vocal_signal**2, win)[:num_samples], 1e-12))
+        v_gate = np.clip((v_rms - 0.008) / 0.015, 0.15, 1.0)
+        bed *= v_gate
+
+    return bed
+
+
+def _generate_rosenberg_glottal_source(num_samples, sample_rate, freq_hz):
+    """Synthesize organic human vocal-fold Rosenberg glottal pulse train."""
+    t_vec = np.arange(num_samples, dtype=np.float64) / float(sample_rate)
+    vibrato = 1.0 + 0.003 * np.sin(2.0 * np.pi * 5.2 * t_vec)
+    phase = np.mod(t_vec * freq_hz * vibrato, 1.0)
+    open_q = 0.45
+    close_q = 0.16
+    glottal = np.zeros_like(phase)
+    open_mask = phase < open_q
+    close_mask = (phase >= open_q) & (phase < open_q + close_q)
+    glottal[open_mask] = 0.5 * (1.0 - np.cos(np.pi * phase[open_mask] / open_q))
+    glottal[close_mask] = np.cos(0.5 * np.pi * (phase[close_mask] - open_q) / close_q)
+    glottal -= np.mean(glottal)
+    return glottal
+
+
+def _apply_ahaat_formant_resonators(source, sample_rate):
+    """Shape glottal source through pharyngeal Arabic /aː/ vowel formants."""
+    f1 = butter_filter(source, [580.0, 880.0], sample_rate, btype="band", order=2)
+    f2 = butter_filter(source, [940.0, 1280.0], sample_rate, btype="band", order=2)
+    f3 = butter_filter(source, [2150.0, 2750.0], sample_rate, btype="band", order=2)
+    return 0.58 * f1 + 0.30 * f2 + 0.12 * f3
+
+
+def estimate_singer_tonic_root_hz(mono, sample_rate, fallback_hz=110.0):
+    """Detect singer's actual fundamental tonic and fold into bass register [73, 146] Hz."""
+    if len(mono) < 256:
+        return float(fallback_hz)
+    _, med_f0, _, _ = _extract_24edo_maqam_profile(mono, sample_rate)
+    root_hz = float(med_f0) if med_f0 and med_f0 > 40.0 else float(fallback_hz)
+    while root_hz > 146.0:
+        root_hz *= 0.5
+    while root_hz < 73.0:
+        root_hz *= 2.0
+    return round(root_hz, 2)
+
+
+def build_vocal_pulse_locked_chest_latm(mono, sample_rate, mode="thaqeel_muwazza", target_bpm=60.0):
+    """Derive < 460 Hz bare-palm chest impacts directly from vocal/Raddada pulse peaks."""
+    num_samples = len(mono)
+    if num_samples == 0 or target_bpm is None or float(target_bpm) <= 0.0:
+        return np.zeros(max(0, num_samples), dtype=np.float64), 0
+    low_vocal = butter_filter(mono, [105.0, 420.0], sample_rate, btype="band", order=2)
+    win = max(1, int(0.065 * sample_rate))
+    env = np.sqrt(np.maximum(0.0, _fast_boxcar_mean(low_vocal**2, win)))
+    beat_sec = 60.0 / max(30.0, min(145.0, float(target_bpm)))
+    min_gap = max(1, int(0.76 * beat_sec * sample_rate))
+    max_gap = max(min_gap + 1, int(1.42 * beat_sec * sample_rate))
+    step_samples = max(1, int(beat_sec * sample_rate))
+    med_env = float(np.median(env) + 1e-8)
+    start_idx = detect_vocal_onset_offset_samples(mono, sample_rate)
+    hit_positions = []
+    pos = start_idx
+    while pos < num_samples - int(0.45 * sample_rate):
+        win_s = max(start_idx, pos - int(0.28 * step_samples))
+        win_e = min(num_samples - 1, pos + int(0.32 * step_samples))
+        if win_e <= win_s:
+            break
+        local_peak = win_s + int(np.argmax(env[win_s:win_e]))
+        if env[local_peak] >= 0.45 * med_env:
+            if not hit_positions or (local_peak - hit_positions[-1]) >= min_gap:
+                hit_positions.append(local_peak)
+                pos = local_peak + step_samples
+            else:
+                pos += step_samples
+        else:
+            if hit_positions and (pos - hit_positions[-1]) <= max_gap:
+                hit_positions.append(pos)
+            pos += step_samples
+
+    hit_kind = "latm" if mode == "wahda" else "thaqeel_muwazza"
+    chest_hit = synthesize_percussion_hit(sample_rate, kind=hit_kind)
+    chest_hit = butter_filter(chest_hit, 460.0, sample_rate, btype="low", order=2)
+    bed = np.zeros(num_samples, dtype=np.float64)
+    for idx, hit_pos in enumerate(hit_positions):
+        vel = 0.88 if (idx % 2 == 0) else 0.72
+        _add_hit_at(bed, chest_hit, hit_pos, gain=vel)
+        if mode in ("shoor", "fazzaiya") and idx % 2 == 1:
+            _add_hit_at(bed, chest_hit, hit_pos + int(0.26 * step_samples), gain=0.45)
+    return bed, len(hit_positions)
+
+
+def synthesize_ahaat_drone(num_samples, sample_rate, maqam="saba", tonic_hz=None):
+    """Synthesize 24-EDO human pharyngeal Ahaat pad locked to singer tonic f0."""
+    if num_samples <= 0:
+        return np.zeros(0, dtype=np.float64)
+    freqs = list(MAQAM_FREQS.get(maqam.lower(), MAQAM_FREQS["saba"]))
+    if tonic_hz is not None and float(tonic_hz) > 40.0:
+        scale_ratio = float(tonic_hz) / float(freqs[0])
+        freqs = [f * scale_ratio for f in freqs]
+    root_tonic_hz = freqs[0]
+    modal_2nd_hz = freqs[1]
+    fourth_hz = freqs[2]
+    detune_cents = (-4.0, 0.0, 4.0)
+    t_vec = np.arange(num_samples, dtype=np.float64) / float(sample_rate)
+    modal_sway = 0.5 * (1.0 - np.cos(2.0 * np.pi * 0.11 * t_vec))
+
+    ensemble = np.zeros(num_samples, dtype=np.float64)
+    for cents in detune_cents:
+        ratio = 2.0 ** (cents / 1200.0)
+        v_tonic = _generate_rosenberg_glottal_source(num_samples, sample_rate, root_tonic_hz * ratio)
+        v_second = _generate_rosenberg_glottal_source(num_samples, sample_rate, modal_2nd_hz * ratio)
+        v_fourth = _generate_rosenberg_glottal_source(num_samples, sample_rate, fourth_hz * ratio)
+        ensemble += 0.62 * v_tonic + 0.24 * (1.0 - 0.35 * modal_sway) * v_fourth + 0.14 * modal_sway * v_second
+
+    shaped = _apply_ahaat_formant_resonators(ensemble / float(len(detune_cents)), sample_rate)
+    breath_lfo = 0.78 + 0.22 * np.sin(2.0 * np.pi * 0.22 * t_vec)
+    peak = float(np.max(np.abs(shaped)) + 1e-9)
+    return 0.18 * (shaped / peak) * breath_lfo
+
+
+def synthesize_vocal_synth_strings_pad(num_samples, sample_rate, maqam="saba", tonic_hz=None):
+    """Synthesize warm low cello/human vocal-synth pad locked to singer tonic f0."""
+    base = synthesize_ahaat_drone(num_samples, sample_rate, maqam=maqam, tonic_hz=tonic_hz)
+    freqs = list(MAQAM_FREQS.get(maqam.lower(), MAQAM_FREQS["saba"]))
+    if tonic_hz is not None and float(tonic_hz) > 40.0:
+        scale_ratio = float(tonic_hz) / float(freqs[0])
+        freqs = [f * scale_ratio for f in freqs]
+    upper = _generate_rosenberg_glottal_source(num_samples, sample_rate, freqs[3])
+    upper_shaped = _apply_ahaat_formant_resonators(upper, sample_rate)
+    peak = float(np.max(np.abs(upper_shaped)) + 1e-9)
+    return base + 0.06 * (upper_shaped / peak)
+
+
+def synthesize_contextual_foley(num_samples, sample_rate, foley_type="none"):
+    """Synthesize subtle Karbala atmospheric Foley (wind, water, horses, swords, fire, battlefield)."""
+    if not foley_type or foley_type == "none" or num_samples <= 0:
+        return np.zeros(num_samples, dtype=np.float64)
+
+    rng = np.random.default_rng(4851)
+    t_vec = np.arange(num_samples, dtype=np.float64) / float(sample_rate)
+    noise = rng.normal(0.0, 1.0, num_samples)
+    out = np.zeros(num_samples, dtype=np.float64)
+
+    if foley_type == "wind":
+        band = butter_filter(noise, [180.0, 750.0], sample_rate, btype="band", order=2)
+        out = 0.05 * band * (0.55 + 0.45 * np.sin(2.0 * np.pi * 0.18 * t_vec))
+    elif foley_type == "water":
+        ripple = butter_filter(noise, [500.0, 2200.0], sample_rate, btype="band", order=2)
+        out = 0.04 * ripple * (0.65 + 0.35 * np.sin(2.0 * np.pi * 1.4 * t_vec))
+    elif foley_type == "horses":
+        step = max(1, int(0.42 * sample_rate))
+        hoof = butter_filter(
+            rng.normal(0.0, 1.0, max(4, int(0.08 * sample_rate))), [220.0, 1100.0], sample_rate, btype="band", order=2
+        )
+        pos = 0
+        while pos < num_samples:
+            _add_hit_at(out, hoof, pos, gain=0.05)
+            _add_hit_at(out, hoof, pos + int(0.14 * sample_rate), gain=0.04)
+            pos += step
+    elif foley_type == "swords":
+        step = max(1, int(1.85 * sample_rate))
+        clash_len = max(8, int(0.22 * sample_rate))
+        t_c = np.arange(clash_len, dtype=np.float64) / float(sample_rate)
+        ring = (
+            0.55 * np.sin(2.0 * np.pi * 1940.0 * t_c)
+            + 0.30 * np.sin(2.0 * np.pi * 2870.0 * t_c)
+            + 0.15 * butter_filter(rng.normal(0.0, 1.0, clash_len), [1400.0, 5200.0], sample_rate, btype="band", order=2)
+        ) * np.exp(-16.0 * t_c)
+        pos = min(int(0.10 * sample_rate), max(0, num_samples // 4))
+        while pos < num_samples:
+            _add_hit_at(out, ring, pos, gain=0.035)
+            pos += step
+    elif foley_type == "fire":
+        rumble = butter_filter(noise, [120.0, 580.0], sample_rate, btype="band", order=2)
+        crackle_src = np.where(np.abs(noise) > 2.35, noise, 0.0)
+        crackle = butter_filter(crackle_src, [1800.0, 5800.0], sample_rate, btype="band", order=2)
+        out = 0.035 * rumble * (0.65 + 0.35 * np.sin(2.0 * np.pi * 0.45 * t_vec)) + 0.025 * crackle
+    elif foley_type == "battlefield":
+        wind_layer = synthesize_contextual_foley(num_samples, sample_rate, foley_type="wind")
+        fire_layer = synthesize_contextual_foley(num_samples, sample_rate, foley_type="fire")
+        swords_layer = synthesize_contextual_foley(num_samples, sample_rate, foley_type="swords")
+        out = 0.55 * wind_layer + 0.45 * fire_layer + 0.40 * swords_layer
+
+    return out
+
+
+def apply_dramatic_audio_drop(bed_signal, sample_rate, drop_start_sec=0.0, drop_duration_sec=3.0):
+    """Mute Latm & Ahaat for 3.0s at Kasra climax so solo Radood cry stands exposed."""
+    out = bed_signal.copy()
+    start = max(0, int(float(drop_start_sec) * sample_rate))
+    end = min(len(out), start + int(float(drop_duration_sec) * sample_rate))
+    if start >= len(out) or end <= start:
+        return out
+
+    fade = min(max(1, int(0.04 * sample_rate)), (end - start) // 2)
+    out[start:end] *= 0.03
+    if fade > 1:
+        out[start : start + fade] = bed_signal[start : start + fade] * np.linspace(1.0, 0.03, fade)
+        out[end - fade : end] = bed_signal[end - fade : end] * np.linspace(0.03, 1.0, fade)
+    return out
+
+
+def apply_vintage_telephone_intro_fx(signal, sample_rate, intro_end_sec=10.0, crossfade_sec=0.35):
+    """Apply 300-2800Hz archive/telephone EQ intro -> full-bandwidth studio drop."""
+    arr = np.asarray(signal, dtype=np.float64)
+    if arr.size == 0 or float(intro_end_sec) <= 0.0:
+        return arr.copy()
+    cut_idx = min(len(arr), int(float(intro_end_sec) * sample_rate))
+    if cut_idx <= 8:
+        return arr.copy()
+
+    nyq = 0.5 * float(sample_rate)
+    lo_hz = min(300.0, 0.20 * nyq)
+    hi_hz = min(2800.0, 0.85 * nyq)
+    if hi_hz <= lo_hz + 50.0:
+        return arr.copy()
+
+    band = butter_filter(arr, [lo_hz, hi_hz], sample_rate, btype="band", order=3)
+    vintage = np.tanh(band * 1.45) / np.tanh(1.45)
+
+    out = arr.copy()
+    xfade = min(cut_idx // 2, max(1, int(float(crossfade_sec) * sample_rate)))
+    solid_end = max(0, cut_idx - xfade)
+    out[:solid_end] = vintage[:solid_end]
+    if xfade > 1 and solid_end < cut_idx:
+        ramp = np.linspace(0.0, 1.0, cut_idx - solid_end)
+        out[solid_end:cut_idx] = (1.0 - ramp) * vintage[solid_end:cut_idx] + ramp * arr[solid_end:cut_idx]
+    return out
+
+
+def apply_mid_side_vocal_stacking_enhancer(
+    stereo,
+    sample_rate,
+    solo_side_atten_db=-1.5,
+    choir_side_boost_db=4.2,
+    low_mono_hz=180.0,
+):
+    """Mono-safe Mid/Side Solo-vs-Choir Vocal Stacking enhancer."""
+    arr = np.asarray(stereo, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = np.column_stack((arr, arr))
+    if arr.shape[0] < 64:
+        return arr.copy()
+
+    mid = 0.5 * (arr[:, 0] + arr[:, 1])
+    side = 0.5 * (arr[:, 0] - arr[:, 1])
+    side_hi = butter_filter(side, low_mono_hz, sample_rate, btype="high", order=2)
+    side_lo = side - side_hi
+
+    side_rms = float(np.sqrt(np.mean(side_hi**2)))
+    mid_rms = float(np.sqrt(np.mean(mid**2)) + 1e-9)
+    if side_rms < 0.015 * mid_rms:
+        haas_n = max(1, int(0.011 * sample_rate))
+        mid_hi = butter_filter(mid, max(220.0, low_mono_hz), sample_rate, btype="high", order=2)
+        shifted = np.roll(mid_hi, haas_n)
+        shifted[:haas_n] = 0.0
+        side_hi = 0.22 * (mid_hi - shifted)
+
+    win = max(16, int(0.50 * sample_rate))
+    env = np.sqrt(np.maximum(_fast_boxcar_mean(mid**2, win), 1e-12))
+    pos_env = env[env > 1e-4]
+    med_env = float(np.median(pos_env)) if pos_env.size > 0 else float(np.median(env) + 1e-6)
+    swell_ratio = env / max(med_env, 1e-6)
+    choir_weight = np.clip((swell_ratio - 0.75) / 0.70, 0.0, 1.0)
+    gain_db = float(solo_side_atten_db) + choir_weight * (float(choir_side_boost_db) - float(solo_side_atten_db))
+    side_gain = 10.0 ** (gain_db / 20.0)
+
+    side_out = side_lo * 0.75 + side_hi * side_gain
+    return np.column_stack((mid + side_out, mid - side_out))
+
+
+def apply_mid_side_reverb_clarity(stereo, sample_rate, side_cut_hz=320.0, low_side_atten=0.35):
+    """Mid-Side EQ cleaning 100-400Hz reverb mud from Side channel while keeping center pure."""
+    arr = np.asarray(stereo, dtype=np.float64)
+    if arr.ndim == 1 or arr.shape[0] < 32:
+        return arr.copy()
+    mid = 0.5 * (arr[:, 0] + arr[:, 1])
+    side = 0.5 * (arr[:, 0] - arr[:, 1])
+    cut_eff = min(float(side_cut_hz), 0.35 * float(sample_rate))
+    side_hi = butter_filter(side, cut_eff, sample_rate, btype="high", order=2)
+    side_lo = side - side_hi
+    side_clean = side_hi + float(low_side_atten) * side_lo
+    return np.column_stack((mid + side_clean, mid - side_clean))
+
+
+def tape_saturate(signal, drive=1.25):
+    """Apply gentle analog harmonic warmth via normalized hyperbolic tangent."""
+    return np.tanh(signal * drive) / np.tanh(drive)
+
+
+def apply_master_glue_compressor(stereo, ratio=1.6, threshold=0.62):
+    """Apply gentle bus glue compression preserving mono compatibility."""
+    mag = np.max(np.abs(stereo), axis=1)
+    over = np.maximum(0.0, mag - threshold)
+    compressed_mag = np.where(mag > threshold, threshold + over / ratio, mag)
+    gain = np.where(mag > 1e-8, compressed_mag / np.maximum(mag, 1e-8), 1.0)
+    return stereo * gain[:, np.newaxis]
+
+
+def apply_lyria_harshness_tamer_2_4khz(
+    stereo_signal: np.ndarray,
+    sample_rate: int,
+    max_cut_db: float = 2.8,
+) -> np.ndarray:
+    """Dynamic 2.4-3.8 kHz neural vocoder harshness tamer for Lyria 4 exports."""
+    arr = np.asarray(stereo_signal, dtype=np.float64)
+    if arr.size < 32 or sample_rate < 6000:
+        return arr.copy()
+    was_mono = arr.ndim == 1
+    st = np.column_stack((arr, arr)) if was_mono else arr.copy()
+
+    nyq = 0.5 * float(sample_rate)
+    hi_hz = min(3800.0, 0.90 * nyq)
+    lo_hz = min(2400.0, hi_hz * 0.65)
+    core_hi = min(1800.0, lo_hz * 0.85)
+    core_lo = min(400.0, core_hi * 0.50)
+    if lo_hz <= 20.0 or hi_hz <= lo_hz + 50.0 or core_hi <= core_lo + 50.0:
+        return arr.copy()
+
+    mid = 0.5 * (st[:, 0] + st[:, 1])
+    sos_harsh = butter(2, [lo_hz / nyq, hi_hz / nyq], btype="bandpass", output="sos")
+    sos_core = butter(2, [core_lo / nyq, core_hi / nyq], btype="bandpass", output="sos")
+    harsh_mid = sosfilt(sos_harsh, mid)
+    core_mid = sosfilt(sos_core, mid)
+
+    win = max(8, int(0.030 * sample_rate))
+    kernel = np.ones(win, dtype=np.float64) / float(win)
+    harsh_env = np.sqrt(np.maximum(fftconvolve(harsh_mid * harsh_mid, kernel, mode="same"), 1e-12))
+    core_env = np.sqrt(np.maximum(fftconvolve(core_mid * core_mid, kernel, mode="same"), 1e-12))
+
+    ratio = harsh_env / (core_env + 1e-6)
+    excess = np.clip((ratio - 0.42) / 0.58, 0.0, 1.0)
+    cut_db = np.clip(excess * float(max_cut_db), 0.0, abs(float(max_cut_db)))
+    band_gain = 10.0 ** (-cut_db / 20.0)
+    sub_factor = 1.0 - band_gain
+
+    out = st.copy()
+    for ch in range(st.shape[1]):
+        ch_harsh = sosfilt(sos_harsh, st[:, ch])
+        out[:, ch] = st[:, ch] - sub_factor * ch_harsh
+
+    return out[:, 0] if was_mono else out
+
+
+def reinforce_husseiniya_chest_latm(
+    mid_signal: np.ndarray,
+    sample_rate: int,
+    target_bpm: float = 64.0,
+) -> tuple:
+    """Lock fleshy bare-palm Husseiniya sub-chest thuds (<360 Hz) onto real beat/vocal peaks."""
+    n_samp = len(mid_signal)
+    if n_samp < 128 or sample_rate < 4000 or target_bpm is None or float(target_bpm) <= 0.0:
+        return np.zeros(n_samp, dtype=np.float64), 0
+
+    low_hi = min(115.0, 0.42 * sample_rate)
+    if low_hi <= 52.0:
+        return np.zeros(n_samp, dtype=np.float64), 0
+    sub_band = butter_filter(mid_signal, [46.0, low_hi], sample_rate, btype="band", order=3)
+    hop = max(32, int(0.020 * sample_rate))
+    n_frames = max(1, n_samp // hop)
+    env = np.array(
+        [float(np.sqrt(np.mean(sub_band[i * hop : (i + 1) * hop] ** 2))) for i in range(n_frames)]
+    )
+    p90 = float(np.percentile(env, 90)) + 1e-8
+    diff_e = np.maximum(0.0, np.diff(env, prepend=env[0]))
+    min_gap_frames = max(
+        2, int((0.62 * (60.0 / max(40.0, float(target_bpm)))) / (hop / float(sample_rate)))
+    )
+
+    peak_samples = []
+    for i in range(1, n_frames - 1):
+        if (
+            env[i] > 0.30 * p90
+            and diff_e[i] > 0.16 * p90
+            and diff_e[i] >= diff_e[i - 1]
+            and diff_e[i] >= diff_e[i + 1]
+        ):
+            if not peak_samples or (i - peak_samples[-1]) >= min_gap_frames:
+                peak_samples.append(i)
+
+    if len(peak_samples) < 4:
+        bed_fallback, hits_fb = build_vocal_pulse_locked_chest_latm(
+            mid_signal, sample_rate, mode="thaqeel_muwazza", target_bpm=target_bpm
+        )
+        lp_cut = min(360.0, 0.42 * sample_rate)
+        return butter_filter(bed_fallback, lp_cut, sample_rate, btype="low", order=2), int(hits_fb)
+
+    chest_bed = np.zeros(n_samp, dtype=np.float64)
+    bank = [synthesize_percussion_hit(sample_rate, kind="thaqeel_muwazza", variant_idx=k) for k in range(4)]
+    lp_cut = min(360.0, 0.42 * sample_rate)
+    bank = [butter_filter(h, lp_cut, sample_rate, btype="low", order=2) for h in bank]
+    for idx_h, fr in enumerate(peak_samples):
+        pos = max(0, fr * hop - int(0.008 * sample_rate))
+        _add_hit_at(chest_bed, bank[idx_h % 4], pos, gain=0.92)
+    return chest_bed, len(peak_samples)
+
+
+def audit_rendered_audio(wav_path, platform_target="streaming"):
+    """Audit rendered WAV for multi-platform EBU R128 loudness, True Peak, Mono Check, gaps & tail cutoff."""
+    if platform_target not in PLATFORM_LUFS_TARGETS:
+        raise ValueError(f"Unsupported platform_target: {platform_target}")
+    pt_cfg = PLATFORM_LUFS_TARGETS[platform_target]
+    sample_rate, stereo, channels, bit_depth = read_wav_any_depth(wav_path, return_stereo=True)
+    mono = np.mean(stereo, axis=1) if stereo.shape[0] > 0 else np.zeros(0, dtype=np.float64)
+    stats = measure_ebu_r128_loudness(stereo if channels > 1 else mono, sample_rate)
+    duration_sec = round(len(mono) / max(1.0, float(sample_rate)), 3)
+
+    hop = max(1, int(0.5 * sample_rate))
+    n_hops = len(mono) // hop
+    low_streak = 0.0
+    max_low_pad = 0.0
+    for i in range(n_hops):
+        seg = mono[i * hop : (i + 1) * hop]
+        rms_db = 20.0 * np.log10(float(np.sqrt(np.mean(seg**2)) + 1e-9))
+        if rms_db < -28.0:
+            low_streak += 0.5
+            max_low_pad = max(max_low_pad, low_streak)
+        else:
+            low_streak = 0.0
+
+    tail_samples = max(1, int(0.15 * sample_rate))
+    tail_rms_db = 20.0 * np.log10(float(np.sqrt(np.mean(mono[-tail_samples:] ** 2)) + 1e-9)) if len(mono) else -90.0
+    abrupt_tail_cutoff = bool(tail_rms_db > -24.0)
+    tail_loop = detect_extend_restart_loop(mono, sample_rate=sample_rate)
+    mono_check = compute_mono_compatibility(stereo if channels > 1 else mono)
+    lo_lufs = pt_cfg["target_lufs"] - pt_cfg["tolerance_lu"]
+    hi_lufs = pt_cfg["target_lufs"] + pt_cfg["tolerance_lu"]
+    broadcast_ok = bool(stats["true_peak_dbtp"] <= -0.9 and lo_lufs <= stats["integrated_lufs"] <= hi_lufs)
+    return {
+        "wav_path": wav_path,
+        "platform_target": platform_target,
+        "target_lufs": pt_cfg["target_lufs"],
+        "sample_rate": sample_rate,
+        "channels": channels,
+        "bit_depth": bit_depth,
+        "duration_sec": duration_sec,
+        "integrated_lufs": stats["integrated_lufs"],
+        "lra_lu": stats["lra_lu"],
+        "true_peak_dbtp": stats["true_peak_dbtp"],
+        "max_low_energy_gap_sec": round(max_low_pad, 2),
+        "tail_last_150ms_dbfs": round(tail_rms_db, 2),
+        "abrupt_tail_cutoff_risk": abrupt_tail_cutoff,
+        "tail_loop_detected": tail_loop["tail_loop_detected"],
+        "recommended_trim_sec": tail_loop["recommended_trim_sec"],
+        "mono_compatibility": mono_check,
+        "broadcast_compliant": broadcast_ok,
+    }
+
+
+def master_lyria_studio_latmiya(
+    input_path: str,
+    output_path: str,
+    bpm: float = 60.0,
+    foley: str = "none",
+    replace_ai_percussion: bool = False,
+    trim_end_sec=None,
+    fade_out_sec: float = 0.0,
+    no_synth_rhythm: bool = False,
+    auto_trim_tail_loop: bool = False,
+    platform_target: str = "streaming",
+) -> dict:
+    """True Stereo Mid-Side Karbalaei Studio Mastering preserving Stereo Depth & Sculpting Makharij."""
+    pt_cfg = PLATFORM_LUFS_TARGETS[platform_target]
+    sample_rate, raw_audio, _, _ = read_wav_any_depth(input_path, return_stereo=True)
+    if raw_audio.ndim == 1:
+        stereo_in = np.column_stack((raw_audio, raw_audio)).astype(np.float64)
+    else:
+        stereo_in = raw_audio[:, :2].astype(np.float64)
+
+    mono_ref = 0.5 * (stereo_in[:, 0] + stereo_in[:, 1])
+    auto_trimmed_at = None
+    effective_trim = trim_end_sec
+    effective_fade = float(fade_out_sec or 0.0)
+    if auto_trim_tail_loop and effective_trim is None:
+        loop_info = detect_extend_restart_loop(mono_ref, sample_rate=sample_rate)
+        if loop_info["tail_loop_detected"] and loop_info["recommended_trim_sec"]:
+            effective_trim = loop_info["recommended_trim_sec"]
+            auto_trimmed_at = effective_trim
+            if effective_fade <= 0.0:
+                effective_fade = 2.0
+
+    if effective_trim is not None and float(effective_trim) > 0.2:
+        max_samples = min(stereo_in.shape[0], int(float(effective_trim) * sample_rate))
+        stereo_in = stereo_in[:max_samples]
+
+    mid = 0.5 * (stereo_in[:, 0] + stereo_in[:, 1])
+    side = 0.5 * (stereo_in[:, 0] - stereo_in[:, 1])
+
+    mid_clean = (
+        strip_ai_percussion_from_vocal(mid, sample_rate)
+        if replace_ai_percussion
+        else suppress_whip_snap_transients(mid, sample_rate)
+    )
+    side_clean = (
+        strip_ai_percussion_from_vocal(side, sample_rate)
+        if replace_ai_percussion
+        else suppress_whip_snap_transients(side, sample_rate)
+    )
+
+    if 215.0 < 0.44 * sample_rate:
+        b_lowmud, a_lowmud = iirnotch(215.0, 1.65, sample_rate)
+        mid_clean = 0.80 * mid_clean + 0.20 * lfilter(b_lowmud, a_lowmud, mid_clean)
+    if 85.0 < 0.40 * sample_rate:
+        chest_warmth = butter_filter(mid_clean, [48.0, 84.0], sample_rate, btype="band", order=2)
+        mid_clean = mid_clean + 0.14 * chest_warmth
+    if 350.0 < 0.44 * sample_rate:
+        b_mud, a_mud = iirnotch(350.0, 2.1, sample_rate)
+        mid_clean = 0.78 * mid_clean + 0.22 * lfilter(b_mud, a_mud, mid_clean)
+    if 1750.0 < 0.43 * sample_rate:
+        phar_band = butter_filter(mid_clean, [1120.0, 1750.0], sample_rate, btype="band", order=2)
+        mid_clean = mid_clean + 0.16 * phar_band
+    if 4800.0 < 0.43 * sample_rate:
+        cons_edge = butter_filter(mid_clean, [3600.0, min(5000.0, 0.43 * sample_rate)], sample_rate, btype="band", order=2)
+        mid_clean = mid_clean + 0.11 * cons_edge
+    mid_clean = apply_arabic_deesser(mid_clean, sample_rate, threshold_ratio=0.33, max_atten_db=4.2)
+    mid_clean = apply_optical_vocal_compressor(mid_clean, sample_rate, threshold_db=-19.0, ratio=1.75)
+
+    eff_bpm = float(bpm) if bpm is not None else 60.0
+    chest_hits = 0
+    if not no_synth_rhythm and eff_bpm > 0.0:
+        chest_bed, chest_hits = reinforce_husseiniya_chest_latm(mid, sample_rate, target_bpm=eff_bpm)
+        gain_chest = 0.38 if replace_ai_percussion else 0.22
+        mid_clean = mid_clean + gain_chest * chest_bed
+
+    if 220.0 < 0.42 * sample_rate:
+        side_clean = butter_filter(side_clean, 220.0, sample_rate, btype="high", order=2)
+    side_duck = compute_smart_sidechain_ducking(mid_clean, sample_rate, duck_db=-2.2, threshold_dbfs=-25.0)
+    side_final = side_clean * side_duck
+    hi_pres = min(3400.0, 0.43 * sample_rate)
+    if hi_pres > 350.0:
+        m_pres_rms = float(np.sqrt(np.mean(butter_filter(mid_clean, [300.0, hi_pres], sample_rate, btype="band") ** 2))) + 1e-9
+        s_pres_rms = float(np.sqrt(np.mean(butter_filter(side_final, [300.0, hi_pres], sample_rate, btype="band") ** 2))) + 1e-9
+        cur_lead_db = 20.0 * math.log10(m_pres_rms / s_pres_rms)
+        if cur_lead_db < 3.8:
+            atten_lin = 10.0 ** (-(3.8 - cur_lead_db) / 20.0)
+            side_final = side_final * atten_lin
+
+    if foley and foley != "none":
+        foley_bed = synthesize_contextual_foley(len(mid_clean), sample_rate, foley_type=foley)
+        mid_clean = mid_clean + 0.28 * foley_bed
+
+    stereo_rebuilt = np.column_stack((mid_clean + side_final, mid_clean - side_final))
+    stereo_tamed = apply_lyria_harshness_tamer_2_4khz(stereo_rebuilt, sample_rate, max_cut_db=3.1)
+    stereo_glued = apply_master_glue_compressor(
+        np.column_stack(
+            (tape_saturate(stereo_tamed[:, 0], drive=1.08), tape_saturate(stereo_tamed[:, 1], drive=1.08))
+        ),
+        ratio=1.32,
+        threshold=0.70,
+    )
+
+    if effective_fade > 0.0 and stereo_glued.shape[0] > 8:
+        fade_len = min(stereo_glued.shape[0] // 2, int(effective_fade * sample_rate))
+        if fade_len > 2:
+            curve = 0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, fade_len)))
+            stereo_glued = stereo_glued.copy()
+            stereo_glued[-fade_len:] *= curve[:, np.newaxis]
+
+    master = normalize_lufs_and_true_peak(
+        stereo_glued,
+        sample_rate,
+        target_lufs=pt_cfg["target_lufs"],
+        ceiling_dbtp=pt_cfg["ceiling_dbtp"],
+    )
+    out_dir = os.path.dirname(os.path.abspath(output_path))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    _write_wav_pcm16(output_path, sample_rate, master)
+    out_stats = measure_ebu_r128_loudness(master, sample_rate)
+    mono_chk = compute_mono_compatibility(master)
+    vf_chk = measure_vocal_forward_waqar_balance(master, sample_rate=sample_rate)
+    return {
+        "output_path": output_path,
+        "sample_rate": sample_rate,
+        "mode": "karbalaei_studio_master",
+        "platform_target": platform_target,
+        "target_lufs": pt_cfg["target_lufs"],
+        "pure_vocal_master": False,
+        "stereo_preserved_mid_side": True,
+        "reinforced_chest_latm_hits": int(chest_hits),
+        "bpm": eff_bpm,
+        "replace_ai_percussion": bool(replace_ai_percussion),
+        "lyria_harshness_tamed_2_4khz": True,
+        "auto_trimmed_tail_loop_sec": auto_trimmed_at,
+        "integrated_lufs": out_stats["integrated_lufs"],
+        "true_peak_dbtp": out_stats["true_peak_dbtp"],
+        "lra_lu": out_stats["lra_lu"],
+        "lr_phase_correlation": mono_chk["lr_phase_correlation"],
+        "lead_to_accompaniment_db": vf_chk["lead_to_accompaniment_db"],
+        "vocal_forward_waqar_passed": vf_chk["vocal_forward_waqar_passed"],
+    }
+
+
+def process_audio_file(
+    input_path,
+    output_path,
+    mode="latm",
+    bpm=None,
+    maqam_drone="saba",
+    swing=0.0,
+    foley="none",
+    audio_drop_sec=None,
+    replace_ai_percussion=False,
+    samples_dir=None,
+    trim_end_sec=None,
+    fade_out_sec=0.0,
+    no_synth_rhythm=False,
+    vintage_intro_sec=0.0,
+    vocal_stacking=False,
+    auto_trim_tail_loop=False,
+    platform_target="streaming",
+    tame_lyria_harshness=False,
+):
+    """Run complete 5-Track SOS/RMS/LUFS or Pure Vocal Husseiniya DSP montage."""
+    if mode not in SUPPORTED_DSP_MODES:
+        raise ValueError(f"Unsupported DSP mode: {mode}")
+    if platform_target not in PLATFORM_LUFS_TARGETS:
+        raise ValueError(f"Unsupported platform_target: {platform_target}")
+    pt_cfg = PLATFORM_LUFS_TARGETS[platform_target]
+
+    eff_bpm = 0.0 if mode in ("mawal", "nai") else (60.0 if bpm is None else float(bpm))
+    sample_rate, mono, _, _ = read_wav_any_depth(input_path)
+    if mode == "karbalaei_studio_master":
+        return master_lyria_studio_latmiya(
+            input_path=input_path,
+            output_path=output_path,
+            bpm=eff_bpm,
+            foley=foley,
+            replace_ai_percussion=replace_ai_percussion,
+            trim_end_sec=trim_end_sec,
+            fade_out_sec=fade_out_sec,
+            no_synth_rhythm=no_synth_rhythm,
+            auto_trim_tail_loop=auto_trim_tail_loop,
+            platform_target=platform_target,
+        )
+
+    auto_trimmed_at = None
+    effective_trim = trim_end_sec
+    effective_fade = float(fade_out_sec or 0.0)
+    if auto_trim_tail_loop and effective_trim is None:
+        loop_info = detect_extend_restart_loop(mono, sample_rate=sample_rate)
+        if loop_info["tail_loop_detected"] and loop_info["recommended_trim_sec"]:
+            effective_trim = loop_info["recommended_trim_sec"]
+            auto_trimmed_at = effective_trim
+            if effective_fade <= 0.0:
+                effective_fade = 2.0
+
+    if effective_trim is not None and float(effective_trim) > 0.2:
+        max_samples = min(len(mono), int(float(effective_trim) * sample_rate))
+        mono = mono[:max_samples]
+
+    pure_mode = mode == "vocal_pure_master" or bool(no_synth_rhythm)
+    vocal_in = (
+        strip_ai_percussion_from_vocal(mono, sample_rate)
+        if (replace_ai_percussion and not pure_mode)
+        else mono
+    )
+    restored = apply_noise_print_restoration(vocal_in, sample_rate)
+    eq_vocal = apply_vocal_eq(restored, sample_rate, preserve_chest_thud=pure_mode)
+    deessed_vocal = apply_arabic_deesser(eq_vocal, sample_rate)
+    leveled_vocal = apply_optical_vocal_compressor(deessed_vocal, sample_rate)
+
+    delay_ms = compute_tempo_synced_delay_ms(eff_bpm, mode=mode)
+    if pure_mode:
+        echo_l = apply_dynacord_echo(leveled_vocal, sample_rate, delay_ms=delay_ms, feedback=0.20, wet=0.10)
+        echo_r = apply_dynacord_echo(leveled_vocal, sample_rate, delay_ms=delay_ms * 1.07, feedback=0.18, wet=0.10)
+        wet_l = apply_husseiniya_reverb(echo_l, sample_rate, rt60_sec=2.2, pre_delay_ms=19.0, wet=0.15, seed=4850)
+        wet_r = apply_husseiniya_reverb(echo_r, sample_rate, rt60_sec=2.2, pre_delay_ms=27.0, wet=0.15, seed=4899)
+        foley_bed = synthesize_contextual_foley(len(mono), sample_rate, foley_type=foley)
+        left_chan = wet_l + 0.5 * foley_bed
+        right_chan = wet_r + 0.5 * foley_bed
+        stereo_sat = np.column_stack((tape_saturate(left_chan, drive=1.10), tape_saturate(right_chan, drive=1.10)))
+        stereo_glued = apply_master_glue_compressor(stereo_sat, ratio=1.35, threshold=0.68)
+    else:
+        echo_l = apply_dynacord_echo(leveled_vocal, sample_rate, delay_ms=delay_ms)
+        echo_r = apply_dynacord_echo(leveled_vocal, sample_rate, delay_ms=delay_ms * 1.07)
+        rt60 = 3.4 if mode in ("mawal", "nai", "thaqeel_muwazza", "bahrani_muthakkal") else 2.4
+        wet_l = apply_husseiniya_reverb(echo_l, sample_rate, rt60_sec=rt60, pre_delay_ms=18.0, wet=0.22, seed=4850)
+        wet_r = apply_husseiniya_reverb(echo_r, sample_rate, rt60_sec=rt60, pre_delay_ms=27.0, wet=0.22, seed=4899)
+
+        onset_offset = detect_vocal_onset_offset_samples(leveled_vocal, sample_rate)
+        singer_tonic_hz = estimate_singer_tonic_root_hz(leveled_vocal, sample_rate)
+        if mode in ("modern_studio_ney_strings", "cinematic_foley_latmiya"):
+            rhythm_bed, _ = build_vocal_pulse_locked_chest_latm(
+                leveled_vocal, sample_rate, mode="thaqeel_muwazza", target_bpm=eff_bpm
+            )
+        else:
+            rhythm_bed = build_rhythm_bed(
+                len(mono),
+                sample_rate,
+                mode=mode,
+                bpm=eff_bpm,
+                offset_samples=onset_offset,
+                swing=swing,
+                samples_dir=samples_dir,
+                vocal_signal=leveled_vocal,
+            )
+        ahaat_pad = (
+            synthesize_vocal_synth_strings_pad(
+                len(mono), sample_rate, maqam=maqam_drone, tonic_hz=singer_tonic_hz
+            )
+            if mode in ("studio_arranged", "heavy_clip", "modern_studio_ney_strings", "cinematic_foley_latmiya")
+            else synthesize_ahaat_drone(len(mono), sample_rate, maqam=maqam_drone, tonic_hz=singer_tonic_hz)
+        )
+        effective_foley = "battlefield" if (mode == "cinematic_foley_latmiya" and foley == "none") else foley
+        foley_bed = synthesize_contextual_foley(len(mono), sample_rate, foley_type=effective_foley)
+
+        if audio_drop_sec is not None:
+            rhythm_bed = apply_dramatic_audio_drop(rhythm_bed, sample_rate, drop_start_sec=audio_drop_sec)
+            ahaat_pad = apply_dramatic_audio_drop(ahaat_pad, sample_rate, drop_start_sec=audio_drop_sec)
+
+        ducking = compute_smart_sidechain_ducking(leveled_vocal, sample_rate, duck_db=-3.0, threshold_dbfs=-28.0)
+        haas_shift = max(1, int(0.009 * sample_rate))
+        ahaat_right = np.roll(ahaat_pad, haas_shift)
+        ahaat_right[:haas_shift] = ahaat_pad[:haas_shift]
+
+        left_chan = wet_l + 0.78 * (rhythm_bed * ducking) + 0.65 * (ahaat_pad * ducking) + foley_bed
+        right_chan = wet_r + 0.78 * (rhythm_bed * ducking) + 0.65 * (ahaat_right * ducking) + foley_bed
+        stereo_sat = np.column_stack((tape_saturate(left_chan), tape_saturate(right_chan)))
+        stereo_glued = apply_master_glue_compressor(stereo_sat)
+
+    if vintage_intro_sec and float(vintage_intro_sec) > 0.0:
+        stereo_glued = np.column_stack(
+            (
+                apply_vintage_telephone_intro_fx(stereo_glued[:, 0], sample_rate, intro_end_sec=float(vintage_intro_sec)),
+                apply_vintage_telephone_intro_fx(stereo_glued[:, 1], sample_rate, intro_end_sec=float(vintage_intro_sec)),
+            )
+        )
+
+    if vocal_stacking:
+        stereo_glued = apply_mid_side_vocal_stacking_enhancer(stereo_glued, sample_rate)
+    if tame_lyria_harshness:
+        stereo_glued = apply_lyria_harshness_tamer_2_4khz(stereo_glued, sample_rate)
+    stereo_glued = apply_mid_side_reverb_clarity(stereo_glued, sample_rate, side_cut_hz=320.0)
+
+    if effective_fade > 0.0 and stereo_glued.shape[0] > 8:
+        fade_len = min(stereo_glued.shape[0] // 2, int(effective_fade * sample_rate))
+        if fade_len > 2:
+            curve = 0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, fade_len)))
+            stereo_glued = stereo_glued.copy()
+            stereo_glued[-fade_len:] *= curve[:, np.newaxis]
+
+    master = normalize_lufs_and_true_peak(
+        stereo_glued,
+        sample_rate,
+        target_lufs=pt_cfg["target_lufs"],
+        ceiling_dbtp=pt_cfg["ceiling_dbtp"],
+    )
+
+    out_dir = os.path.dirname(os.path.abspath(output_path))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    _write_wav_pcm16(output_path, sample_rate, master)
+    out_stats = measure_ebu_r128_loudness(master, sample_rate)
+    return {
+        "output_path": output_path,
+        "sample_rate": sample_rate,
+        "mode": mode,
+        "platform_target": platform_target,
+        "target_lufs": pt_cfg["target_lufs"],
+        "pure_vocal_master": pure_mode,
+        "bpm": None if eff_bpm <= 0.0 else eff_bpm,
+        "maqam_drone": maqam_drone,
+        "replace_ai_percussion": bool(replace_ai_percussion and not pure_mode),
+        "vintage_intro_sec": round(float(vintage_intro_sec or 0.0), 2),
+        "vocal_stacking_applied": bool(vocal_stacking),
+        "lyria_harshness_tamed_2_4khz": bool(tame_lyria_harshness),
+        "auto_trimmed_tail_loop_sec": auto_trimmed_at,
+        "integrated_lufs": out_stats["integrated_lufs"],
+        "true_peak_dbtp": out_stats["true_peak_dbtp"],
+        "lra_lu": out_stats["lra_lu"],
+    }
+
+
+def export_lyria4_instrumental_guide_stem(
+    output_path: str,
+    maqam: str = "saba_zamzam",
+    genre: str = "latmiya",
+    style: str = "traditional_majlis",
+    nasheed_style: str = "accompanied",
+    bpm: float | None = None,
+    duration_sec: float = 24.0,
+    guide_mode: str = "style_ref",
+    sample_rate: int = 48000,
+) -> dict:
+    """Synthesize a 0-credit 48 kHz vocal-free 24-EDO Maqam guide WAV tailored per genre & style."""
+    mq_key = (maqam or "saba_zamzam").strip().lower()
+    if mq_key not in MAQAM_FREQS:
+        raise ValueError(f"Unsupported Maqam '{maqam}'. Choose from {sorted(MAQAM_FREQS.keys())}.")
+    g_mode = (guide_mode or "style_ref").strip().lower()
+    if g_mode not in ("style_ref", "timeline_lock"):
+        raise ValueError("guide_mode must be 'style_ref' (~30s window) or 'timeline_lock' (<=307s).")
+
+    g_key = (genre or "latmiya").strip().lower()
+    st_key = (style or "traditional_majlis").strip().lower()
+    ns_key = (nasheed_style or "accompanied").strip().lower()
+
+    is_rubato = g_key in ("nai", "ibtihalat")
+    if is_rubato:
+        eff_bpm = None
+    elif bpm is not None and float(bpm) > 0.0:
+        eff_bpm = float(bpm)
+    elif g_key == "latmiya":
+        eff_bpm = 60.0 if st_key == "modern_studio" else 58.0
+    elif g_key in ("tawashih", "muwashah"):
+        eff_bpm = 74.0
+    elif g_key == "nasheed":
+        eff_bpm = 90.0
+    elif g_key in ("mawlid", "jalwat"):
+        eff_bpm = 98.0
+    elif g_key == "zafah":
+        eff_bpm = 104.0
+    elif g_key == "operetta":
+        eff_bpm = 78.0
+    else:
+        eff_bpm = 58.0
+
+    sr = max(16000, int(sample_rate))
+    dur = max(3.5, min(305.0, float(duration_sec)))
+    if g_mode == "style_ref":
+        dur = min(dur, 30.0)
+    n_samples = int(round(dur * sr))
+    t_axis = np.arange(n_samples, dtype=np.float64) / float(sr)
+
+    freqs = MAQAM_FREQS[mq_key]
+    f_root = float(freqs[0]) * 0.5
+    f_char = float(freqs[min(1, len(freqs) - 1)]) * 0.5
+    f_fifth = float(freqs[min(3, len(freqs) - 1)]) * 0.5
+    slow_mod = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.14 * t_axis)
+    drone_l = slow_mod * (
+        0.55 * np.sin(2.0 * math.pi * f_root * t_axis)
+        + 0.22 * np.sin(2.0 * math.pi * f_char * t_axis + 0.25)
+        + 0.16 * np.sin(2.0 * math.pi * f_fifth * t_axis)
+    )
+    drone_r = slow_mod * (
+        0.55 * np.sin(2.0 * math.pi * f_root * t_axis)
+        + 0.22 * np.sin(2.0 * math.pi * f_char * t_axis - 0.25)
+        + 0.16 * np.sin(2.0 * math.pi * f_fifth * t_axis + 0.15)
+    )
+    drone_cut = 320.0 if (st_key == "modern_studio" or (g_key == "nasheed" and ns_key == "accompanied")) else 260.0
+    drone_l = butter_filter(drone_l, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
+    drone_r = butter_filter(drone_r, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
+
+    pulse = np.zeros(n_samples, dtype=np.float64)
+    hit_count = 0
+    wants_chest_latm = (g_key == "latmiya") and (eff_bpm is not None)
+    wants_frame_pulse = (
+        (g_key == "nasheed" and ns_key == "accompanied")
+        or g_key in ("tawashih", "muwashah", "mawlid", "jalwat", "zafah", "operetta")
+    ) and (eff_bpm is not None)
+
+    if wants_chest_latm:
+        beat_period = 60.0 / max(40.0, min(200.0, eff_bpm))
+        hit_len = int(min(0.24, 0.45 * beat_period) * sr)
+        h_t = np.arange(hit_len, dtype=np.float64) / float(sr)
+        pitch_env = 78.0 * np.exp(-h_t * 18.0) + 52.0
+        phase = 2.0 * math.pi * np.cumsum(pitch_env) / float(sr)
+        amp_env = (1.0 - np.exp(-h_t * 140.0)) * np.exp(-h_t * 14.5)
+        one_thud = butter_filter(np.sin(phase) * amp_env, min(220.0, 0.4 * sr), sr, btype="low", order=3)
+        t_cur = 0.25
+        while t_cur + 0.10 < dur:
+            idx0 = int(round(t_cur * sr))
+            end0 = min(n_samples, idx0 + hit_len)
+            if end0 > idx0:
+                pulse[idx0:end0] += 0.58 * one_thud[: end0 - idx0]
+                hit_count += 1
+            t_cur += beat_period
+    elif wants_frame_pulse:
+        beat_period = 60.0 / max(48.0, min(200.0, eff_bpm))
+        hit_len = int(min(0.16, 0.35 * beat_period) * sr)
+        h_t = np.arange(hit_len, dtype=np.float64) / float(sr)
+        frame_env = (1.0 - np.exp(-h_t * 160.0)) * np.exp(-h_t * 19.0)
+        one_frame = butter_filter(
+            np.sin(2.0 * math.pi * 112.0 * h_t) * frame_env,
+            min(280.0, 0.4 * sr),
+            sr,
+            btype="low",
+            order=3,
+        )
+        t_cur = 0.25
+        while t_cur + 0.10 < dur:
+            idx0 = int(round(t_cur * sr))
+            end0 = min(n_samples, idx0 + hit_len)
+            if end0 > idx0:
+                pulse[idx0:end0] += 0.32 * one_frame[: end0 - idx0]
+                hit_count += 1
+            t_cur += beat_period
+
+    mix_l = drone_l + pulse
+    mix_r = drone_r + pulse
+    fade_n = min(int(0.35 * sr), n_samples // 6)
+    if fade_n > 8:
+        ramp = 0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, fade_n)))
+        mix_l[:fade_n] *= ramp
+        mix_r[:fade_n] *= ramp
+        mix_l[-fade_n:] *= ramp[::-1]
+        mix_r[-fade_n:] *= ramp[::-1]
+
+    stereo = np.clip(np.column_stack((mix_l, mix_r)), -0.89, 0.89)
+    abs_out = os.path.abspath(output_path)
+    out_dir = os.path.dirname(abs_out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    _write_wav_pcm16(abs_out, sr, stereo)
+
+    mq_label = mq_key.replace("_", " ").title()
+    if is_rubato:
+        prompt_cue = (
+            f"أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع — "
+            f"اعتماداً على قرار مقام {mq_label} الحرّ في هذا المرجع الصوتي الخالي من الإيقاع، قدّم أداءً منبرياً مرسلاً "
+            "حرّ الوزن (free-meter rubato recitative without steady rhythmic pulse) بصوت باريتون دافئ شجي في المقدمة."
+        )
+    elif g_key == "latmiya" and st_key == "modern_studio":
+        bpm_int = int(round(eff_bpm))
+        prompt_cue = (
+            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين نبض لطم الصدر البشري العميق ({bpm_int} BPM) "
+            f"وخلفية موسيقية حزينة وقورة على قرار مقام {mq_label} في هذا المرجع الصوتي، بصوت رادود باريتون دافئ متصدر "
+            "وترديد جماعي متزامن في المستهل، واجتنب الإيقاعات الراقصة السريعة أو أسلوب البوب التجاري."
+        )
+    elif g_key == "nasheed":
+        bpm_int = int(round(eff_bpm))
+        if ns_key == "acapella":
+            prompt_cue = (
+                f"نشيد إسلامي بأكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف على قرار مقام {mq_label} "
+                f"ونبض {bpm_int} BPM في هذا المرجع الصوتي، بصوت منشد باريتون متصدر وهارموني كورال بشري متزن."
+            )
+        else:
+            prompt_cue = (
+                f"نشيد إسلامي وقور وملهم على قرار مقام {mq_label} ونبض {bpm_int} BPM في هذا المرجع الصوتي، "
+                "بصوت منشد باريتون متصدر وكورال متزن مع مرافقة موسيقية وقورة وإيقاع دف إطاري، "
+                "واجتنب الإيقاعات الراقصة السريعة أو أسلوب البوب التجاري."
+            )
+    else:
+        bpm_int = int(round(eff_bpm))
+        if g_mode == "timeline_lock" and g_key == "latmiya":
+            prompt_cue = (
+                f"أبقِ هذا المسار الإيقاعي المرجعي بنبض لطم الصدر المكتوم ({bpm_int} BPM) وقرار مقام {mq_label} "
+                "ثابتاً على خطه الزمني الأصلي تماماً، وابنِ فوقه أداءً صوتياً بشرياً خالصاً بدون آلات عزف بصوت رادود "
+                "عراقي باريتون دافئ جهوري في المقدمة وردّادة رجالية جماعية متزامنة بصوت واحد في المستهل فقط."
+            )
+        else:
+            prompt_cue = (
+                f"اعتماداً على قرار مقام {mq_label} وسرعة {bpm_int} BPM في هذا المرجع الصوتي، أدِّ عملاً روحانياً وقوراً "
+                "بصوت باريتون دافئ جهوري متصدر في المقدمة وترديد جماعي متزامن متزن."
+            )
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "output_path": abs_out,
+        "sample_rate_hz": sr,
+        "channels": 2,
+        "bit_depth": "16-bit PCM",
+        "duration_sec": round(dur, 2),
+        "genre": g_key,
+        "style": st_key,
+        "nasheed_style": ns_key,
+        "maqam": mq_key,
+        "maqam_24edo_freqs_hz": freqs,
+        "bpm": eff_bpm,
+        "tempo_mode": "free_rubato" if eff_bpm is None else "metered",
+        "chest_latm_hits_rendered": hit_count if wants_chest_latm else 0,
+        "frame_pulse_hits_rendered": hit_count if wants_frame_pulse else 0,
+        "guide_mode": g_mode,
+        "contains_human_vocals": False,
+        "gemini_api_lyria4_upload_safe": True,
+        "credit_cost": 0,
+        "lyria4_audio_reference_prompt": prompt_cue,
+    }
+
+
+__all__ = [
+    "COMMON_JINS_GRAPH",
+    "MAQAM_FREQS",
+    "ORCHESTRAL_12TET_SAFE_MAQAMS",
+    "PLATFORM_LUFS_TARGETS",
+    "QUARTER_TONE_EASTERN_MAQAMS",
+    "SUPPORTED_DSP_MODES",
+    "_compute_dual_band_bpm",
+    "_decode_audio_with_ffmpeg",
+    "_extract_24edo_maqam_profile",
+    "_fast_boxcar_mean",
+    "_resolve_audio_input_mono",
+    "_write_wav_pcm16",
+    "apply_arabic_deesser",
+    "apply_dramatic_audio_drop",
+    "apply_dynacord_echo",
+    "apply_husseiniya_reverb",
+    "apply_lyria_harshness_tamer_2_4khz",
+    "apply_master_glue_compressor",
+    "apply_mid_side_reverb_clarity",
+    "apply_mid_side_vocal_stacking_enhancer",
+    "apply_noise_print_restoration",
+    "apply_optical_vocal_compressor",
+    "apply_track01_dammam_eq",
+    "apply_vintage_telephone_intro_fx",
+    "apply_vocal_eq",
+    "audit_rendered_audio",
+    "build_rhythm_bed",
+    "build_vocal_pulse_locked_chest_latm",
+    "butter_filter",
+    "compute_mono_compatibility",
+    "compute_smart_sidechain_ducking",
+    "compute_tempo_synced_delay_ms",
+    "detect_extend_restart_loop",
+    "detect_vocal_onset_offset_samples",
+    "estimate_singer_tonic_root_hz",
+    "export_lyria4_instrumental_guide_stem",
+    "extract_reference_audio_profile",
+    "master_lyria_studio_latmiya",
+    "measure_ebu_r128_loudness",
+    "measure_vocal_forward_waqar_balance",
+    "normalize_lufs_and_true_peak",
+    "process_audio_file",
+    "read_wav_any_depth",
+    "reinforce_husseiniya_chest_latm",
+    "strip_ai_percussion_from_vocal",
+    "suppress_whip_snap_transients",
+    "synthesize_ahaat_drone",
+    "synthesize_contextual_foley",
+    "synthesize_percussion_hit",
+    "synthesize_vocal_synth_strings_pad",
+    "tape_saturate",
+]

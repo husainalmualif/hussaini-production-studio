@@ -1,6 +1,6 @@
-# الموسوعة الشاملة للأطوار والمقامات والعروض ودستور الهندسة الصوتية الحسينية (V26.0 – V48.5 OMNI-ARCHITECT & Constitution V5.5)
+# الموسوعة الشاملة للأطوار والمقامات والعروض والهندسة الصوتية الحسينية (`V80.0 LYRIA4-UNIFIED`)
 
-تجمع هذه الوثيقة المرجعية خلاصة **جامعة الصوتيات الحسينية الرقمية (الإصدارات V26.0 حتى V48.5 OMNI-ARCHITECT)** مع **دستور البرومبت الحسيني (Hussaini Prompt Constitution V5.5)**، شاملةً الفيزياء الفسيولوجية للصوت الجوهري والحنجرة الذهبية، هندسة المسارات الخمسة لطور الزنجيل والبندرية (`5-Track DAW Routing Matrix`)، الأطروحة الكاملة للهندسة الصوتية والفونيتك لنعي المنبر الحسيني، فلسفة ومعايير مزج الأطوار والفرق بين المقام («القماشة») والطور («الثوب المُفصّل»)، دستور الأركان الثلاثة لنجاح اللطمية الحسينية، بروتوكول التهيئة المسبقة للجلسة بصيغة `JSON` (`Modules 39 & 51`)، هندسة التنوين اللهجي والفصيح وفصل الكلمات والألف الوقائية العراقية (`Modules 40, 41 & 49`)، موسوعة الليالي العشر وفن الگريز والهوسة (`Module 42`)، عزل البكاء في النعي الحر (`0 BPM`) ومنع انهيار المقام الغربي (`Module 50`)، والتدرج المقامي الرباعي مع مصفوفة الجودة `QC1–QC18` (`Modules 43 & 52`).
+تجمع هذه الوثيقة المرجعية خلاصة **علم الصوتيات والمقامات والأطوار الحسينية والإسلامية (`V80.0 LYRIA4-UNIFIED`)**، شاملةً المقامات الـ `15` (`24-EDO`)، دمج المقامات الإبداعي، الفيزياء الفسيولوجية للصوت الجوهري والحنجرة الذهبية، هندسة المسارات الخمسة لطور الزنجيل والبندرية (`5-Track DAW Routing Matrix`)، الأطروحة الكاملة للهندسة الصوتية والفونيتك لنعي المنبر الحسيني، فلسفة ومعايير مزج الأطوار والفرق بين المقام («القماشة») والطور («الثوب المُفصّل»)، دستور الأركان الثلاثة لنجاح اللطمية الحسينية، بروتوكول التهيئة المسبقة للجلسة بصيغة `JSON` على `Lyria 4`، هندسة التنوين اللهجي والفصيح وفصل الكلمات والألف الوقائية العراقية، موسوعة الليالي العشر وفن الگريز والهوسة، عزل البكاء في النعي الحر (`Free-Meter Rubato`) ومنع انهيار المقام الغربي (`NC36`)، معمارية `Lyria 4 Song Plan`، والمرجعية التراثية والقياسية المرتبطة بالدستور الموحّد [`hussaini_lyria4_constitution.json`](./hussaini_lyria4_constitution.json) والوحدات [`modules/01..05`](./modules/01_lyria4_api_and_stem_coproduction.md).
 
 ---
 
@@ -30,7 +30,7 @@
 
 ---
 
-## 2. دمج المقامات الإبداعي — المقامات الهجينة الأربعة (Module 31: Creative Maqam Fusion)
+## 2. دمج المقامات الإبداعي — المقامات الهجينة الأربعة (`Creative Maqam Fusion`)
 
 لتحقيق الإبداع اللحني والخروج من الرتابة، يُستخدم الدمج الجينسي (Tetrachordal Fusion) بين جنس القرار وجنس الجواب عبر 4 قوالب مبتكرة:
 
@@ -49,7 +49,7 @@
 
 ---
 
-## 3. دستور البناء اللحني: `MODE M` و `MODE C` (Hussaini Prompt Constitution V5.5)
+## 3. دستور البناء اللحني: `MODE M` و `MODE C` (`Hussaini Melodic Blueprint`)
 
 ### أ. معمارية `MODE M` (ثبات اللحن وبناء الذاكرة الموسيقية — Section Blueprint B1–B8)
 السبب الرئيسي الذي يجعل محركات الذكاء الاصطناعي "تقرأ القصيدة قراءة نثرية" بدل إنشادها بلحن ثابت هو تكديس الأبيات الطويلة دون هيكل مقطعي موحد. لحل ذلك نهائياً تُطبق القواعد الثماني (`B1-B8`):
@@ -77,12 +77,12 @@
 
 ---
 
-## 4. القفل الصوتي-اللحني ودرع اللهجة وقاموس الإملاء الصوتي (Modules 33, 34 & 35)
+## 4. القفل الصوتي-اللحني ودرع اللهجة وقاموس الإملاء الصوتي ([03_arabic_makharij_dialects_and_065x_locks.md](./modules/03_arabic_makharij_dialects_and_065x_locks.md))
 
-### أ. القفل الصوتي-اللحني (Module 33: Melodic-Phonetic Lock)
+### أ. القفل الصوتي-اللحني (`Melodic-Phonetic Lock`)
 عند تمديد حروف المدّ على الجمل النغمية، يجب الحفاظ على صفاء حركة المدّ (`ا، و، ي`) كوحدة صوتية متصلة دون إعادة نطق الحرف الساكن مع كل تغير في الطبقة النغمية، مع مطابقة ذروة الصعود الصوتي مع الكلمة الأكثر لوعة في الشطر.
 
-### ب. درع التزام اللهجة والإملاء العروضي الصوتي ومنع الكليشيهات (Module 34: Dialect Commitment Lock & Dynamic Opening)
+### ب. درع التزام اللهجة والإملاء العروضي الصوتي ومنع الكليشيهات (`Dialect Commitment Lock`)
 1. **Dialect Commitment Lock & Phonetic Orthography (`قفل اللهجة الإملائي الصوتي ومنع الخلط اللغوي`)**:
    - **Zero Fusha-Colloquial Mixing in Root Tracks**: يُمنع خلط أبيات فصحى أو لوازم فصحى داخل لطمية شعبية عراقية أو بحرانية في مرحلة التوليد التأسيسي (`Stage 1`)؛ يجب أن تنتمي كل كلمة في القصيدة الشعبية إلى المعجم المحكي العراقي/البحراني الأصيل.
    - **Strict Phonetic Colloquial Spelling (`الكتابة العروضية الصوتية باللهجة الدارجة`)**: في منصة Flow Music (حيث تُمنع الوسوم الإنجليزية داخل `Lyrics`)، يتم فرض النطق العراقي والبحراني حصرياً عبر الإملاء الصوتي العربي والتشكيل الدقيق:
@@ -92,7 +92,7 @@
    - **NEVER** hardcode or repeat generic opening sighs such as `آآآه يَا حُسَيْنَا .. آآآه يَا مَظْلُومْ` across poems.
    - ادخل مباشرة في الشطر الأول للمستهل، مع الحرص على أن تتضمن الكلمات الافتتاحية حروف مدّ طبيعية (`ا، و، ي`) نابعة من موضوع القصيدة ولهجتها الخاصة (مثل: `يَا طَارِشْ الظَّعَنْ بْاللّٰه ..`، `بْاللّٰه اسْتَعِدِّي يَمّ البَنِينْ ..`، `عَلَى رَمْلِ الطَّفْ عْيُونِي تِرْعَاكْ ..`).
 
-### ج. قاموس التحويل الإملائي الصوتي للهجات المنبرية (Module 35: Colloquial Phonetic Orthography Dictionary)
+### ج. قاموس التحويل الإملائي الصوتي للهجات المنبرية (`Colloquial Phonetic Orthography Dictionary`)
 عند إعداد النص لخانة `Lyrics`، حوّل الكلمات من الرسم الإملائي الفصيح إلى الرسم الصوتي المنبري المقفل بالسكون:
 
 | الكلمة بالرسم العادي (تسبب نطقاً فصيحاً) | الرسم العروضي الصوتي المنبري المعتمد (`Phonetic Colloquial Spelling`) | اللهجة والاستخدام |
@@ -106,140 +106,124 @@
 
 ---
 
-## 5. البرومبت القياسي لخانة `Sound` ومكتبة الأنماط الثمانية (`Modules 36 & 37`)
+## 5. البرومبت القياسي لخانة `Sound` على `Lyria 4` ومكتبة الأجناس والأطوار (`NC95 / NC96 / NC101`)
 
-### أ. البرومبت القياسي المعتمد لخانة `Sound` (مركّز من 40 كلمة ومقفل اللهجة والمقام الواحد — Module 36)
-- **قواعد صارمة لحقل `Sound`:**
-  1. **لا تتجاوز 40 إلى 50 كلمة** من الواصفات الصوتية الإنجليزية الصرفة والواضحة.
-  2. **اذكر اللهجة صراحةً في أول سطر** (`authentic Iraqi and Bahrani colloquial dialect`).
-  3. **ثبّت مقاماً أساسياً واحداً فقط في التوليد التأسيسي** (`Maqam Saba` أو `Maqam Bayati`) لضمان توازن اللحن واستقراره (`Rule B1`).
-  4. **يُمنع وضع الكلمات المعرّبة** (`maddat sawtiya`, `taqatee'`, `bahha`, `tarjee'`) أو **أرقام المعادل الصوتي** (`+4.5dB at 2.5kHz`, `HPF at 85Hz`) أو كلمة **`tenor`** داخل حقل `Sound`؛ لأن مكان الفلاتر التقنية هو أداة `audio__apply_effect` بعد التوليد.
+### أ. القواعد الإلزامية لصياغة حقل `Sound` في `Lyria 4` (`build_lyria4_arabic_positive_prompts`)
+1. **العربية أولاً (`NC95`):** اكتب برومت `Sound` باللغة العربية أولاً مع تضمين علامات التوجيه القياسية (`Male Baritone lead vocal`, `BPM`, `Structure: [Intro] -> ...`) حتى يكيّف `Lyria 4` مخارج النطق على اللهجة العربية المطلوبة.
+2. **صفر مفردات آلات محظورة (`NC96`):** يُحظر تماماً ذكر أي كلمة من قائمة `BANNED_LYRIA_INSTRUMENT_KEYWORDS` (`piano`, `guitar`, `strings`, `violin`, `cello`, `oud`, `drums`, `drum`, `percussion`, `snare`, `rimshot`, `clap`, `shaker`, `synth`) في البرومت الابتدائي؛ بل تُقفل الأنماط الخالصة بالعربية الخالصة (`أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف`)، وتُضاف نواهي الأسلوب والإيقاع الراقص للأنماط المصحوبة (`modern_studio`, `nasheed --nasheed-style accompanied`) دون ذكر أسماء الآلات المحظورة.
+3. **التمييز الصارم بين الأجناس الخمسة (`NC101`):** تُطبّق تعليمات الأكابيلا الخالصة على اللطمية المجلسية (`traditional_majlis`) والنعي المنبري (`nai`) والتواشيح (`tawashih`/`ibtihalat`/`muwashah`) والنشيد الأكابيلا (`nasheed --nasheed-style acapella`)، بينما يُمنح نمط `modern_studio` المرافقة الموسيقية الحزينة الوقورة مع نبض لطم الصدر، ويُفصل النشيد المصحوب (`nasheed --nasheed-style accompanied`) عن لطم الصدر والبكاء كلياً.
+4. **حظر `tenor` وحظر أرقام الفلاتر داخل `Sound`:** ثبّت `Male Baritone lead vocal`، واترك المعالجة الترددية للماسترينغ المحلي `48 kHz` (`karbalaei_studio_master` / `vocal_pure_master`).
 
-- **النموذج المعتمد للدمج العراقي-البحراني الحزين والفخم (`58 BPM` — Master Standard):**
+- **النموذج المعتمد للدمج العراقي-البحراني الثقيل (`traditional_majlis` — `58 BPM`, `Maqam Saba`):**
 ```text
-Traditional Iraqi and Bahrani Hussaini Latmiya, Thaqeel Faizi and Nazla style, Maqam Saba, 58 BPM, authentic Iraqi and Bahrani colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments
+أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية حسينية ثقيلة بأسلوب الفائزي والنزلة الكربلائية، على مقام الصبا بسرعة 58 BPM، باللهجة العراقية والبحرانية الأصيلة، بصوت رادود باريتون دافئ عميق جهوري في المقدمة (Male Baritone lead vocal) مع صعود صدري واثق إلى الجواب وبحّة طبيعية، وردّادة رجالية جماعية متزامنة 100% بصوت واحد في [Chorus] ونبض لطم صدر بشري مكتوم باليد فقط، وختام همهمة مغلقة الفم (ممم). Structure: [Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]
 ```
 
-### ب. مكتبة البرومتات القياسية الثمانية المركّزة (40–45 كلمة لكل نمط):
-1. **الدمج العراقي-البحراني الثقيل والفخم (`58 BPM — Maqam Saba`)**: *(النموذج القياسي أعلاه)*.
-2. **اللطمية العراقية الثقيلة / النزلة الكربلائية (`60 BPM — Maqam Bayati`)**:
-   `Traditional Iraqi Hussaini Latmiya, heavy Karbalai Nazla style, Maqam Bayati, 60 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments`
-3. **الموشح البحراني الرزين والطور الفائزي (`66 BPM — Maqam Hijaz`)**:
-   `Traditional Bahrani Hussaini Tawshih and Faizi Latmiya, Maqam Hijaz, 66 BPM, authentic Bahrani colloquial dialect, wide majestic Baritone lead vocal, trembling microtonal vowel elongations, powerful high chest-voice climbs, synchronous 55Hz bare-palm chest thud, 260ms analog tape delay, 2.8s Matam hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments`
-4. **بحر النصاري والنعي اللطمي الفراتي (`56 BPM — Maqam Lami`)**:
-   `Traditional Southern Iraqi Euphrates Hussaini Latmiya, Bahr Al-Nassari style, Maqam Lami, 56 BPM, authentic Southern Iraqi colloquial dialect, raw grieving Baritone lead vocal, natural weep cracks, prolonged mournful vowel cries, slow heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, unison male Raddada response, Pure Acapella No Instruments`
-5. **الگعدية العراقية والمتوسط السريع (`74 BPM — Maqam Kurd`)**:
-   `Traditional Iraqi Hussaini Keadia Latmiya, Maqam Kurd, 74 BPM, authentic Iraqi colloquial dialect, high-power full-chest belted Baritone lead vocal, natural vocal rasp, emotional weep cracks, rhythmic 55Hz bare-palm chest-slap pulse, 250ms analog slapback echo, 2.5s Husseiniya hall reverb, energetic unison male Raddada choir response, Pure Acapella No Instruments`
-6. **الزنجيل الموكبي العراقي/البحراني (`80 BPM — Maqam Hijaz`)**:
-   `Traditional Hussaini Zanjeel procession chant, Maqam Hijaz, 80 BPM, authentic Iraqi and Bahrani colloquial dialect, thunderous heroic Bass-Baritone lead vocal, commanding epic chest projection, deep acoustic Dammam drum strikes locked with metallic shoulder Zanjeel chains and brass Tasa cymbals, 1.2s open-air street slapback echo, massive unison male Raddada response, No Melodic Instruments`
-7. **الشور الحسيني الحماسي (`132 BPM — Maqam Kurd`)**:
-   `Traditional Iraqi Karbalaei Shoor Latmiya, Maqam Kurd, 132 BPM, authentic Iraqi colloquial dialect, impassioned raspy Baritone lead vocal, powerful high chest-voice cries, rapid driving 55Hz bare-palm chest slaps, continuous deep male congregation rhythmic Hussain chant drone, 1.5s tight Husseiniya hall reverb, Pure Acapella No Instruments`
-8. **النعي المنبري والموال الحر بلا إيقاع (`0 BPM Rubato — Maqam Saba`)**:
-   `Traditional Iraqi and Bahrani Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Saba, authentic Iraqi and Bahrani colloquial dialect, deep velvet mournful Baritone solo voice, raw weeping cracks, prolonged microtonal vowel cries, 450ms analog tape echo, 3.8s large Husseiniya cathedral reverb, Pure Solo Acapella No Percussion No Instruments`
+### ب. مكتبة الأنماط الصوتية المرجعية المحدّثة على `Lyria 4` (`NC95 / NC96`):
+1. **الدمج العراقي-البحراني الثقيل (`58 BPM — Maqam Saba`):** *(النموذج المعتمد أعلاه)*.
+2. **اللطمية العراقية المجلسية الثقيلة (`60 BPM — Maqam Bayati & Saba`):**
+   `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية حسينية عراقية مجلسية ثقيلة بأسلوب النزلة الكربلائية، على مقام البيات والصبا بسرعة 60 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون عميق جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة 100% في [Chorus] ونبض لطم صدر بشري مكتوم باليد فقط.`
+3. **اللطمية الاستوديوية الحديثة (`60 BPM — Maqam Kurd & Nahawand`, `modern_studio`):**
+   `لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين نبض لطم الصدر البشري العميق وخلفية موسيقية حزينة وقورة — باللهجة العراقية الأصيلة على مقام الكرد والنهاوند بسرعة 60 BPM، مع مرافقة موسيقية حزينة وقورة (warm low bowed orchestral accompaniment, mournful reed ney, subtle atmospheric dark harmonic bed, deep bare-palm chest-latm thud)، بصوت رادود باريتون دافئ متصدر في المقدمة (Male Baritone lead vocal) وترديد جماعي متزامن في [Chorus]؛ avoid upbeat dance grooves, fast club tempo, commercial pop styling, or bright celebratory rhythms.`
+4. **الموشح البحراني الرزين والطور الفائزي (`66 BPM — Maqam Hijaz`):**
+   `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — توشيح ولطمية بحرانية بأسلوب الفايزي، على مقام الحجاز بسرعة 66 BPM، باللهجة البحرانية الأصيلة، بصوت رادود باريتون عريض مهيب في المقدمة (Male Baritone lead vocal) مع ترجيع حلقي متزن في الكلمة الثالثة، وردّادة مأتمية متزامنة 100% في [Chorus] ونبض لطم صدر بشري متزن.`
+5. **بحر النصاري والنعي اللطمي الفراتي (`56 BPM — Maqam Lami`):**
+   `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية فراتية جنوبية بأسلوب بحر النصاري على مقام اللامي بسرعة 56 BPM، باللهجة العراقية الجنوبية الأصيلة، بصوت رادود باريتون شجي عميق في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة ونبض لطم صدر بطيء مكتوم.`
+6. **الگعدية العراقية والمتوسط السريع (`74 BPM — Maqam Kurd`) والزنجيل الموكبي (`80 BPM — Maqam Hijaz`):**
+   `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية موكبية عراقية على مقام الكرد أو الحجاز بسرعة 74–80 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون جهوري متصدر في المقدمة (Male Baritone lead vocal) مع ردّادة موكبية متزامنة 100% في [Chorus] ونبض موكبي رصين.`
+7. **الشور الحسيني الحماسي (`132 BPM — Maqam Kurd`):**
+   `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية شور كربلائية حماسية على مقام الكرد بسرعة 132 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون متقد في المقدمة (Male Baritone lead vocal) مع ذكر جماعي متواصل ونبض لطم صدر سريع متزامن.`
+8. **النعي المنبري والموال الحر بلا إيقاع (`Free-Meter Rubato — Maqam Saba`, `>= 48s`):**
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي حسيني منبري حرّ الوزن شديد الشجن على مقام الصبا، باللهجة العراقية والبحرانية الأصيلة، يبدأ بتمهيد ونّة مغلقة الفم (6s) ثم أداء فردي مرسل حرّ الوزن بدون إيقاع منتظم (free-meter unmeasured rubato recitative without steady rhythmic pulse) بصوت باريتون مخملي مفجوع في المقدمة (Male Baritone solo vocal) مع انكسارات بكائية في نهايات الجمل وختام همهمي مغلق الفم (10s).`
 
-### ج. تطبيق الفلاتر والمعادل الصوتي بعد التوليد عبر `audio__apply_effect` (Module 37)
-بدلاً من وضع أرقام الترددات داخل حقل `Sound`، تُطبق الفلاتر الهندسية بعد التوليد عبر محادثة الـ `Producer`:
-```text
-Apply audio__apply_effect on the generated clip: HighPass filter at 85Hz, AdvancedEqualizer (cut 450Hz by -2.5dB, boost mid 1200Hz by +1.5dB, boost high-mid presence 2500Hz by +4.5dB), Compressor (ratio 3:1, threshold -12dB), Reverb (room_size 0.55, wet mix 0.18), and Limiter at -1.0dB.
-```
+### ج. الماسترينغ الاستوديوي المحلي بعد التوليد (`48 kHz` — `scripts/dsp_mastering.py`)
+بدلاً من وضع أرقام الترددات داخل حقل `Sound` أو الاعتماد على فلاتر السحابة، تُنفَّذ المعالجة الهندسية محلياً بدقة `48 kHz` (`karbalaei_studio_master` / `vocal_pure_master`) عبر منحنى الـ `175` تسجيلاً (`HPF @ 85Hz`, `-2.8dB @ 450Hz`, `+1.8dB @ 1200Hz`, `+4.5dB @ 2500Hz`, تليين `2.4–3.8 kHz`, ومعيار `EBU R128` `-14/-16/-18/-23 LUFS` وسقف `-1.0 dBTP`).
 
 ---
 
-## 6. قواعد التوافق الذهبية لمنصة Google Flow Music (`Lyria 3.5`)
-1. **مربع الكلمات (`Lyrics`)**: يجب أن يكون **باللغة العربية الخالصة 100%** (يُمنع وضع أي حرف إنجليزي `[a-zA-Z]` مثل `[pause: 0.4s]` أو `(deep heavy sigh)` داخل مربع `Lyrics` في مرحلة التوليد الأولي لأن المنصة قد تنطقها ككلمات إنجليزية).
-2. **صيغة الشطرين المتصلين بفاصل النقطتين (` .. `) والكثافة المثالية (`12 سطراً متساوية التفعيلة في التوليد الأولي`)**:
-   - كتابة البيت الكامل في سطر واحد يفصل بين شطريه نقطتان فقط محاطتان بمسافة (`الشطر الأول .. الشطر الثاني`) دون وضع نقاط في نهاية السطر.
-   - الاكتفاء بـ **3 مقاطع رباعية فقط (12 سطراً متساوية البحر وعدد المقاطع الصوتية — `Strict Iso-Syllabic Lock`)** في التوليد الأولي (`Root Track ~2:00`)، ثم استخدام أوامر التمديد (`audio__render_edit`) لإضافة بقية مقاطع القصيدة والخاتمة (`Extended Outro`).
+## 6. قواعد التوافق الذهبية لمنصة Google Flow Music (`Lyria 4`)
+1. **مربع الكلمات (`Lyrics`)**: يجب أن يكون **باللغة العربية الخالصة 100%** (يُمنع وضع أي حرف إنجليزي `[a-zA-Z]` مثل `[pause: 0.4s]` أو `(deep heavy sigh)` داخل مربع `Lyrics` لأن المنصة قد تنطقها ككلمات إنجليزية).
+2. **صيغة الشطرين المتصلين بفاصل النقطتين (` .. `) والكثافة المثالية (`<= 28 سطراً في خطة Song Plan واحدة حتى 5 دقائق`)**:
+   - كتابة البيت الكامل أو الأشطر المتوازنة مع فواصل تنفسية طبيعية، واستخدام الوسوم القياسية المعتمدة (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]`) دون لفّ سطور `[Chorus]` الجماعية بأقواس خارجية `(...)` (التي تُفسَّر في `Lyria 4` كأصداء خلفية `NC63-B/NC99`).
+   - توليد القصيدة الكاملة (`<= 28` سطراً) في تمريرة واحدة متماسكة (`~45s–307s` بدقة `48 kHz`)، مع تطبيق سقف `>= 48s` غير اللفظي للنعي والابتهالات الحرة (`NC89`) واستخدام `outpaint_extend` لما يتجاوز `28` سطراً.
 
 ---
 
-## 7. المعمارية المرجعية متعددة المراحل في Google Flow Music (Gold-Standard Multi-Stage Pipeline & `reference_clip_ids`)
+## 7. المعمارية المرجعية متعددة المراحل في Google Flow Music و`Gemini API v1beta` (`Lyria 4 Song Plan`)
 
-### أ. التوليد عبر `Producer Chat` وتمرير البصمة الصوتية المرجعية الاختيارية (`reference_clip_id`)
-- عند التوليد القياسي (سواء من لوحة `Compose` أو عبر `Producer Chat` لقصيدة جديدة)، يكون الحقل **`reference_clip_id: null`** افتراضياً التزاماً بـ **القاعدة 5 (منع الاستنساخ الحرفي لبصمة قصيدة سابقة)** ولأن معرّفات المقاطع (`UUIDs`) في `Flow Music` خاصة بحساب المستخدم الذي أنشأها ولا تعمل في حسابات المستخدمين الآخرين.
-- أما إذا أراد المستخدم داخل حسابه الشخصي ربط التوليد أو التمديد بمقطع مرجعي من مكتبته الخاصة، فيمرر معرّف مقطعه الشخصي `<OPTIONAL_USER_CLIP_UUID>` إلى `audio__create_song` مع البرومبت القياسي المختصر (40 كلمة).
+### أ. التوليد عبر `Step 0` + `Compose > Lyrics` أو `Producer Song Plan JSON` ومرجع المقام المجاني `48 kHz`
+- عند التوليد القياسي لقصيدة جديدة، يكون الحقل **`reference_clip_id: null`** افتراضياً التزاماً بـ **القاعدة 5 (منع الاستنساخ الحرفي لبصمة قصيدة سابقة)**.
+- لتثبيت أرباع التون `24-EDO` والنبض دون أي أخطاء حقوق أو حظر (`PROHIBITED_CONTENT`), يُولَّد مرجع `48 kHz` خالٍ تماماً من الغناء البشري عبر `--export-lyria4-guide-stem` (`3s–307s`, `0` رصيد) ويُرفق في `Flow Music` أو عبر عقود `Gemini API v1beta` (`Interactions API` و`generateContent`).
 
-#### أمثلة توثيقية لمعرّفات مرجعية تاريخية (تعمل فقط داخل الحساب المالك لها — استخدم `<OPTIONAL_USER_CLIP_UUID>` أو `null` في حسابك):
-1. **`<OPTIONAL_USER_CLIP_UUID_1>` (مثال تاريخي: `عهد الدماء - نسخة ثانية` — مسار إيقاعي وصوتي معزول خاص بحساب المؤلف)**
-2. **`<OPTIONAL_USER_CLIP_UUID_2>` (مثال تاريخي: `عهد الوفا V33.0 Grand Master` — خاص بحساب المؤلف)**
-3. **`<OPTIONAL_USER_CLIP_UUID_3>` (مثال تاريخي: `عهد الصدور` — الطور الفايزي البحراني ولطمة الصدر الثقيلة)**
-4. **`<OPTIONAL_USER_CLIP_UUID_4>` (مثال تاريخي: `يا حسين - الدمعة ماتروح`)**
-5. **`<OPTIONAL_USER_CLIP_UUID_5>` (مثال تاريخي: `عتاب الضعن` — موال صبا مرتجل ينتقل إلى نزلة عراقية ثقيلة `55 BPM`)**
-6. **`<OPTIONAL_USER_CLIP_UUID_6>` (مثال تاريخي: `عهد الوفا - النسخة التأسيسية الأولى`)**
-7. **`<OPTIONAL_USER_CLIP_UUID_7>` (مثال تاريخي: `غريبه وحايره - بحر النصاري V36.0` — هيكل رباعي صافٍ بدون وسوم معقوفة `ABABABA`)**
+### ب. التوليد الكامل في تمريرة واحدة (`Lyria 4 Song Plan`, `~45s–5:00` / `307s`, `<= 28` سطراً)
+- تُكتب الأبيات حتى `28` سطراً (`2–3` مقاطع متكاملة) تحت الوسوم القياسية المعتمدة (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]`) بمتوسط تفعيلة متوازن، دون لفّ سطور `[Chorus]` الجماعية بأقواس خارجية `(...)` (`NC63-B/NC99/NC103`).
 
-### ب. المرحلة الأولى في التوليد (`Stage 1: Iso-Syllabic 12-Line Root Track`)
-- تُكتب الكلمات في 3 مقاطع رباعية متساوية الوزن والتفعيلة (`[المُسْتَهَلّ]`, `[المَقْطَع الأَوَّل]`, `[المَقْطَع الثَّانِي]`) بالهجاء الصوتي الدارج والوقف بالسكون (`ْ`).
-
-### ج. المرحلة الثانية والثالثة (`Stage 2 & 3: Producer Chat Extension & 48 BPM Mournful Outro`)
-- بعد قفل اللحن الأساسي في المرحلة الأولى، يُستخدم أمر التمديد (`audio__render_edit`) لإضافة المقاطع التالية أو حركات الگريز، ويُختم العمل بتمديد الخاتمة الرثائية المتباطئة (`60s Mournful Outro ritardando down to 48 BPM`).
+### ج. التعديل والتمديد بعد التوليد (`plan_lyria4_edit`: `Single-Stem`, `>= 10s Inpaint`, `Outpaint`)
+- لإصلاح أي نغمة أو كلمة متسربة بعد التوليد دون إعادة توليد القصيدة من الصفر: يُستخدم **`plan_lyria4_edit`** لجراحة مسار واحد (`stem_remove | stem_isolate | stem_swap | stem_add`)، أو **`lyric_inpaint`** (`10–18s` `Back-to-Front`)، أو **`outpaint_prepend | outpaint_insert | outpaint_extend`** (للقصائد فوق `28` سطراً حتى سقف `307s`، متبوعة بالماسترينغ المحلي `48 kHz`).
 
 ---
 
-## 8. مصفوفة ضبط الجودة وتشخيص الأعطال (QC1–QC12 Troubleshooting Matrix)
+## 8. مصفوفة ضبط الجودة وتشخيص الأعطال على `Lyria 4` (`QC1–QC12`)
 
 | الكود | المشكلة الصوتية المرصودة | السبب الهندسي | الحل الفوري في البرومبت والكلمات |
 | :--- | :--- | :--- | :--- |
-| **QC1** | الرادود يقرأ القصيدة قراءة عادية ولا يلحنها | وجود كلمات `reciter / spoken` أو سرعة أقل من `55 BPM` أو وجود `...` وتنوين فصيح في كل شطر | رفع السرعة إلى `56-60 BPM`، حذف `...` والتنوين، تطبيق هيكل `MODE M/C` (4 أشطر متساوية التفعيلة + الشطر الرابع الموحد) مع البدء مباشرة بشطر المستهل الغني بحروف المدّ |
-| **QC2** | صرخات مزعجة أو حادة غير شاعرية | وجود كلمات `wailing / screaming / tear-choked` | استبدالها بـ `powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks` |
-| **QC3** | فوضى وضجيج في الخلفية يغطي على صوت الرادود | تزاحم الكورال واللطم مع صوت الرادود أو طول البرومبت المفرط | استخدام البرومبت القياسي المختصر (40 كلمة) مع `Pure Acapella No Instruments` وتطبيق الفلاتر عبر `audio__apply_effect` |
-| **QC4** | تحول اللطمية إلى أغنية بموسيقى (بيانو/جيتار/إيقاع غربي) | كتابة `--no piano, guitar, pop` في مربع `Sound` في Flow Music أو استخدام كلمات مثل `chorus / drop / hook` | حذف أي ذكر لأسماء الآلات الموسيقية من `Sound`، والاكتفاء بـ `Pure Acapella No Instruments` |
-| **QC5** | نطق كلمات إنجليزية داخل القصيدة العربية | وجود وسوم إنجليزية مثل `[pause]` أو `[colloquial]` داخل مربع `Lyrics` | تطهير مربع `Lyrics` من أي حرف لاتيني `[a-zA-Z]` واستخدام وسوم عربية فقط `[المُسْتَهَلّ]` |
-| **QC6** | ضياع اللحن وتغيره العشوائي في كل بيت | أبيات طويلة غير مقسمة أو غياب اللازمة الموحدة | تطبيق قاعدة `B2` و `B4` من `MODE M`: تقسيم القصيدة إلى مقاطع من 4 أشطر فقط، وتثبيت الشطر الرابع حرفياً في كل مقطع كمرساة لحنية |
-| **QC7** | تنافر اللحن مع كلمات القصيدة عند نسخ قالب جاهز | استنساخ حرفي (`Cloning`) لبرومبت أو بذرة (`Seed`) قصيدة سابقة ذات وزن وموضوع مختلفين | منع الاستنساخ الحرفي، وتطبيق **القسم 9** لتفصيل مقام وسرعة إيقاعية مناسبة لوزن القصيدة |
-| **QC8** | صوت الرادود يظهر ناعماً أو خفيفاً بدلاً من الفخامة والجهارة المنبرية | وجود كلمة `tenor` في خانة `Sound` | حذف كلمة `tenor` نهائياً، واستخدام واصف مختصر ومباشر: `commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs`، أو الربط الاختياري عبر `Producer Chat` بمعرّف مرجعي من مكتبة حسابك الشخصي (`<OPTIONAL_USER_CLIP_UUID>`) |
-| **QC9** | اللهجة غير عراقية/بحرانية واللحن غير متوازن ومكسور | غياب عبارة `authentic Iraqi and Bahrani colloquial dialect` من حقل `Sound`، أو خلط كلمات فصحى وتنوين وحركات إعراب في `Lyrics`، أو تكديس عدة مقامات وأوزان مختلفة في التوليد الأولي | 1. تثبيت `authentic Iraqi and Bahrani colloquial dialect` ومقام واحد فقط (`Maqam Saba` أو `Maqam Bayati`) في برومبت مختصر (40 كلمة). 2. كتابة الكلمات بالهجاء الصوتي الشعبي الخالص (`شْلُونْ، گَلِبْ، چَبِدْ، عْيُونِچْ`) مع تسكين أواخر الكلمات (`ْ`). 3. توحيد وزن وعدد تفعيلات جميع أسطر المرحلة الأولى الـ 12 (`Iso-Syllabic Lock`) |
-| **QC10** | الكورال ينطق عناوين الأقسام مثل «الرابط والقفلة» ككلمات مغناة | وضع التسميات الهيكلية بين قوسين دائريين `(الرابط والقفلة)` داخل `Lyrics` | عدم وضع أي توجيه هيكلي بين قوسين دائريين `(...)` لأن المحرك يغني ما بين القوسين الدائريين بصوت الكورال؛ تُحجز `(...)` حصراً لردّة الجمهور الفعلية مثل `(مَوْلَايَ يَا حُسَيْنْ)` |
-| **QC11** | تشبيك الكلمات المتجاورة ودمجها في النطق (`Word-Boundary Slurring`) | كتابة أدوات النداء أو الجر أو الاستفهام أو العطف متصلة بالكلمة (`ياحسين، يبوفاضل، عالباب، شصار، والشمس`) | تطبيق **الوحدة 41 (`Module 41`)**: فصل الكلمات بمسافة صريحة (`يَا حْسَيْنْ`، `يَا بُو فَاضِلْ`، `عَلَى البَابْ`، `إِشْ صَارْ`، `وَ الشَّمْسُ`) أو وضع فاصلة عربية خفيفة (`،`) بين الكلمات المتتالية |
-| **QC12** | خلل نطق التنوين (ابتلاع التنوين في وسط الشطر أو نطقه بلهجة فصحى جافة في الشعر الشعبي) | كتابة رمز التنوين القياسي (`ٍ / ٌ / ً`) في الشعر الشعبي أو في آخر الشطر (موضع الوقف) | تطبيق **الوحدة 40 (`Module 40`)**: كتابة تنوين التمكين الشعبي في وسط الشطر بنون ساكنة مكسورة مع كسر فعل المضارعة (`عَيْنِنْ تِسِيلْ`، `جَرْحِنْ چِبِيرْ`)، وكتابة تنوين الوصل الفصيح عروضياً (`جِسْمَنْ عَلَى الثَّرَى`، `دَامِنْ بِلَا قُبُورْ`)، مع إسقاط التنوين في آخر الشطر والوقف بالسكون (`ْ`) أو قلب تنوين الفتح إلى ألف مد (`ظَامِئَا`) |
+| **QC1** | الرادود يقرأ القصيدة قراءة عادية ولا يلحنها | وجود كلمات `reciter / spoken` أو سرعة غير منضبطة أو تنوين فصيح في شعر عامي | استخدام `56–64 BPM` للثقيل (أو `free_rubato` بدون رمز رقمي صفري للنعي)، حذف التنوين الفصيح من العامية، واعتماد التوزيع المتوازن في `Lyria 4 Song Plan` |
+| **QC2** | صرخات مزعجة أو حادة غير شاعرية | وجود كلمات `wailing / screaming / tear-choked` | استبدالها بـ `صوت باريتون دافئ عميق جهوري في المقدمة (Male Baritone lead vocal)` مع تليين `2.4–3.8 kHz` (`--tame-lyria-harshness`) |
+| **QC3** | فوضى وضجيج في الخلفية يغطي على صوت الرادود | تزاحم الكورال أو غياب التوازن الطيفي | اعتماد الإشغال الطيفي الإيجابي الخماسي (`NC39`) وتطبيق معادلة الـ `175` تسجيلاً محلياً (`48 kHz`) لضمان `Vocal-Forward >= +3.0 dB` |
+| **QC4** | تحول اللطمية إلى أغنية بموسيقى أو إيقاع بوب راقص | ذكر أسماء آلات موسيقية في البرومت الابتدائي (`NC96`) أو غياب نواهي الأسلوب | حذف كل مفردات `BANNED_LYRIA_INSTRUMENT_KEYWORDS` من البرومت الابتدائي، وقفل الأكابيلا العربية في `traditional_majlis`، واستخدام جراحة `stem_remove` إذا تسرب مسار آلي |
+| **QC5** | نطق وسوم هيكلية أو تداخل لغوي في `Lyrics` | إدخال توجيهات إنجليزية أو أزواج أقواس حرة داخل `Lyrics` | تطهير أسطر الغناء من أي كلام إنجليزي، واستخدام الوسوم القياسية المعترف بها في `Lyria 4` فقط (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]`) وفق `NC99` |
+| **QC6** | ضياع اللحن وتغيره العشوائي بين المقاطع | عدم اتزان الأشطر أو تكديس أكثر من `28` سطراً في تمريرة واحدة | تقسيم القصيدة إلى أبيات متوازنة المقطع (`<= 28` سطراً في `Song Plan` واحد) مع العودة المنتظمة إلى `[Chorus]` |
+| **QC7** | تنافر اللحن مع كلمات القصيدة | استنساخ مرجع صوتي غير ملائم للبحر أو المقام | إبقاء `reference_clip_id=null` وتوليد مرجع `48 kHz` موافق للمقام والسرعة (`--export-lyria4-guide-stem`) |
+| **QC8** | صوت الرادود يظهر ناعماً أو خفيفاً بدلاً من الفخامة والجهارة المنبرية | وجود كلمة `tenor` في خانة `Sound` | حذف `tenor` نهائياً وتثبيت `Male Baritone lead vocal` مع صعود صدري واثق للقرار والجواب |
+| **QC9** | تذبذب اللهجة أو اختلاطها بالفصحى | خلط علامات لهجية متباينة أو غياب التصريح باللهجة في مطلع `Sound` | التصريح باللهجة الفعلية للقصيدة بالعربية أولاً (`NC95`) وإجراء فحص `--audit-makharij` / `--audit-orthoepy` |
+| **QC10** | الكورال ينطق عناوين الأقسام أو تتداخل الردّادة بأصداء متأخرة | وضع توجيهات أو لفّ سطور `[Chorus]` بأقواس خارجية `(...)` | منع لفّ سطور `[Chorus]` بأقواس `(...)` (`NC63-B/NC99`)، وحصر `(...)` للأصداء الخلفية القصيرة فقط |
+| **QC11** | تشبيك الكلمات المتجاورة ودمجها في النطق (`Word-Boundary Slurring`) | اتصال أدوات النداء والجر والاستفهام، أو فخاخ `وياي` و`يبو الـ` و`ما ظلّي` | تطبيق فكّ الالتصاق وأقفال `0.65x` (`NC102` في [03_arabic_makharij_dialects_and_065x_locks.md](./modules/03_arabic_makharij_dialects_and_065x_locks.md)) |
+| **QC12** | خلل نطق التنوين أو التاء المربوطة قبل `الـ / بـ` | كتابة رموز تنوين قياسية في العامية أو إبقاء `-ه + بـ/الـ` | تحويل التنوين الشعبي (`عَينِنْ تِسِيلْ`) وإصلاح التقاء `-ه + الليله -> هالليله` (`NC86 / NC102`) |
 
 ---
 
-## 9. منظومة الابتكار اللحني وقفل توازن التفعيلات واللهجة (Master Compositional & Iso-Syllabic Synthesis Engine — Module 38)
+## 9. منظومة الابتكار اللحني وقفل توازن التفعيلات واللهجة (`Lyria 4 Compositional & Maqam Matrix`)
 
-> **القانون الذهبي المزدوج (منع الاستنساخ الحرفي + قفل توازن المرحلة الأولى):**
-> 1. لا تستنسخ برومبت أو بذرة قصيدة سابقة على قصيدة جديدة مختلفة الوزن والموضوع.
-> 2. **Strict Iso-Syllabic Balance in Stage 1 (`قفل تساوي التفعيلات الصارم لضمان توازن اللحن`)**: لضمان لحن متوازن ومحفوظ بنسبة 100% في المرحلة الأولى (`Root Track — 12 lines`)، يجب أن تشترك جميع الأسطر الـ 12 (المستهل والمقاطع وشطر القفلة الرابع) في **نفس البحر العروضي ونفس عدد المقاطع الصوتية لكل شطر**. يُمنع خلط الأشطر الطويلة (14 مقطعاً) مع القصيرة (7 مقاطع) داخل التوليد الأولي؛ ولا يتم إدخال التغييرات الإيقاعية أو الگريز الداخلي إلا في **المرحلة الثانية (`Stage 2 Extend`)** بعد قفل اللحن الأساسي!
+> **القانون الذهبي المزدوج (`NC89 / NC96`):**
+> 1. لا تستنسخ بصمة قصيدة سابقة على قصيدة جديدة مختلفة الوزن والموضوع.
+> 2. **اتزان التفعيلات وبنية `Lyria 4 Song Plan` (`<= 28` سطراً):** حافظ على توازن المقاطع الصوتية بين أشطر المقطع الواحد (`6–11` مقطعاً)، ووجّه الانتقالات المقامية عبر الجنس المشترك (`Common Jins`) في `[Verse 1..N]` و`[Bridge]` أو عبر `outpaint_extend` للقصائد الطويلة.
 
-### أولاً: إدارة الأوزان المتعددة عبر المراحل (`Stage-1 Iso-Syllabic Lock vs. Stage-2 Polymetric Extension`)
-1. **في المرحلة الأولى (`Stage 1 Root Track — 12 Lines`)**:
-   - وحّد البحر العروضي وعدد التفعيلات في جميع الأسطر الـ 12، وثبّت مقاماً واحداً فقط في خانة `Sound` (`Maqam Saba` أو `Maqam Bayati`).
-2. **في المرحلة الثانية (`Stage 2 Extend via Producer Chat`)**:
-   - بعد استقرار اللحن الأساسي، يمكنك تمديد القصيدة بإدخال **حركة الگريز أو الموشح القصير** (`Short-Hemistich Quatrain / Nazla`) أو الانتقال إلى جواب مقام الحجاز/الصبا.
-3. **في المرحلة الثالثة (`Stage 3 Mournful Outro`)**:
-   - ختم القصيدة بوقفة النداء المرسلة والـ `Ritardando` المتباطئ إلى `48 BPM`.
+### أولاً: إدارة الأوزان والمقاطع عبر `Lyria 4 Song Plan`
+1. **الخطة التأسيسية (`<= 28` سطراً، `~45s–5:00` / `307s`):** تشمل `[Intro]`، `[Chorus]` الجماعي المتزامن، `[Verse 1..N]` للنزلات والكسرة في `[Bridge]`، و`[Outro]` همهمة مغلقة الفم (`ممم`).
+2. **التمديد الإضافي (`> 28` سطراً via `outpaint_extend`):** إضافة المقاطع الإضافية أو حركات الگريز ضمن سقف الـ `307s`.
+3. **النعي والابتهالات الحرة (`Free-Meter Rubato`):** إرسال حرّ بدون إيقاع منتظم مع تمهيد ونّة `6s` وختام همهمي `10s` (`>= 48s` إجمالاً، بدون أي رمز رقمي صفري للسرعة).
 
-### ثانياً: مصفوفة اختيار المقام الأساسي الواحد للمرحلة الأولى (`Single-Maqam Stage-1 Selection Matrix`)
-| موضوع القصيدة والروح الشعورية | المقام الأساسي المعتمد في `Stage 1` (`Rule B1`) | مقام التمديد الذروي الاختياري في `Stage 2` | السرعة والنمط الأنسب |
+### ثانياً: مصفوفة اختيار المقام الأساسي ومقام التمديد (`Single-Maqam Anchor Matrix`)
+| موضوع القصيدة والروح الشعورية | المقام الأساسي المعتمد في البداية | مقام الانتقال بالجنس المشترك | السرعة والنمط الأنسب |
 | :--- | :--- | :--- | :--- |
-| **فاجعة الزهراء (ع)، الطف، والانكسار العاشورائي** | **`Maqam Saba`** | `Maqam Lami` أو `Hijaz` | الدمج العراقي-البحراني الثقيل (`58 BPM`) |
+| **فاجعة الزهراء (ع)، الطف، والانكسار العاشورائي** | **`Maqam Saba` / `Saba Zamzam`** | `Maqam Lami` أو `Hijaz` | الدمج العراقي-البحراني الثقيل (`58 BPM`) |
 | **السرد الكربلائي الأصيل واللطم الثقيل** | **`Maqam Bayati`** | `Maqam Saba` | النزلة العراقية الثقيلة (`60 BPM`) |
-| **التوشيح البحراني، الفائزي، والنداء الملحمي** | **`Maqam Hijaz`** | `Maqam Saba` | الموشح والفايزي البحراني (`66 BPM`) أو الزنجيل (`80 BPM`) |
+| **اللطمية الاستوديوية الحديثة (`modern_studio`)** | **`Maqam Kurd` / `Nahawand`** | `Saba Zamzam` أو `Lami` | الاستوديوية الوقورة (`60 BPM`) |
+| **التوشيح البحراني، الفائزي، والنداء الملحمي** | **`Maqam Hijaz`** | `Maqam Saba` | الموشح والفايزي البحراني (`66 BPM`) أو التوشيح (`74 BPM`) |
 | **السبايا، الضعن، غربة زينب (ع)، والأبوذية** | **`Maqam Lami`** | `Maqam Saba` | بحر النصاري والطور الفراتي (`56 BPM`) |
 | **شباب الطف (الأكبر والقاسم ع)، الگعدية، والشور** | **`Maqam Kurd`** | `Maqam Hijaz` | الگعدية (`74 BPM`) أو الشور (`132 BPM`) |
 | **مناجاة صاحب الزمان (عج) والشوق الوجداني** | **`Maqam Sikah`** أو **`Maqam Bayati`** | `Maqam Hijaz` | طور المناجاة الوجدانية (`56–58 BPM`) |
 
-### ثالثاً: موسوعة الطبقات والخامات الصوتية الجوهرية السبعة (بواصفات إنجليزية نقية ومختصرة بدون `tenor`)
-- **القاعدة الحاسمة:** يُمنع استخدام كلمة `tenor` أو المصطلحات المعرّبة (`bahha`, `tarjee'`, `maddat`) أو أرقام الـ `EQ` داخل حقل `Sound`. استخدم هذه الواصفات الإنجليزية الصرفة ضمن البرومبت القياسي ذي الـ 40 كلمة:
+### ثالثاً: موسوعة الطبقات والخامات الصوتية الجوهرية السبعة على `Lyria 4` (`NC95 / NC96` — بدون `tenor`)
+- **القاعدة الحاسمة:** يُمنع استخدام كلمة `tenor` أو أرقام الفلاتر أو مفردات `BANNED_LYRIA_INSTRUMENT_KEYWORDS` داخل حقل `Sound`. استخدم هذه الأوصاف بالعربية أولاً عبر `build_lyria4_arabic_positive_prompts`:
   1. **الباريتون الجوهري الفخم ذو الجوابات الصاعدة (باسم الكربلائي + عمار الكناني + صالح الدرازي):**
-     `commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks`
-  2. **الباريتون المنبري الرخيم ذو البحة الشجية (الطويرجاوي، حمزة الزغير، العلوي، مرتضى حرب):**
-     `deep velvet mournful Baritone lead vocal, heavy chest resonance, raw vocal rasp, tearful weeping cracks, descending mournful cadences`
+     `صوت رادود باريتون عميق جهوري في المقدمة (Male Baritone lead vocal) مع صعود صدري واثق إلى الجواب وبحّة حزينة طبيعية وتفصيل ميكروتوني أصيل.`
+  2. **الباريتون المنبري الرخيم ذو البحة الشجية (الطويرجاوي، حمزة الزغير، مرتضى حرب):**
+     `صوت باريتون مخملي حزين بثقل صدري عميق وبحّة طبيعية شجية وانحدار هادئ نحو القرار.`
   3. **الباص-باريتون الملحمي الحماسي المجلجل (قحطان البديري، حيدر البياتي، مهدي رسولي):**
-     `thunderous heroic Bass-Baritone lead vocal, massive deep chest authority, commanding epic projection, powerful high chest-voice leaps`
+     `صوت باص-باريتون جهوري ملحمي مقتدر بحضور صدري مهيمن وقفزات جواب واثقة.`
   4. **الحنجرة البحرانية التوشيحية العريضة (الشيخ حسين الأكرف، السيد عصام الهاشمي، الدرازي):**
-     `wide majestic Bahrani Baritone lead vocal, warm velvety chest resonance, trembling microtonal vowel elongations, soaring high chest-voice climaxes`
-  5. **الحنجرة الفراتية الشجية المخنوقة بالعَبرة (مدين العياشي، عباس عجيد العامري، داخل حسن):**
-     `raw grieving southern Iraqi Baritone lead vocal, exhausted tear-choked chest timbre, natural weep cracks, prolonged high mournful vowel cries`
-  6. **الصوت الصدري الجبلي الصاعد (السيد سلام الحسيني، مسلم الوائلي، الملا جليل الكربلائي):**
-     `high-power full-chest belted Baritone lead vocal, intense gritty upper-register projection, emotional weep cracks, commanding congregation delivery`
+     `صوت باريتون بحراني واسع مهيب بدفء صدري وترجيع حلقي متموج في الكلمة الثالثة.`
+  5. **الحنجرة الفراتية الشجية الأصيلة (مدين العياشي، عباس عجيد العامري، داخل حسن):**
+     `صوت باريتون فراتي شجي حزين ببحة صادقة ومدّات مفجوعة متزنة.`
+  6. **الصوت الصدري الجبلي الصاعد (سيد سلام الحسيني، مسلم الوائلي، جليل الكربلائي):**
+     `صوت باريتون صدري قوي متصاعد من القرار إلى الجواب بنبرة صادقة متزنة.`
   7. **الكورال الحسيني المهيب (`Unison Raddada Choir`):**
-     `wide unison male Raddada choir response, deep masculine congregation chanting`
+     `ردّادة رجالية جماعية متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع [Chorus] دون أي صيحات إيكو متأخرة.`
 
-#### أمر `Producer Chat` القياسي للتوليد (مع معرّف مرجعي اختياري `<OPTIONAL_USER_CLIP_UUID>` من حسابك فقط عند الحاجة):
-```text
-Register the lyrics using lyrics__register and create the track using audio__create_song at 58 BPM (optionally referencing your own workspace clip ID "<OPTIONAL_USER_CLIP_UUID>") with this sound prompt:
-"Traditional Iraqi and Bahrani Hussaini Latmiya, Thaqeel Faizi and Nazla style, Maqam Saba, 58 BPM, authentic Iraqi and Bahrani colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments"
+#### التوليد القياسي عبر واجهة `CLI` الموحّدة (`scripts/hussaini_dsp_montage.py`):
+```bash
+python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص القصيدة>" --genre latmiya --latmiya-style traditional_majlis --dialect iraqi --maqam-drone saba_zamzam --bpm 58
 ```
 
 ---
@@ -456,7 +440,7 @@ Register the lyrics using lyrics__register and create the track using audio__cre
 
 ---
 
-## 13. الفيزياء الفسيولوجية للصوت الجوهري والحنجرة الذهبية، قواعد القصيدة الشجية، وهندسة المسارات الخمسة لطور «الزنجيل» و«البندرية» (`V50.0 OMNI-PERFECTION`)
+## 13. الفيزياء الفسيولوجية للصوت الجوهري والحنجرة الذهبية، قواعد القصيدة الشجية، وهندسة المسارات الخمسة لطور «الزنجيل» و«البندرية»
 
 ### أولاً: قواعد كتابة القصيدة الحسينية الشجية وصياغة الأطوار اللحنية
 1. **اختيار البحر والوزن الشعري الشجي:**
@@ -532,7 +516,7 @@ Register the lyrics using lyrics__register and create the track using audio__cre
 
 ---
 
-## 14. الأطروحة الشاملة للهندسة الصوتية والأدائية والفونيتك لنعي المنبر الحسيني ومقارنة المدرستين العراقية والبحرانية (`V50.0 OMNI-PERFECTION`)
+## 14. الأطروحة الشاملة للهندسة الصوتية والأدائية والفونيتك لنعي المنبر الحسيني ومقارنة المدرستين العراقية والبحرانية
 
 ### أولاً: الجذور التاريخية وأطوار النعي الستة الكبرى
 يمتد النعي الحسيني بجذوره إلى الرثاء العربي القديم متبلوراً عقائدياً من دعوة أهل البيت (ع) لإحياء أمرهم بالإنشاد الحزين («رحم الله من أحيا أمرنا» وتوجيه الإمام الصادق ع لأبي هارون المكفوف: «أنشدني كما تنشدون عندكم» أي بالرقة والشجن). وتنقسم أطوار النعي المنبري إلى ستة أطوار رئيسية:
@@ -585,7 +569,7 @@ Register the lyrics using lyrics__register and create the track using audio__cre
 
 ---
 
-## 15. فلسفة ومعايير مزج الأطوار والألحان (`Atwar & Melodic Blending Architecture`)، الفرق الجوهري بين «المقام» و«الطور»، والتقسيم الوظيفي للأطوار مع الأمثلة التطبيقية (`V50.0 OMNI-PERFECTION`)
+## 15. فلسفة ومعايير مزج الأطوار والألحان (`Atwar & Melodic Blending Architecture`)، الفرق الجوهري بين «المقام» و«الطور»، والتقسيم الوظيفي للأطوار مع الأمثلة التطبيقية
 
 ### أولاً: الفرق الجوهري بين «المقام الموسيقي» («القماشة») و«الطور الحسيني» («الثوب المُفصّل»)
 العلاقة بين المقام والطور تشبه العلاقة بين **«القماشة الخام»** و**«الثوب المُفصّل»**:
@@ -615,8 +599,8 @@ Register the lyrics using lyrics__register and create the track using audio__cre
   هو المعيار الأهم؛ فالأبيات التي تصوّر المصيبة، الفراق، الوداع، أو عزاء النساء والأطفال يُطبّق عليها **طور شجي حزين** (`طور الصبا، طور اللامي، أو طور الحياوي`)، بينما الأبيات التي تصوّر الشجاعة، الفخر، المبارزة، والنزول إلى الميدان يُنقل اللحن فيها إلى **طور حماسي أو ملحمي** (`طور الركبان، طور الهوسة/الفالة، أو طور الموشح الحماسي`).
 - **هـ. مراعاة الوزن والقافية (`البحر الشعري / Prosodic Meter Compatibility`):**
   يحدد بحر القصيدة وتفعيلاته (`مستفعلن، فاعلاتن، مفاعيلن، فعلاتن`) الأطوار التي تقبل التركيب عليه؛ فالأطوار الفراتية التراثية (كالركبان والتجليب والنصاري) تناسب أوزاناً محددة لا تصلح للأطوار البحرانية التراثية أو الموشحات الأندلسية.
-- **و. القاعدة الهندسية لتطبيق مزج الأطوار في محركات التوليد (`Google Flow Music / Lyria Stage-Lock Protocol`):**
-  في التوليد بالذكاء الاصطناعي، يُقفل **الطور الأول والمقام الأساسي الواحد** في المرحلة التأسيسية (`Stage 1 Root Track — 12 lines`) لحفظ الذاكرة اللحنية، ثم يُنفَّذ **الانتقال والجسر اللحني إلى الطور الثاني** في المرحلة الثانية (`Stage 2 Extend`) عبر `Producer Chat`.
+- **و. القاعدة الهندسية لتطبيق مزج الأطوار في `Lyria 4` (`Common Jins Stage-Lock Protocol`):**
+  في التوليد عبر `Lyria 4 Song Plan`، يُثبَّت **الطور الأول والمقام الأساسي الواحد** في المقدمة والمقاطع الافتتاحية لحفظ الذاكرة اللحنية، ثم يُنفَّذ **الانتقال والجسر اللحني إلى الطور الثاني** عبر الجنس المشترك (`Common Jins`) في `[Verse 2..N]` / `[Bridge]` أو عبر `outpaint_extend` في القصائد الطويلة (`build_multi_tor_melodic_bridge`).
 
 ---
 
@@ -655,7 +639,7 @@ Register the lyrics using lyrics__register and create the track using audio__cre
 
 ---
 
-## 16. دستور الأركان الثلاثة لنجاح اللطمية الحسينية: اللحن والأطوار، البناء المقامي، والهندسة الصوتية في الاستوديو والمأتم المباشر (`V50.0 OMNI-PERFECTION`)
+## 16. دستور الأركان الثلاثة لنجاح اللطمية الحسينية: اللحن والأطوار، البناء المقامي، والهندسة الصوتية في الاستوديو والمأتم المباشر
 
 تعتمد اللطمية الحسينية الناجحة والخالدة على تكامل ثلاثة أركان أساسية (**اللحن والأطوار، توظيف المقامات، والهندسة الصوتية بشقيها الاستوديوي والمباشر**) لتقديم عمل فني وعزائي يلامس وجدان المستمع ويحفظ قدسية وهوية المنبر الحسيني:
 
@@ -677,7 +661,7 @@ Register the lyrics using lyrics__register and create the track using audio__cre
 1. **الاستقرار المقامي (`Tonic Resolution / Maqam Stability`):**
    قفل القصيدة والعودة الدائمة إلى المستهل على **نفس المقام الأساسي ودرجة الارتكاز (`القرار / Tonic`)** التي بدأت منها القصيدة، لضمان القفلة الصحيحة وتجنب النشاز أو التشتت النغمي (`Rule B1 & B4`).
 2. **القرابة النغمية عند المزج (`Tetrachord / Jins Proximity`):**
-   عند التلوين المقامي (في المرحلة الثانية `Stage 2 Extend`)، يتم اختيار مقامات تتناسب وتتفرع من بعضها (مثل التنقل بين **البيات والحجاز**، أو بين **الصبا واللامي**، أو بين **البيات والكرد/الشور**) ليكون الانتقال مستساغاً ومريحاً للأذن.
+   عند التلوين المقامي (عبر الجنس المشترك أو عبر `outpaint_extend`)، يتم اختيار مقامات تتناسب وتتفرع من بعضها (مثل التنقل بين **البيات والحجاز**، أو بين **الصبا واللامي**، أو بين **البيات والكرد/الشور**) ليكون الانتقال مستساغاً ومريحاً للأذن.
 3. **استثمار المساحة الصوتية للرادود (`Optimal Vocal Range Tailoring`):**
    تفصيل اللحن والمقامات بما يتوافق مع إمكانيات وخامة الرادود (`قراره وجوابه`)؛ فلا يُجبر على طبقات حادة تفوق مساحته فتسبب نشازاً أو اختناقاً، ولا يُحصر في طبقات منخفضة باهتة تخفي جمال صوته وجهارته.
 
@@ -693,149 +677,27 @@ Register the lyrics using lyrics__register and create the track using audio__cre
 
 ---
 
-## 17. بروتوكول التهيئة المسبقة للجلسة بصيغة `JSON` على خطوتين في `Producer Chat` (`Module 39: Two-Step JSON Session Pre-Conditioning Protocol — V50.0 OMNI-PERFECTION`)
+## 17. بروتوكول التهيئة المسبقة للجلسة بصيغة `JSON` (`Step 0 Bootstrap`) والتوليد المخطّط على `Lyria 4` ([01_lyria4_api_and_stem_coproduction.md](./modules/01_lyria4_api_and_stem_coproduction.md))
 
-### الفلسفة الهندسية (`JSON Session Pre-Conditioning / System Context Injection`)
-وكيل **`Producer Chat`** في `https://www.flowmusic.app/` هو نموذج لغوي ذكي يتحكم في أدوات التوليد الصوتي (`lyrics__register`، `audio__create_song`، `audio__render_edit`، `audio__apply_effect`). عندما نعطيه **دستور الإنتاج الحسيني الشامل بصيغة `JSON`** في الرسالة الأولى داخل `New session` قبل إدخال أي قصيدة، ونطلب منه حفظه كمرجع تشغيلي للجلسة دون استدعاء أداة التوليد بعد، فإنه يقفل ذاكرته السياقية بالكامل على قوانين المأتم الحسيني (منع الغناء والآلات، قفل اللهجة العراقية والبحرانية والوقف بالسكون، الالتزام بالـ 40 كلمة في `Sound` بمقام واحد، وتثبيت المعرفات الصوتية المرجعية والفلاتر).
+### الفلسفة الهندسية (`Step 0 MASTER_STATE Pre-Conditioning`)
+عند بدء جلسة جديدة (`New session`) في `flowmusic.app` / `flowmusic.google` على نموذج **`Lyria 4`** (`Memories = OFF`، `Instrumental = OFF`)، تُنفَّذ **الخطوة 0 (`0` رصيد)** أولاً بإرسال كائن `step_0_preconditioning_prompt_ready` (`"action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE"`) المُستخرج من `build_session_bootstrap_json()` مع إرفاق التعليمات المخصصة المطابقة للجنس (`get_flowmusic_custom_instructions()`) ومرجع المقام المجاني `48 kHz` (`--export-lyria4-guide-stem`) عند اللزوم.
 
----
-
-### الخطوة الأولى: رسالة التهيئة الشاملة بصيغة `JSON` (تُرسل في `Producer Chat` في بداية `New session` قبل الكلمات)
-انسخ هذا الأمر مع كائن الـ `JSON` الشامل وأرسله في **`Producer Chat`**، وانتظر رد الـ `Producer` بتأكيد استلام القواعد (`Acknowledge & Lock`):
-
-```text
-System Context Injection (Hussaini Production Studio OS V48.0): Read and lock the following JSON production constitution in your active session memory as our strict operating protocol for all upcoming tracks in this session. DO NOT call lyrics__register or audio__create_song yet—simply acknowledge that you have locked these rules and are ready to receive the Arabic poem in Step 2:
-
-{
-  "protocol_name": "Hussaini_Production_Studio_OS_V50_OMNI_PERFECTION",
-  "session_mode": "Pre_Conditioning_Lock_Only_Wait_For_Step_2_Lyrics",
-  "1_cultural_and_acoustic_firewall": {
-    "permitted_sound_sources": [
-      "Commanding deep resonant Jawhari Baritone lead vocal (cello-like chest warmth and power)",
-      "Wide unison male Raddada congregation choir response (80% stereo width)",
-      "Organic 55Hz bare-palm human chest thud (Latm)",
-      "Acoustic Dammam drum, brass Tasa cymbals, and metallic shoulder Zanjeel chains (only when Zanjeel/Bandari is requested)",
-      "Wordless human Ahaat vocal choir pads"
-    ],
-    "strictly_forbidden_in_sound_prompt": [
-      "All musical instruments (piano, guitar, strings, oud, violin, synth, 808 bass, trap drums)",
-      "The word 'tenor' or thin/soft pop vocals",
-      "Transliterated Arabic terms inside the English Sound prompt (no bahha, no tarjee', no maddat sawtiya, no taqatee')",
-      "Raw EQ or filter numbers inside the Sound prompt (all EQ/filters must be applied post-generation via audio__apply_effect)",
-      "Secular pop melodies or robotic auto-tune"
-    ]
-  },
-  "2_dialect_and_lyrics_orthography_lock": {
-    "target_dialect": "Authentic Iraqi (Karbalaei / Southern Euphrates) and Bahrani colloquial mourning dialects",
-    "bahrani_vs_iraqi_dialect_recognition_and_maqam_articulation": {
-      "bahrani_school_rules": "When Bahrani lexical markers appear (يَا بُويِي، يَا خُويِي، هَالگَفْرَه، اِمْسَاعَدْ اللّٰه، وِنِّتِي، عَفَارِمْ، إِشْحَالِكْ), articulate vowels with soft Bahrani Imala (ترقيق الألف وإمالتها نحو الياء الخفيفة في القوافي والمدات), keep medial consonants light with Kasra/Sukun (گَلْبِي / قَلْبِي، صَبِرْ، دَمْعَه، وِنَّه), and apply the signature Bahrani third-word throat vibrato (الترجيع البحراني في الكلمة الثالثة) in Maqam Hijaz, Saba, or Nahawand",
-      "iraqi_school_rules": "When Iraqi lexical markers appear (يَا بُويَه، يَا خُويَه، يِمَّه، وْلِيدِي، دَلَّالِي، شْلُونْ، إِشْ صَارْ، إِشْ نْگُولْ، بْلَيَّاكْ، مَا ظَلْ), articulate open vowels with deep Iraqi emphatic Tafkheem (تفخيم الألف نحو الواو في طَاحْ، رَاحْ، مَايْ، عَبَّاسْ), apply Iraqi medial Damma on CVC nouns (گَلُبْ، دَرُبْ، صَبُرْ، گَبُرْ، جَمُرْ), unify Dhad/Dhaa into emphatic الظاء (ظَلْ، بْـ ظْلُوعِي), and execute the Iraqi Sudden Drop (قاعدة الكسر والشهقة الفراتية) on the final word in Maqam Saba, Lami, or Bayati"
-    },
-    "stage_1_language_purity": "Never mix Classical Arabic (Fusha) and Colloquial dialect in Stage 1 Root Track",
-    "phonetic_orthography_and_sukun": "Respect phonetic colloquial spelling (چ، گ) and mandatory end-of-phrase Sukun (ْ) or long open vowels (ا، و، ي، ه) at hemistich stops",
-    "tanween_and_nunation_resolution": {
-      "colloquial_dialectal_tanween": "In Iraqi/Bahrani/Gulf colloquial poetry where mid-line Tanween is required for prosodic meter (تنوين التمكين الشعبي المكسور مثل: عينٍ تسيل، كلٍ ينادي، جرحٍ چبير), write or pronounce it as a soft dialectal Kasra-Nun (-ِنْ / عَيْنِنْ تِسِيلْ، كِلِّنْ يِنَادِي، جَرْحِنْ چِبِيرْ) while keeping the following verb prefix in colloquial Kasra (تِـ / يِـ)",
-      "fusha_mid_line_tanween": "In Classical/Tawshih mid-line connection (الوصل), articulate mid-line Tanween clearly to preserve meter (أو كتابته عروضياً عند خوف الابتلاع مثل: جِسْمَنْ عَلَى الثَّرَى، دَامِنْ بِلَا قُبُورْ), while strictly converting end-of-line Fathah Tanween to open Alif (-َا) and dropping Damma/Kasra Tanween to pure Sukun (ْ) at every pause/rhyme (الوقف)"
-    },
-    "anti_slurring_word_separation": {
-      "rule": "Prevent word-boundary slurring (تشبيك الكلمات) in G2P tokenization by physically separating attached prefixes, vocatives, prepositions, and conjunctions with spaces or micro-commas (،)",
-      "examples": [
-        "Separate vocatives: write 'يَا حْسَيْنْ' and 'يَا بُو فَاضِلْ' and 'يَا أُمّ البَنِينْ' (never 'ياحسين' or 'يبوفاضل' or 'يام البنين')",
-        "Separate prepositions & interrogatives: write 'عَلَى البَابْ / عَ البَابْ' (never 'عالباب'), 'بِـ غُرْبِتِي' (never 'بغربتي'), 'إِشْ صَارْ / شْ صَارْ' (never 'شصار'), 'إِشْ نْگُولْ' (never 'شنگول')",
-        "Separate conjunction Waw before Al-Ta'reef: write 'وَ الشَّمْسُ' or 'وْ الخَيْلْ' (instead of attached 'والشمس' / 'والخيل')",
-        "Insert a micro-comma (،) between adjacent words that risk merging in fast delivery"
-      ]
-    },
-    "lyrics_register_formatting": {
-      "script": "100% pure Arabic characters only (zero English tags in lyrics__register)",
-      "section_headers": "Square brackets only: [المستهل], [المقطع الأول], [المقطع الثاني]",
-      "choir_responses": "Parentheses (...) are reserved strictly for sung Raddada choir words, never stage directions",
-      "hemistich_breath_pause": "Two dots ( .. ) between the first and second hemistich"
-    }
-  },
-  "3_melodic_and_maqam_architecture": {
-    "tuning_system": "24-EDO Arabic microtonal quarter-tones",
-    "stage_1_root_track_rules": {
-      "max_lines": "12 lines (3 stanzas x 4 hemistichs)",
-      "iso_syllabic_lock": "All 12 lines must share the exact same prosodic meter and syllable count",
-      "identical_4th_line_refrain": "Every 4-line stanza resolves to the identical 4th-line anchor refrain on the tonic Qarar",
-      "single_maqam_lock": "Lock ONE single primary Maqam in Stage 1 (Maqam Saba, Bayati, Lami, Hijaz, Kurd, or Sikah)"
-    },
-    "stage_2_multi_tor_blending": "Execute Maqam/Tor modulations (e.g., Thaqeel/Darj to Shoor, or Bahrani Tawshih Qarar to soaring Jawab, or internal Gireez) only in Stage 2 (Extend) via gradual melodic bridges between related tetrachords (Common Jins)",
-    "vocal_register_arc": {
-      "Mustahal": "Qarar (deep calm chest tonic)",
-      "Stanza_1": "Mayan / Jawab (rising sorrow and natural laryngeal rasp)",
-      "Stanza_2": "Jawab-al-Jawab (powerful high chest-voice climb)",
-      "Qafla_Refrain": "Sudden Drop (قاعدة الكسر) returning immediately to Qarar tonic"
-    }
-  },
-  "4_sound_prompt_compiler_standard": {
-    "word_count_limit": "Strictly 40 to 50 pure English words",
-    "first_line_rule": "Must explicitly state the regional style, single primary Maqam, BPM, and 'authentic Iraqi and Bahrani colloquial dialect'",
-    "master_reference_sound_prompts": {
-      "iraqi_bahrani_58bpm_saba": "Traditional Iraqi and Bahrani Hussaini Latmiya, Thaqeel Faizi and Nazla style, Maqam Saba, 58 BPM, authentic Iraqi and Bahrani colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments",
-      "karbalai_nazla_60bpm_bayati": "Traditional Iraqi Hussaini Latmiya, heavy Karbalai Nazla style, Maqam Bayati, 60 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments",
-      "euphrates_nassari_56bpm_lami": "Traditional Southern Iraqi Euphrates Hussaini Latmiya, Bahr Al-Nassari style, Maqam Lami, 56 BPM, authentic Southern Iraqi colloquial dialect, raw grieving Baritone lead vocal, natural weep cracks, prolonged mournful vowel cries, slow heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, unison male Raddada response, Pure Acapella No Instruments",
-      "minbar_nai_0bpm_rubato": "Traditional Iraqi and Bahrani Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Saba, authentic Iraqi and Bahrani colloquial dialect, deep velvet mournful Baritone solo voice, raw weeping cracks, prolonged microtonal vowel cries, 450ms analog tape echo, 3.8s large Husseiniya cathedral reverb, Pure Solo Acapella No Percussion No Instruments"
-    }
-  },
-  "5_optional_reference_clip_id": null,
-  "5_note": "Set 5_optional_reference_clip_id to your own Flow Music clip UUID (<OPTIONAL_USER_CLIP_UUID>) only when anchoring to a personal workspace track; keep null for fresh poem compositions.",
-  "6_post_generation_dsp_chain_via_apply_effect": {
-    "tool": "audio__apply_effect",
-    "high_pass_filter_hz": 85,
-    "advanced_equalizer": [
-      {"frequency_hz": 450, "gain_db": -2.5, "purpose": "remove muddiness"},
-      {"frequency_hz": 1200, "gain_db": 1.5, "purpose": "warm chest body"},
-      {"frequency_hz": 2500, "gain_db": 4.5, "purpose": "Jawhari vocal presence and articulation"}
-    ],
-    "compressor": {"ratio": "3:1", "threshold_db": -12},
-    "reverb": {"room_size": 0.55, "wet_mix": 0.18},
-    "limiter_db": -1.0
-  }
-}
-```
+### الخطوة 0 و1 القياسية عبر واجهة `CLI` وعقود `Gemini API v1beta`
+1. **توليد حزمة التهيئة وخطة الأغنية الكاملة (`<= 28` سطراً حتى `5:00` / `307s`):**
+   ```bash
+   python scripts/hussaini_dsp_montage.py --build-session-bootstrap track_a --dialect iraqi --maqam-drone saba_zamzam --bpm 58
+   python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص القصيدة>" --genre latmiya --latmiya-style traditional_majlis --dialect iraqi --maqam-drone saba_zamzam --bpm 58
+   ```
+2. **القواعد الإلزامية المقفولة داخل الدستور ([`hussaini_lyria4_constitution.json`](./hussaini_lyria4_constitution.json)):**
+   - **الأجناس الخمسة و`NC96`:** خلوّ تام من مفردات `BANNED_LYRIA_INSTRUMENT_KEYWORDS` في البرومت الابتدائي؛ وتخصيص قفل الأكابيلا الخالصة لـ `traditional_majlis` و`nai` و`tawashih`/`ibtihalat`/`muwashah` و`nasheed --nasheed-style acapella` فقط، مع نواهي الأسلوب والإيقاع الراقص للأنماط المصحوبة (`modern_studio` و`nasheed --nasheed-style accompanied`).
+   - **الوسوم والأقواس (`NC63-B / NC99 / NC103`):** استخدام `[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]`، ومنع لفّ سطور `[Chorus]` الجماعية بأقواس خارجية `(...)` (التي تُحجز حصراً للأصداء الخلفية القصيرة)، مع تزامن جماعي `100%` في كل `[Chorus]` وختام همهمي مغلق الفم (`ممم`) في `[Outro]`.
+   - **الماسترينغ المحلي `48 kHz`:** تشغيل `karbalaei_studio_master` أو `vocal_pure_master` بعد الجراحة الفردية (`--plan-lyria4-edit`) لضبط `-14 / -16 / -18 / -23 LUFS` و`-1.0 dBTP` وحفظ بصمة `SynthID / C2PA`.
 
 ---
 
-### الخطوة الثانية: رسالة إدخال القصيدة والتوليد المباشر (تُرسل في `Producer Chat` مباشرة بعد تأكيد الخطوة الأولى)
-بعد أن يردّ عليك `Producer Chat` بأنه حفظ دستور الـ `JSON` وأنه جاهز، أرسل له الرسالة الثانية التالية مع أبيات قصيدتك (12 سطراً موزونة ومشكولة بالوقف بالسكون):
+## 18. هندسة النطق الدقيق والتنوين، قانون فصل الكلمات، وموسوعة الليالي العشر وفن «الگريز» والهوسة ([03_arabic_makharij_dialects_and_065x_locks.md](./modules/03_arabic_makharij_dialects_and_065x_locks.md) و[04_atwar_maqamat_and_nai_rubato_forms.md](./modules/04_atwar_maqamat_and_nai_rubato_forms.md))
 
-```text
-Now execute Step 2 following the locked V48.0 JSON constitution:
-1. Call `lyrics__register` with the exact pure-Arabic lyrics below.
-2. Call `audio__create_song` at 58 BPM (optionally referencing your own workspace clip ID "<OPTIONAL_USER_CLIP_UUID>" if desired) using the `iraqi_bahrani_58bpm_saba` 40-word sound prompt:
-"Traditional Iraqi and Bahrani Hussaini Latmiya, Thaqeel Faizi and Nazla style, Maqam Saba, 58 BPM, authentic Iraqi and Bahrani colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, emotional weep cracks, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments"
-
-Lyrics to register:
-[المُسْتَهَلّ]
-<ضع الشطر الأول للمستهل هنا> .. <الشطر الثاني>
-<الشطر الثالث للمستهل> .. <الشطر الرابع>
-<الشطر الخامس للمستهل> .. <الشطر السادس>
-<شطر اللازمة والقفلة الموحد>
-
-[المَقْطَع الأَوَّل]
-<الشطر الأول للمقطع الأول> .. <الشطر الثاني>
-<الشطر الثالث للمقطع الأول> .. <الشطر الرابع>
-<الشطر الخامس للمقطع الأول> .. <الشطر السادس>
-<شطر اللازمة والقفلة الموحد>
-
-[المَقْطَع الثَّانِي]
-<الشطر الأول للمقطع الثاني> .. <الشطر الثاني>
-<الشطر الثالث للمقطع الثاني> .. <الشطر الرابع>
-<الشطر الخامس للمقطع الثاني> .. <الشطر السادس>
-<شطر اللازمة والقفلة الموحد>
-```
-
-#### الخطوة التكميلية بعد انتهاء التوليد (تطبيق الفلاتر عبر `audio__apply_effect` أو التمديد `Stage 2 Extend`):
-- لتطبيق فلاتر الهندسة الصوتية الاحترافية بعد ظهور المقطع:
-  `Now apply Step 6 from our locked JSON constitution using audio__apply_effect on the generated clip (HighPass 85Hz, EQ -2.5dB @ 450Hz, +1.5dB @ 1200Hz, +4.5dB @ 2500Hz, Compressor 3:1 @ -12dB, Reverb room_size 0.55 wet 0.18, Limiter -1.0dB).`
-
----
-
-## 18. هندسة النطق الدقيق والتنوين العروضي واللّهجي (`Module 40`)، قانون فصل الكلمات لمنع التشبيك في `Flow Music` (`Module 41`)، وموسوعة الليالي العشر وفن «الگريز» والهوسة والأطوار التراثية النادرة (`Module 42 — V50.0 OMNI-PERFECTION`)
-
-### أولاً: هندسة النطق الدقيق والتنوين المتناسب مع اللهجات والفصحى في `www.flowmusic.app` (`Module 40: Dialect-Accurate & Prosodic Tanween Resolution`)
+### أولاً: هندسة النطق الدقيق والتنوين المتناسب مع اللهجات والفصحى (`Dialect-Accurate & Prosodic Tanween Resolution`)
 يعاني محرك التحويل الصوتي (`Arabic G2P Tokenizer`) في نماذج الذكاء الاصطناعي من خلل شائع عند قراءة رموز التنوين القياسية (`ً ، ٌ ، ٍ`)؛ فإما أن يبتلعها فيكسر الوزن العروضي، أو يقرأها بلهجة فصحى مدرسية جافة داخل القصيدة الشعبية. ولضبط التنوين بنسبة 100% بما يناسب كل لهجة ومقام، تُطبّق القواعد الثلاث التالية:
 
 1. **التنوين اللهجي الشعبي (تنوين الكسر العروضي في الشعر العراقي، البحراني الفايزي، والخليجي/الركباني — `Dialectal Kasra Tanween`):**
@@ -863,7 +725,7 @@ Lyrics to register:
 
 ---
 
-### ثانياً: قانون «فصل الكلمات وفكّ الالتصاق الصوتي» لمنع تشبيك الكلمات في `www.flowmusic.app` (`Module 41: Anti-Slurring Word De-Cliticization & Micro-Space Separation Matrix`)
+### ثانياً: قانون «فصل الكلمات وفكّ الالتصاق الصوتي» لمنع تشبيك الكلمات (`Anti-Slurring Word De-Cliticization`)
 من أبرز المشاكل التقنية في `Flow Music` أنه **يشبك الكلمات المتلاصقة في النطق (`Word-Boundary Slurring`)** عندما تتصل حروف النداء أو الجر أو العطف أو الاستفهام بالكلمة، فيدمجها كأنها كلمة واحدة مشوهة. ولحل هذه المشكلة نهائياً بنسبة 100%، يجب تطبيق **«قانون الفصل الصوتي المسبق للكلمات»** قبل إرسال النص إلى `Lyrics`:
 
 | نوع التشبيك الصوتي | ❌ الكتابة المتصلة (التي يدمجها `Flow Music` ويخطئ في نطقها) | ✅ الكتابة المفصولة الصحيحة (التي ينطقها `Flow Music` بوضوح تام ومخارج متقنة) | السبب الهندسي في محرك الصوت (`G2P`) |
@@ -876,7 +738,7 @@ Lyrics to register:
 
 ---
 
-### ثالثاً: المراجعة الشاملة وإضافة الأركان التراثية المفقودة في عالم الرثاء الحسيني (`Module 42: Comprehensive Heritage Expansion — V45.0`)
+### ثالثاً: الأركان التراثية والأطوار النادرة في عالم الرثاء الحسيني (`Comprehensive Heritage Expansion`)
 
 لضمان تكامل المهارة بنسبة 100% كمرجع خبير شامل في عالم الرثاء الحسيني، تمت إضافة الأركان التراثية والفنية الأربعة التالية:
 
@@ -884,7 +746,7 @@ Lyrics to register:
 - **ماهية الگريز (`Gireez`):** مصطلح منبري عريق يعني «المَخرج أو المَهرب اللحني والدرامي»؛ وهو اللحظة المفصلية التي ينتقل فيها الخطيب أو الرادود من **المقدمة (المدح، أو الفخر العقائدي، أو الشكوى الوجدانية)** إلى **مشهد المصيبة العاشورائية المباشر (المصرع والطف)**.
 - **قواعد صياغة الگريز الناجح:**
   1. **الرابط الدلالي المفاجئ (`Semantic Pivot`):** اختيار كلمة مشتركة بين موضوع المقدمة ومشهد كربلاء (مثل الانتقال من ذكر «الماء» أو «الشمس» أو «الأبوة» إلى «عطش الحسين ع» أو «رأس الحسين ع على الرمح» أو «وقوف الحسين ع على جسد علي الأكبر ع»).
-  2. **الانقلاب المقامي والإيقاعي (`Maqam & Tempo Collapse`):** إذا كانت المقدمة في مقام **الرست أو النهاوند أو البيات**، ينكسر اللحن عند بيت الگريز فوراً إلى **مقام الصبا أو اللامي** مع وقفة تنفسية حادة (`Choked Pause`) أو هبوط إلى `0 BPM Rubato` (في المنبر) أو تصعيد ثلاثي متلاحق القوافي (في القصيدة اللطمية مثل مدرسة `أين أنت يا جابر`).
+  2. **الانقلاب المقامي والإيقاعي (`Maqam & Tempo Collapse`):** إذا كانت المقدمة في مقام **الرست أو النهاوند أو البيات**، ينكسر اللحن عند بيت الگريز فوراً إلى **مقام الصبا أو اللامي** مع وقفة تنفسية حادة (`Choked Pause`) أو هبوط إلى الإرسال الحر (`Free-Meter Rubato` — في المنبر) أو تصعيد ثلاثي متلاحق القوافي (في القصيدة اللطمية مثل مدرسة `أين أنت يا جابر`).
 
 #### 2. الأطوار التراثية الدقيقة والنادرة (`العشاق، الحويزاوي، الششتري، الدشتي، والتعديد النسائي`)
 - **طور العشاق (`Tor Al-Ushshaq`):** فرع نغمي يجمع بين حرارة **البيات** وشجن **الصبا/النهاوند**؛ يُستخدم في قصائد الشوق والعتاب الوجداني العميق بين الأحبة (مثل عتاب السيدة زينب ع لأخيها العباس ع).
@@ -919,14 +781,14 @@ Lyrics to register:
 | **ليلة 8 محرم** | **القاسم بن الحسن (ع)** (عريس الطفوف، الحنّاء، والوداع) | **مقام الكرد والبيات والصبا** | **طور البندرية (`6/8` — `88 BPM`)** أو **السرد المسرحي الحزين (`حلم مذبوح` — `60 BPM`)** |
 | **ليلة 9 محرم** | **علي الأكبر (ع)** (شبيه المصطفى، وداع الأب، وتقطع الأوصال) | **مقام الكرد، الصبا، واللامي** | **ثلاثيات وداع الشباب (`يا أكبر جبل`) واللطم الثقيل الشجي** (`58–62 BPM`) |
 | **ليلة 10 ويوم عاشوراء** | **عبد الله الرضيع (ع)، ليلة الوداع، والمصرع الحسيني الأعظم** | **مقام الصبا الخالص واللامي والعاشوري** | **طور المثكّل، العاشوري، النزلة الثقيلة (`56 BPM`)، والشور العاشورائي (`132 BPM`)** |
-| **ليلة 11 محرم (الوحشة)** | **السيدة زينب (ع)**، حرق الخيام، وجمع الأيتام في الظلام | **مقام اللامي والصبا والدشتي** | **طور اللامي، الحياوي، والنصاري البطئ جداً** (`0 BPM Rubato` أو `54–56 BPM`) |
+| **ليلة 11 محرم (الوحشة)** | **السيدة زينب (ع)**، حرق الخيام، وجمع الأيتام في الظلام | **مقام اللامي والصبا والدشتي** | **طور اللامي، الحياوي، والنصاري البطئ جداً** (`Free-Meter Rubato` أو `54–56 BPM`) |
 | **الأربعين (المشاية)** | مسير السبايا، جابر الأنصاري (ع)، وزحف الملايين إلى كربلاء | **مقام البيات، السيكاه، والحجاز** | **المسبّع الكربلائي (`أين أنت يا جابر`) ومسير المشاية/الزنجيل** (`72–84 BPM`) |
 
 ---
 
-## 19. خوارزمية التعرف التلقائي والتمييز الصوتي واللحني والمقامي الدقيق بين «اللهجة البحرانية» و«اللهجة العراقية» (`Module 43 & 49: Automatic Bahrani vs. Iraqi Dialect Identification, Prosthetic Clusters & Maqam Articulation Engine — V48.5 OMNI-ARCHITECT`)
+## 19. خوارزمية التعرف التلقائي والتمييز الصوتي واللحني والمقامي الدقيق بين «اللهجة البحرانية» و«اللهجة العراقية» (`Dialect Identification & Maqam Articulation`)
 
-لا يقتصر الفرق بين المدرسة البحرانية والمدرسة العراقية على المفردات فحسب، بل يمتد إلى **فيزياء نطق الحروف والحركات (الفونولوجيا) وكيفية تفاعل الكلمة مع اللحن والمقام الموسيقي**. هذا القسم يزود الوكيل الذكي ومحرك `Flow Music` (`Lyria 3.5`) بخوارزمية التعرف التلقائي على اللهجة وضبط تشكيلها الصوتي ومسارها النغمي بدقة 100%:
+لا يقتصر الفرق بين المدرسة البحرانية والمدرسة العراقية على المفردات فحسب، بل يمتد إلى **فيزياء نطق الحروف والحركات (الفونولوجيا) وكيفية تفاعل الكلمة مع اللحن والمقام الموسيقي**. هذا القسم يزود الوكيل الذكي ومحرك `Flow Music` (`Lyria 4`) بخوارزمية التعرف التلقائي على اللهجة وضبط تشكيلها الصوتي ومسارها النغمي بدقة 100%:
 
 ---
 
@@ -942,24 +804,24 @@ Lyrics to register:
 
 ---
 
-### ثانياً: كيف نجبر محرك `Flow Music` (`Lyria 3.5`) على نطق كل لهجة بدقة 100% داخل اللحن والمقام؟
+### ثانياً: كيف نجبر محرك `Flow Music` (`Lyria 4`) على نطق كل لهجة بدقة 100% داخل اللحن والمقام؟
 
 عند تجهيز أي قصيدة للتوليد في `Flow Music`، يقوم الوكيل تلقائياً بتشغيل **المترجم الصوتي للهجة (`Dialect-to-Diacritic Compiler`)** عبر الخطوات الثلاث التالية:
 
 #### 1. إذا كانت القصيدة «بحرانية خالصة» (توشيح بحراني، فايزي، عزاء بحراني):
 - **أ. في تشكيل الكلمات (`Lyrics`):**
   - نستخدم الياء في النداء (`يَا بُويِي`، `يَا خُويِي`)، والكسرة الخفيفة أو السكون في الثلاثي (`گَلْبِي`، `صَبِرْ`، `دَمْعَه`، `وِنَّتِي`)، والهاء المرققة في القوافي (`الرَّاعِبِيَّه`، `مَصِيبَه`)، مع فصل الكلمات لمنع التشبيك (`عَدَاچْ ، الوَيْلْ` / `بِـ صَلَاةِ اللَّيْلْ`).
-- **ب. في السطر الأول من `Sound Prompt` (40 كلمة):**
+- **ب. في السطر الأول من `Sound` على `Lyria 4` (`NC95 / NC96`):**
   ```text
-  Traditional Bahrani Hussaini Tawshih and Faizi Latmiya, Maqam Hijaz, 64 BPM, authentic Bahrani colloquial dialect, wide majestic Baritone lead vocal, soft microtonal vowel elongations, third-word trembling vibrato, synchronous 55Hz bare-palm chest thud, 260ms analog tape delay, 2.8s Matam hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments
+  أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — توشيح ولطمية بحرانية بأسلوب الفايزي على مقام الحجاز بسرعة 64 BPM، باللهجة البحرانية الأصيلة، بصوت رادود باريتون عريض مهيب في المقدمة (Male Baritone lead vocal) مع ترجيع حلقي متزن في الكلمة الثالثة، وردّادة مأتمية متزامنة 100% في [Chorus] ونبض لطم صدر بشري متزن.
   ```
 
 #### 2. إذا كانت القصيدة «عراقية خالصة» (كربلائية، فراتية جنوبية، نصاري، گعدية، شور):
-- **أ. في تشكيل الكلمات (`Lyrics` — `Module 49`):**
-  - نستخدم الهاء المفتوحة بدون سكون في النداء والتأنيث (`يَا بُويَه`، `يَا خُويَه`، `يُمَّه`، `غَرِيبَه`)، والضمة العراقية الفخمة في الثلاثي الساكن الوسط (`گَلُبْ`، `صَبُرْ`، `جَمُرْ`، `دَرُبْ`، `گَبُرْ`)، والكسرة الفراتية في (`چَبِدْ`، `دَمِعْ`، `وُگَفِتْ`، `عِفْتْنِي`)، والألف الوقائية المكسورة الإلزامية في العناقيد العراقية (`إِبْچَفَّكْ`، `إِعْيُونِي`، `إِحْسَينْ`، `إِبْمَجْلِسَكْ`، `إِبْگَلْبِي`، `إِعْلَه الرَّمْضَه`) مع ترك حروف اللين الوسطية بدون سكون (`خَيرْ`، `زَينَبْ`).
-- **ب. في السطر الأول من `Sound Prompt` (`60 BPM — V48.5 Zero-Crying-Clutter Standard`):**
+- **أ. في تشكيل الكلمات (`Lyrics` — أقفال `0.65x` `NC102`):**
+  - نستخدم الهاء المفتوحة بدون سكون في النداء والتأنيث (`يَا بُويَه`، `يَا خُويَه`، `يُمَّه`، `غَرِيبَه`)، والضمة العراقية الفخمة في الثلاثي الساكن الوسط (`گَلُبْ`، `صَبُرْ`، `جَمُرْ`، `دَرُبْ`، `گَبُرْ`)، والكسرة الفراتية في (`چَبِدْ`، `دَمِعْ`، `وُگَفِتْ`، `عِفْتْنِي`)، مع إزالة التشكيل الزائد وتطبيق الأقفال السبعة (`هالليله`, `هالمَكان`, `دُخان`, `مَگطوع`, `وِيّاي`, `يا بو الـ`, `ما ظَل لي صِيوان`).
+- **ب. في السطر الأول من `Sound` على `Lyria 4` (`60 BPM`):**
   ```text
-  Traditional Iraqi Hussaini Latmiya, heavy Karbalai Nazla style, Maqam Bayati and Saba, 60 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, passionate microtonal melisma, heavy 55Hz bare-palm chest thud, 285ms tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada response, Pure Acapella No Instruments
+  أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية حسينية عراقية مجلسية ثقيلة بأسلوب النزلة الكربلائية، على مقام البيات والصبا بسرعة 60 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون عميق جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة 100% في [Chorus] ونبض لطم صدر بشري مكتوم باليد فقط.
   ```
 
 #### 3. إذا كانت القصيدة «دمجاً عراقياً-بحرانياً مشتركاً» (مثل مدرسة «أم البنين» للملا عطية الجمري وباسم الكربلائي):
@@ -974,7 +836,7 @@ Lyrics to register:
 
 ---
 
-## القسم العشرون (`V61.0 OMNI-ARCHITECT`): معمارية اللطمية الحسينية، اللهجة القطيفية ومقارنتها بالبحرانية والعراقية (`NC35`)، مقاما الحسيني والسوزناك، وفنون الجلوات والموشحات والابتهالات
+## القسم العشرون: معمارية اللطمية الحسينية، اللهجة القطيفية ومقارنتها بالبحرانية والعراقية (`NC35`)، مقاما الحسيني والسوزناك، وفنون الجلوات والموشحات والابتهالات
 
 ### أولاً: القوس الدرامي الخماسي وفسيولوجيا الصوت (من «معمارية اللطمية الحسينية»)
 1. **القوس الدرامي الخماسي للقصيدة الحسينية:**
@@ -992,21 +854,21 @@ Lyrics to register:
 | الفن الصوتي | المقامات والسرعة المرجعية | الهوية الإيقاعية والأدائية | الجدار الصوتي الصارم |
 | :--- | :--- | :--- | :--- |
 | **1. اللطميات الحسينية (الرثاء والملحمة)** | صبا، صبا زمزم، لامي، بياتي، حسيني، حجاز، حجاز كار، كرد، نهاوند، نوى أثر (`56–132 BPM`) | لطم صدر بشري (`Axis 1`)، دمام وطاسة في المواكب (`Axis 2`)، تشيلو بيس وناي بلا بيانو (`Axis 3`)، مؤثرات كربلاء (`Axis 4`)؛ أطوار الفائزي والقطيفي والنصاري والموشح والشور | حظر البيانو، الدرامز، البوب، والآلات الراقصة |
-| **2. النعي الحسيني والأطوار المنبرية** | سيكاه، صبا، حسيني، لامي، والطور **الدشتي** (أصل فارسي شجي يرتفع وينخفض بمدّ وترجيع) (`0 BPM` Rubato) | صوت خطيب منفرد حرّ بلا إيقاع (`الأبوذية، الفائزي، القطيفي، العاشوري، الدشتي، الركباني`) مع أنفاس طبيعية ونحيب مهيب في نهايات الجمل فقط | **صفر إيقاع، صفر لطم، صفر آلات** |
+| **2. النعي الحسيني والأطوار المنبرية** | سيكاه، صبا، حسيني، لامي، والطور **الدشتي** (أصل فارسي شجي يرتفع وينخفض بمدّ وترجيع) (`Free-Meter Rubato`) | صوت خطيب منفرد حرّ بلا إيقاع (`الأبوذية، الفائزي، القطيفي، العاشوري، الدشتي، الركباني`) مع أنفاس طبيعية ونحيب مهيب في نهايات الجمل فقط | **صفر إيقاع، صفر لطم، صفر آلات** |
 | **3. الأناشيد الشيعية والجلوات (الأفراح والمواليد)** | **العجم، الرست، السوزناك** (`86–104 BPM`) | أناشيد وجلوات المواليد والغدير وأفراح أهل البيت (ع) بدفّ تراثي وصفقة وقورة وردّات جماعية متجاوبة | **صفر لطم صدري، صفر بكاء، صفر بيانو أو EDM** |
-| **4. الموشحات الدينية والابتهالات (التراث والبطانة)** | **الحسيني** (`0 BPM` ابتهال) ← **السوزناك / الرست / الحجاز** (`68–80 BPM` موشح) | ابتهال فردي خاشع يليه موشح مقاس (`المطلع / الدور / الخانة / التسليم / القفل`) مع **البطانة** (الكورال الردّيد التراثي) ودف خفيف وقور | **صفر لطم، صفر بيانو أو بوب** (`Exp 28`: `9.9/10`) |
+| **4. الموشحات الدينية والابتهالات (التراث والبطانة)** | **الحسيني** (`Free-Meter Rubato` ابتهال) ← **السوزناك / الرست / الحجاز** (`68–80 BPM` موشح) | ابتهال فردي خاشع يليه موشح مقاس (`المطلع / الدور / الخانة / التسليم / القفل`) مع **البطانة** (الكورال الردّيد التراثي) ودف خفيف وقور | **صفر لطم، صفر بيانو أو بوب** (`Exp 28`: `9.9/10`) |
 
 ### رابعاً: الفروق الصوتية واللفظية بين اللهجة القطيفية والبحرانية والعراقية (`NC35`)
 - **الأصل المشترك (`اللهجة البحرانية الأم`):** تجمع القطيف والأحساء وقرى البحرين وتشترك في **الكشكشة (`كِ ← ش`: `شحوالش، بيتش، عليش، عيونش، گلبش`)** وفي `چ` و`گ` والمفردات التراثية (`ويش، غناتي، إهني، لاويه، هداويش، عفر، امبى، چدي، خلف چبدي، واجد، هالحزة، مغربل، دريشة`).
 - **الفروق المحلية الدقيقة بين القطيفية والبحرانية:**
   1. **حرف الثاء (`ث`):** تقلبه قرى البحرين القديمة غالباً إلى `ف` (`فلافة، كفير`)، بينما يميل الشعر القطيفي الحديث إلى إبقاء `ث` أو ترقيقها نحو `ت` (`ثلاثة/تلاثة`).
   2. **المعجم والنبرة الإقليمية:** تحتفظ القطيف بنبرة سردية دافئة وهادئة (`الطور القطيفي والفائزي`) وببعض المفردات المشتركة مع محيط المنطقة الشرقية (`أبغى، ماني، واجد، هالحزة، عفر`)، بينما تميل المآتم البحرينية لنبرة أسرع وردّات الفوجين (`شنهو، منهو، بويي، خويي، امساعد`).
-  3. **قفل `NC35` للإملاء النظيف في `Lyria 3.5` (مثبت في `Exp 27` و`Exp 29`):** تجنّب تصادم `تش` مع أفعال المضارع المبدوءة بالتاء على كلمات (`چبدي ← چَبْدي`، `چدي ← چِذي` بدلاً من `تشَبدي/تشِدِي` التي تُقرأ كالفعل `تَشَدّي/تِشِدّي`)، وتسكين الهاء في **`إهْني`** لمنع قراءتها `أهنّي`، وكتابة **`غَنَاتِي`** بألف مدّ صريحة و**`بالرَّمْضى`** بألف مقصورة، مع **`لاويّه، هَداويش، عَفَر، أمبى، هالحَزّة، واجِد، إشحوالِش`**.
+  3. **قفل `NC35` للإملاء النظيف في `Lyria 4` (مثبت في `Exp 27` و`Exp 29`):** تجنّب تصادم `تش` مع أفعال المضارع المبدوءة بالتاء على كلمات (`چبدي ← چَبْدي`، `چدي ← چِذي` بدلاً من `تشَبدي/تشِدِي` التي تُقرأ كالفعل `تَشَدّي/تِشِدّي`)، وتسكين الهاء في **`إهْني`** لمنع قراءتها `أهنّي`، وكتابة **`غَنَاتِي`** بألف مدّ صريحة و**`بالرَّمْضى`** بألف مقصورة، مع **`لاويّه، هَداويش، عَفَر، أمبى، هالحَزّة، واجِد، إشحوالِش`**.
 
 
 ---
 
-## القسم الحادي والعشرون (`V62.0 OMNI-ARCHITECT`): «موسيقى الوقار والشجن» — المعيار الفقهي للوقار، المحور الخامس الأوركسترالي ذو العائلات الست، قفل التوافق المقامي (`NC36`)، أطوار القريض، وأهداف البث متعددة المنصات
+## القسم الحادي والعشرون: «موسيقى الوقار والشجن» — المعيار الفقهي للوقار، المحور الخامس الأوركسترالي ذو العائلات الست، قفل التوافق المقامي (`NC36`)، أطوار القريض، وأهداف البث متعددة المنصات
 
 ### أولاً: المعيار الفقهي والجمالي للوقار (`أسلوب اللحن لا ذات الآلة`)
 - يستند الإنشاد الشيعي المعاصر — وفق استفتاءات مكتب المرجع الديني الأعلى السيد علي السيستاني — إلى معيار **مناسبة اللحن والأداء لمجالس اللهو واللعب من عدمها**؛ فلا تُحرَّم الآلة المشتركة لذاتها متى صيغت الجملة اللحنية بوقارٍ وابتعدت عن الإيقاعات الراقصة والزخارف المائعة.
@@ -1028,7 +890,7 @@ Lyrics to register:
 
 ---
 
-## القسم الثاني والعشرون (`V63.0 OMNI-ARCHITECT`): ديوان المدرسة الكاظمية والكربلائية الذهبي (`1975–1981` · `24` قصيدة مرجعية) وهندسة لطمية الحزن الأقصى على أسلوب الملا باسم الكربلائي
+## القسم الثاني والعشرون: ديوان المدرسة الكاظمية والكربلائية الذهبي (`1975–1981` · `24` قصيدة مرجعية) وهندسة لطمية الحزن الأقصى على أسلوب الملا باسم الكربلائي
 
 ### أولاً: الأوزان والقوالب الشعرية العراقية الثمانية المستخلصة من الديوان المرجعي (`24` قصيدة — الكاظمية، كربلاء، بغداد، دمشق، طهران)
 
@@ -1045,11 +907,11 @@ Lyrics to register:
 
 ### ثانياً: المعجم الكربلائي الأصيل وبنية الحزن الأقصى على أسلوب الملا باسم الكربلائي
 - **المعجم الوجداني الكربلائي الصافي (`NC10` — بلا تسرب فصيح):** `دَلَّالِي (بشدّة إلزامية على اللام!)، گَلُب، چَبِد، چفوف، عگب عينك، گوم شوف الحال، عالغبره، عالتل، عالتربان، صيوان، خدر، سلابه، جمّالة، عسّال، مگدر، هظم، شنيار، حوفة عرس، گُمَر عدنان، گُمَر هاشم، يبو اليمه، يبن أمي، چتيل العبره، اموذرينها`.
-- **تنبيه وتصحيح تجريبي صارم (`Exp 35` — `f60b364d`):** بعد التشريح السمعي والقياسي المباشر في `V64.0` (`Module 78`)، سُحِب التقييم الخاطئ لـ `Exp 35` (`2.8/10` فعلياً بسبب كوردات `Zannah humming pads` الغربية `12-TET` وتشكيل السكون المفرط وكتابة `گ` في عناقيد ساكنة)، واستُبدل بالبروتوكول الأرضي الصارم **`NC43–NC47`** في القسم الثالث والعشرين أدناه.
+- **تنبيه وتصحيح تجريبي صارم (`Exp 35`):** بعد التشريح السمعي والقياسي المباشر، سُحِب التقييم غير الدقيق بسبب كوردات `Zannah` الغربية `12-TET` وتشكيل السكون المفرط وكتابة `گ` في عناقيد ساكنة، واستُبدل بالبروتوكول الأرضي الصارم **`NC43–NC47`** في القسم الثالث والعشرين أدناه.
 
 ---
 
-## القسم الثالث والعشرون (`V64.0 OMNI-ARCHITECT` — `Module 78`): الحقيقة الصوتية والمقامية واللفظية للّطمية العراقية ومدرسة الملا باسم الكربلائي (تحليل `10` لطميات مرجعية بدقة `5 سنت` + أقفال `NC43–NC47`)
+## القسم الثالث والعشرون: الحقيقة الصوتية والمقامية واللفظية للّطمية العراقية ومدرسة الملا باسم الكربلائي (تحليل `10` لطميات مرجعية بدقة `5 سنت` + أقفال `NC43–NC47`)
 
 ### أولاً: البصمة الفيزيائية والمقامية الحقيقية للّطمية العراقية (مقاسة بـ `YIN F0` بدقة `5 Cents`)
 | العمل المرجعي | المقام الحقيقي وبنية الأجناس | درجة القرار (`Tonic`) وظهر القرار (`-200c`) | الأبعاد المقاسة بالسنت فوق القرار | الربع تون الميكروتوني | الحركة الدرجية المتصلة (`Stepwise`) | النبض العزائي (`BPM`) |
@@ -1058,15 +920,15 @@ Lyrics to register:
 | **`ساعة الذبح` — باسم الكربلائي** | **لامي عراقي خالص (`خامسة ناقصة +595c`)** | `Eb3` (`155.7 Hz`) ← `Db3` (`-205c`) | `0, +90c, +295c, +500c, +595c, +795c, +995c` | `19.6%` (`QTER 0.579`) | `58.9%` | `65.2 BPM` + وقفة كسر صامتة |
 | **`رضيعك` — باسم الكربلائي** | **بياتي حسيني عراقي (`+150.0c` ربع تون صريح)** | `Ab2/Ab3` (`104/208 Hz`) ← `Gb3` (`-200c`) | `0, +150.0c, +300c, +500c, +705c, +796c, +1000c` | `22.6%` | `61.4%` (`0.27 كلمة/ث` بالمستهل) | `69.8 BPM` + كسر بلا إيقاع |
 | **`ألم وعتاب` — باسم الكربلائي** | **كرد كربلائي ← بياتي على الرابعة (`+645c`)** | `C#3` (`138.8 Hz`) ← `B2` (`-205c`) | `0, +95c, +300c, +495c, +645.0c, +800c, +995c` | `23.3%` | **`81.4%`** (أعلى اتصال درجي) | `65.9 BPM` نزلة وتسليم مشترك |
-| **`يا أكبر جبل` — باسم الكربلائي** | **لامي/كرد بالمستهل + نعي صبا/بياتي حر** | `B2/B3` (`124.3 Hz`) ← `A2` (`-210c`) | `0, ~140c, +280c, +500c, +790c, +990c` | **`30.1%`** | `78.4%` | `85.7 BPM` / `0 BPM` نعي |
+| **`يا أكبر جبل` — باسم الكربلائي** | **لامي/كرد بالمستهل + نعي صبا/بياتي حر** | `B2/B3` (`124.3 Hz`) ← `A2` (`-210c`) | `0, ~140c, +280c, +500c, +790c, +990c` | **`30.1%`** | `78.4%` | `85.7 BPM` / إرسال حر (`Rubato`) نعي |
 | **`يا يمه شلون` — مرتضى حرب** | **بياتي شوري جنوبي (`+149.7c` ربع تون)** | `Ab2/Ab3` (`103.9 Hz`) ← `Gb2` (`-205c`) | `0, +149.7c, +296.6c, +499.5c, +700.8c, +997.1c` | `27.7%` | `42.1%` (صيحات جواب) | `90.2 BPM` + ونّة شطراوية |
 | **`ظهري منكسر` — سيد سلام الحسيني** | **لامي عراقي قانوني (`+595c` خامسة ناقصة)** | `E3` (`165.0 Hz`) ← `D3` (`-200c`) | `0, +100c, +300c, +500c, +595c, +795c, +1000c` | `16.8%` | `59.2%` | `57.4 BPM` لطم ثقيل |
 
-### ثانياً: القوانين الصوتية واللحنية الخمسة الحاكمة في `V64.0` (`NC43–NC47`)
+### ثانياً: القوانين الصوتية واللحنية الخمسة الحاكمة (`NC43–NC47`)
 1. **`NC43` (قفل القرار بالقفلات الفعلية وإصلاح الدرجة الثالثة `300c` في مصنّف `24-EDO`):** تصحيح الدرجة الثالثة الصغرى في قوالب `bayati, bayati_shuri, husseini, saba, saba_zamzam` من `5` (`250c`) إلى **`6` (`300c`)**، ووزن اختيار القرار بالقفلات الفعلية في أواخر الجمل لمنع تدوير سلالم البوب الغربي `12-TET` على درجة `Locrian` وادّعاء أنها `لامي`!
-2. **`NC44` (قانون الندرة اللفظية والحركة الدرجية وبندول «ظهر القرار `-200c` ← القرار»):** المستهل العراقي يبنى من `4–8` كلمات ممدودة (`0.3–1.1 كلمة/ثانية`) ملفوفة وجوباً بأقواس الردّادة `(...)`، مع شطور متساوية التفعيلة (`7–11` مقطعاً صوتياً)، وحركة لحنية درجية متصلة (`60%–81%`) ترتكز في أنصاف الجمل على **ظهر القرار (`-200c`)** ثم تستقر على القرار، وحظر عبارات `"Zannah humming pads"` / `"choir harmonies"` التي تولّد كوردات ثلاثية غربية في `Lyria 3.5`.
-3. **`NC45` (قانون مخارج الحروف العراقية ومنع ألغام التوكنات في `Lyria 3.5` — `--audit-iraqi-preflight`):**
+2. **`NC44` (قانون الندرة اللفظية والحركة الدرجية وبندول «ظهر القرار `-200c` ← القرار»):** المستهل العراقي يبنى من `4–8` كلمات ممدودة (`0.3–1.1 كلمة/ثانية`) تحت `[Chorus]` غير ملفوفة بأقواس خارجية `(...)` في `Lyria 4` (`NC63-B/NC99`)، مع شطور متساوية التفعيلة (`7–11` مقطعاً صوتياً)، وحركة لحنية درجية متصلة (`60%–81%`) ترتكز في أنصاف الجمل على **ظهر القرار (`-200c`)** ثم تستقر على القرار، وحظر عبارات `"Zannah humming pads"` / `"choir harmonies"` التي تولّد كوردات ثلاثية غربية في المسار المرجعي الخالص.
+3. **`NC45` (قانون مخارج الحروف العراقية ومنع ألغام التوكنات في `Lyria 4` — `--audit-iraqi-preflight`):**
    - **إمالة المدود العراقية المجهولة (`ē/ī` و`ō`):** `حْسِين، زِينَب، وِين، لِيل، عِين` (وليس `حُسَيْن، زَيْنَب` الفصيحة).
    - **توحيد الضاد والظاء في مخرج الظاء الاحتكاكية المطبقة `[ðˤ]`**، وكسر/ضم فكّ السكون الثلاثي (`دَمِع، جَمُر، حِزِن، صَبُر، گُمَر`)، وتشديد **`دَلَّالِي`** وجوباً.
-   - **منع تسرب الفصحى وألغام `گ/چ` في `Lyria 3.5`:** حظر التشكيل الكثيف (`> 0.38`) وحظر تراكيب (`طَاحَ العَلَمْ، أَدْرِكِ الحَالْ، لَا وَلِيَّ، اعْلَه`) وحظر وضع `گ` الفارسية في عناقيد ساكنة تفكّك توكنات `Lyria 3.5` (`وِگْفَتْ -> وِتْفَتْ`، `گَلْبِي -> كَلْبِي`).
+   - **منع تسرب الفصحى وألغام `گ/چ` في التوكنات:** حظر التشكيل الكثيف (`> 0.38`) وحظر تراكيب (`طَاحَ العَلَمْ، أَدْرِكِ الحَالْ، لَا وَلِيَّ، اعْلَه`) وحظر وضع `گ` الفارسية في عناقيد ساكنة تفكّك التوكنات (`وِگْفَتْ -> وِتْفَتْ`، `گَلْبِي -> كَلْبِي`).
 4. **`NC46 & NC47` (بوابة الفحص السمعي الأرضي `--audit-ground-truth` وقانون لوحة `Compose` والمرجع الصوتي المملوك):** فرض سقف موضوعي صارم للدرجة (`<= 4.2–5.2/10`) فور رصد انهيار `12-TET` الغربي أو غياب الربع تون (`< 13.5%`) أو ركض الإلقاء (`> 2.55 onsets/sec`) أو مضاعفة السرعة؛ واستخدام لوحة **`Compose` المباشرة** (بلا إعادة صياغة من `Gemini Producer`) أو رفع مقاطعنا المولّدة ذاتياً في `Flow Music` كمرجع صوتي مشروع (`100%` متوافق مع سياسات الحقوق).

@@ -1,138 +1,137 @@
-# موسوعة مدارس الرواديد والخطباء في الإنتاج الحسيني (Radoods & Khutaba Encyclopedia — V48.5 OMNI-ARCHITECT)
+# موسوعة مدارس الرواديد والخطباء في الإنتاج الحسيني (Radoods & Khutaba Encyclopedia — `V80.0 LYRIA4-UNIFIED`)
 
-هذا المرجع يوثق الخصائص الفنية، المقامية، اللحنية، والهندسة الصوتية لـ 20+ رادوداً (ضمن 14 مدرسة تفصيلية شاملة رواد مزج الأطوار والتنقل النغمي) و8 من كبار خطباء المنبر الحسيني في النعي.
-**قاعدة أخلاقية وتشغيلية إلزامية (`Module 24 & QC7`):** عند توليد البرومتات لمنصات الذكاء الاصطناعي، يُمنع استخدام استنساخ البصمة الصوتية الشخصية لرادود حيّ (`reference_clip_id=null` افتراضياً)، وبدلاً من ذلك تُترجم مدرسته الفنية إلى **الواصفات الصوتية الإنجليزية النقية والمختصرة (`45–56 كلمة`)** الموثقة أدناه.
-**قاعدة البرومبت القياسي لحقل `Sound` وعزل البكاء (`Modules 36, 50 & 52`):**
-1. التزم بـ `45` إلى `56` كلمة إنجليزية صافية مختومة بـ `Pure Acapella No Instruments`.
-2. أعلن اللهجة الفعلية للقصيدة صراحةً (`authentic Iraqi colloquial dialect` أو `authentic Bahrani colloquial dialect` أو `authentic Iraqi and Bahrani colloquial dialect` عند الدمج المقصود فقط — `QC9`).
-3. **بروتوكول عزل البكاء (`QC15`):** يُحظر كتابة `emotional weep cracks / weeping / sobbing / tear-choked / majlis cries` في جميع اللطميات الإيقاعية (`54–132 BPM`) لمنع ضوضاء البكاء الخلفي المتداخلة مع مخارج الحروف؛ وتُحصر الكسرات البكائية حصرياً في **النعي المنبري الحر (`0 BPM Rubato` — القسم الثاني أدناه)**.
-4. يُمنع وضع الكلمات المعرّبة (`maddat sawtiya`, `taqatee'`, `bahha`, `tarjee'`) أو أرقام المعادل الصوتي (`+4.5dB at 2.5kHz`) أو كلمتَي `tenor` و`legato phrasing` داخل حقل `Sound`.
+هذا المرجع يوثق الخصائص الفنية والمقامية واللحنية والأدائية لأكثر من 20 رادوداً (ضمن المدارس التسع و14 نمطاً أدائياً) و8 من كبار خطباء المنبر الحسيني في النعي الحرّ، بما يتوافق مع دستور **`Lyria 4` (`V80.0 LYRIA4-UNIFIED`)** والوحدات المرجعية ([02_five_sacred_genres_and_waqar_laws.md](./modules/02_five_sacred_genres_and_waqar_laws.md) و[04_atwar_maqamat_and_nai_rubato_forms.md](./modules/04_atwar_maqamat_and_nai_rubato_forms.md)).
 
----
-
-## أولاً: التحليل المفصل لمدارس الرواديد الحسينيين (الأسلوب، الأطوار، المقامات، والبرومبت القياسي المعتمد في `V48.5`)
-
-### 1. الحاج باسم الكربلائي (المدرسة التجديدية الأوركسترالية — سلطان المنبر الحسيني)
-- **الهوية الفنية والمساحة الصوتية:** يمتلك مساحة صوتية تغطي **أربعة أوكتافات (`4 Octaves`)** تتيح الانتقال السلس من أخفض طبقات القرار إلى أعلى طبقات الجواب وجواب الجواب (`powerful high chest-voice climbs`) دون فقدان الدفء الصدري.
-- **الأطوار والمقامات المعتمدة:** الطور الكربلائي الأصيل الثقيل (`58–60 BPM`)، الفاطمي والزينبي على الصبا واللامي، الموشح الحماسي على الحجاز والكرد، والشور الملحمي (`132 BPM`).
-- **النماذج المرجعية الأسطورية:** `أين أنت يا جابر` (`play-fq2ux`)، `أم البنين` (`play-zsnpe`)، `وجود لوجودي` (`play-da3b9`)، `حلم مذبوح` (`play-bNqR0`)، `أقول اسمك` (`play-ZJpsw`)، `علامات الحزن` (`play-3vuOX`)، `ألم وعتاب` (`play-MOcJn`)، `يا حبيبي يا حسين` (`play-Am3rB`)، `يا أكبر جبل` (`play-uG52R`)، `لسان الوحي` (`play-JmMVU`)، `إن شاء الله` (`GDsdpmzeLqw`)، `أوتار التكبير` (`rMVIUkUZ4bU`)، `شاب وطفل` (`RhQdSDt1-mg`)، `بعيونك حزن ينشاف` (`bnuiKoJigFA`).
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Iraqi and Bahrani Hussaini Latmiya, Thaqeel Faizi and Nazla style, Maqam Saba, 58 BPM, authentic Iraqi and Bahrani colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, passionate microtonal melisma, heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments`
-
-### 2. الشيخ حسين الأكرف (مدرسة الموشحات والحداثة المدروسة والتوشيح البحراني)
-- **الهوية الفنية والأطوار:** قمة النضج اللحني في المدرسة البحرانية (التوشيح، الفايزي، المستور، التحميل، والعزاء الثلاثي والرباعي).
-- **النموذج المرجعي الأسطوري:** `صلاة الليل` (`Kqrzvm845yQ` — عبد الله القرمزي).
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Bahrani Hussaini Tawshih and Faizi Latmiya, Maqam Hijaz, 66 BPM, authentic Bahrani colloquial dialect, wide majestic Baritone lead vocal, trembling microtonal vowel elongations, powerful high chest-voice climbs, synchronous 55Hz bare-palm chest thud, 260ms analog tape delay, 2.8s Matam hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments`
-
-### 3. الملا محمد باقر الخاقاني (أيقونة مدرسة الشور العاطفية والشجن المركب)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Iraqi Karbalaei Shoor Latmiya, Maqam Kurd, 132 BPM, authentic Iraqi colloquial dialect, impassioned raspy Baritone lead vocal, powerful high chest-voice climbs, rapid driving 55Hz bare-palm chest slaps, continuous deep male congregation rhythmic Hussain chant, 1.5s tight Husseiniya hall reverb, Pure Acapella No Instruments`
-
-### 4. الحاج عمار الكناني (صاحب الحنجرة الرخيمة واللطم العراقي الرصين)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Iraqi Hussaini Latmiya, heavy Karbalai Nazla style, Maqam Bayati and Saba, 60 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, passionate microtonal melisma, heavy 55Hz bare-palm chest thud, 285ms tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada response, Pure Acapella No Instruments`
-
-### 5. الرادود سيد سلام الحسيني (مدرسة الشجن العراقي الحديث والروحية العالية)
-- **النماذج المرجعية الأسطورية:** `الذكريات` (`KS0DidCff70`)، `مو انه يا حزن` (`i9CunjgHGPA`)، `سلام وعن بعد` (`HsKdW96ckM0`)، `بندرية عرس بارض الطفوف` (`VWzjqewppG8`)، `غريبة هالحچاية`.
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Iraqi Hussaini Keadia Latmiya, Maqam Kurd, 74 BPM, authentic Iraqi colloquial dialect, high-power full-chest belted Baritone lead vocal, natural vocal rasp, passionate microtonal melisma, rhythmic 55Hz bare-palm chest-slap pulse, 250ms analog slapback echo, 2.5s Husseiniya hall reverb, energetic unison male Raddada choir response, Pure Acapella No Instruments`
-
-### 6. أمير المحياوي ونوح المحمداوي وأمجد الشغانبي وعباس عجيد العامري (مدرسة السلو الحزين والشوق الرضوي-الحسيني)
-- **النموذج المرجعي الأسطوري:** `مشهد حلم` (`NUZMRXW5xgU`).
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Southern Iraqi slow Hussaini Latmiya, Maqam Lami and Saba, 58 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, soulful microtonal melisma, natural vocal rasp, prolonged vowel elongations, slow heavy 55Hz bare-palm chest thud, 320ms tape echo, 3.5s Husseiniya hall reverb, wide unison male Raddada response, Pure Acapella No Instruments`
-
-### 7. الرادود مدين العياشي (مدرسة الإرث الفراتي الجنوبي والأداء الدافئ)
-- **النموذج المرجعي الأسطوري:** `يمه اكعديلي` (`8iqVTvsqWb0`).
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Southern Iraqi Euphrates Hussaini Latmiya, Bahr Al-Nassari style, Maqam Lami, 58 BPM, authentic Southern Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, natural vocal rasp, prolonged microtonal vowel elongations, slow heavy 55Hz bare-palm chest thud, 285ms analog tape echo, 3.2s Husseiniya hall reverb, unison male Raddada response, Pure Acapella No Instruments`
-
-### 8. الملا محمد بوجبارة (مدرسة الدفء العاطفي والتراث الإحسائي/البحريني)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Ahsa Gulf Hussaini Latmiya, Maqam Sikah, 64 BPM, authentic Bahrani colloquial dialect, articulate resonant Baritone lead vocal, smooth microtonal transitions, powerful high chest-voice climbs, steady 55Hz bare-palm chest thud, 260ms analog delay, 3.0s spatial hall reverb, wide unison male Raddada choir response, Pure Acapella No Instruments`
-
-### 9. الرادود صالح الدرازي (عملاق المدرسة البحرانية الملحمية الأصيلة)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Epic Bahrani Haidari Mawkib Hussaini Latmiya chant, 96 BPM, commanding Maqam Hijaz on D, authentic Bahrani colloquial dialect, powerful resonant Baritone Radood vocal, driving synchronized Bahrani 55Hz bare-chest strikes, antiphonal dual-choir Matam congregation responses, Pure Acapella No Instruments`
-
-### 10. السيد هاني الوداعي والسيد عصام الهاشمي وحسين خير الدين (المدرسة البحرانية التراثية)
-- **النماذج المرجعية الأسطورية:** `نوح الراعبية` (`c-7qBrZjIkc`)، `في درب فاطمة` (`x6SAJcKf4gE`).
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Mournful Bahrani Qatifi Muthakkal Hussaini Latmiya lament, 56 BPM, solemn Maqam Saba and Bayati on D, authentic Bahrani colloquial dialect, commanding deep resonant Baritone Radood vocal, soulful Faizi microtonal melisma, deep slow 55Hz bare-chest Latm thud in Matam hall, unison male Raddada responses, Pure Acapella No Instruments`
-
-### 11. الملا مرتضى حرب (مدرسة مزج الأطوار الفراتية التراثية بالحماسة والشور الاستغراقي)
-- **النماذج التطبيقية المرجعية:** `يا يمة شلون`، `يا عباس جيب الماي`.
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Iraqi Karbalaei Hussaini Rukbani and Nassari Latmiya, Maqam Lami and Bayati, 60 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, prolonged microtonal vowel elongations, heavy 55Hz bare-palm chest thud, 285ms tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada response, Pure Acapella No Instruments`
-
-### 12. محمد الحجيرات (جرتاني) وأحمد الباوي (مدرسة الألحان المركبة والانتقالات المقامية المدروسة)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Traditional Iraqi Hussaini Latmiya, dramatic Karbalai Nazla climax, Maqam Saba Zamzam and Hijaz, 60 BPM, authentic Iraqi colloquial dialect, commanding deep resonant Baritone lead vocal, soaring high chest-voice climbs, natural vocal rasp, passionate microtonal melisma, heavy 55Hz bare-palm chest thud, 285ms tape echo, 3.2s Husseiniya hall reverb, wide unison male Raddada response, Pure Acapella No Instruments`
-
-### 13. الملا جليل الكربلائي (عملاق المدرسة الكربلائية التراثية ومزج الدرج والشور القديم بالمقامات العربية)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Passionate Iraqi Karbalaei Hussaini Mawkib Daraj Latmiya chant, 74 BPM, dignified Maqam Bayati and Hijaz on D rising to powerful Jawab, commanding resonant Karbalaei Baritone Radood vocal, natural vocal rasp, booming unison male Mawkib congregation Raddada responses, deep synchronized 55Hz bare-chest Latm thud in Husseiniya hall, Pure Acapella No Instruments`
-
-### 14. الحاج محمود كريمي والحاج مهدي رسولي (المدرسة التجديدية والملحمية في مزج الشور والمراثي)
-- **البرومبت القياسي المعتمد (`V48.5`):**
-  `Epic Hussaini processional Shoor and elegy Latmiya, Maqam Hijaz, 118 BPM, authentic colloquial mourning articulation, thunderous heroic Bass-Baritone lead vocal, massive deep chest authority, powerful high chest-voice leaps, driving synchronous 55Hz bare-palm chest strikes, 240ms analog delay, 2.8s grand Husseiniya hall reverb, massive unison male congregation response, Pure Acapella No Instruments`
+**القواعد التشغيلية والأخلاقية المعتمدة (`QC7 / NC95 / NC96 / NC101`):**
+1. **التمثيل الأخلاقي (`reference_clip_id = null`):** يُحظر استنساخ البصمة الصوتية الشخصية لأي رادود حيّ؛ تُترجم المدرسة الفنية إلى وصفات مقامية وصوتية وأدائية دقيقة.
+2. **صياغة `Lyria 4` بالعربية أولاً (`NC95`) وخالية من أسماء الآلات المحظورة (`NC96`):** تبدأ برومتات التوليد الابتدائي بالعربية مع قفل الأكابيلا البشرية الخالصة (`أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف`) للأنماط غير المصحوبة (`NC101`)، وبصفر مفردات من قائمة `BANNED_LYRIA_INSTRUMENT_KEYWORDS` (مثل `percussion` أو `drums` أو `strings` أو `oud`).
+3. **بروتوكول عزل البكاء (`QC15`):** تُحفظ الكسرات البكائية المرسلة حصراً لجلسات **النعي المنبري الحر (`Free-Meter Rubato`, `bpm = null`, سقف `>= 48s` `NC89`)**، بينما تعتمد اللطميات الإيقاعية (`54–140 BPM`) على الشجن المقامي `24-EDO` والبحّة الطبيعية دون ضجيج بكاء خلفي.
+4. **حظر كلمة `tenor` وحظر الأرقام الترددية في `Sound`:** يُثبَّت صوت الباريتون الدافئ الجهوري في المقدمة (`Male Baritone lead vocal`)، وتُنفَّذ المعالجة الترددية في مرحلة الماسترينغ `48 kHz` (`karbalaei_studio_master` / `vocal_pure_master`).
 
 ---
 
-## ثانياً: مدارس كبار الخطباء في النعي الحسيني (`The 8 Minbar Na'i Masters — 0 BPM Rubato Exclusive Weeping Standard`)
+## أولاً: مدارس الرواديد الحسينيين وأوصافها القياسية على `Lyria 4` (`NC95 / NC96`)
 
-> **قاعدة `Module 50`:** تُعزل قوالب النعي المنبري الحر (`0 BPM Rubato`) في جلسة `New session` مستقلة، وهي الموضع الوحيد المسموح فيه بوضع الكسرات البكائية على نهايات العبارات (`raw weeping cracks on phrase endings`).
+### 1. الحاج باسم الكربلائي (المدرسة التجديدية الكربلائية — `School 01`)
+- **الهوية الفنية والمساحة الصوتية:** مساحة صوتية تغطي **أربعة أوكتافات (`4 Octaves`)** مع انتقال سلس من القرار العميق إلى الجواب وجواب الجواب (`Qarar -> Jawab`) دون فقدان الدفء الصدري.
+- **الأطوار والمقامات:** الطور الكربلائي الثقيل (`58–60 BPM`)، الفاطمي والزينبي على الصبا وصبا زمزم واللامي، الموشح الموكبي على الحجاز والكرد، والشور (`132 BPM`).
+- **الأعمال المرجعية:** `أين أنت يا جابر`، `أم البنين`، `وجود لوجودي`، `حلم مذبوح`، `أقول اسمك`، `علامات الحزن`، `ألم وعتاب`، `يا حبيبي يا حسين`، `يا أكبر جبل`، `لسان الوحي`، `إن شاء الله`، `أوتار التكبير`، `شاب وطفل`، `بعيونك حزن ينشاف`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية حسينية كربلائية ثقيلة بأسلوب المثكّل والنزلة الكربلائية، على مقام صبا زمزم والبيات بسرعة 58 BPM، باللهجة العراقية الكربلائية الأصيلة، بصوت رادود باريتون دافئ عميق جهوري في المقدمة (Male Baritone lead vocal) مع صعود صدري واثق إلى الجواب وبحّة حزينة طبيعية، وردّادة رجالية جماعية متزامنة 100% بصوت واحد في [Chorus] ونبض لطم صدر بشري مكتوم باليد فقط.`
+
+### 2. الشيخ حسين الأكرف (مدرسة التوشيح البحراني والقصيدة الدرامية — `School 03`)
+- **الهوية الفنية والأطوار:** قمة النضج اللحني في المدرسة البحرانية (التوشيح، الفايزي، المستور، التحميل، العزاء الثلاثي والرباعي).
+- **العمل المرجعي:** `صلاة الليل`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — توشيح ولطمية بحرانية بأسلوب الفايزي، على مقام الحجاز والبيات بسرعة 66 BPM، باللهجة البحرانية الأصيلة، بصوت رادود باريتون عريض مهيب في المقدمة (Male Baritone lead vocal) مع ترجيع حلقي متزن في الكلمة الثالثة، وردّادة مأتمية متزامنة 100% في [Chorus] ونبض لطم صدر بشري متزن.`
+
+### 3. الملا محمد باقر الخاقاني (أيقونة مدرسة الشور العاطفية — `School 05`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية شور كربلائية حماسية على مقام الكرد بسرعة 132 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون متقد في المقدمة (Male Baritone lead vocal) مع هارموني ذكر حسيني جماعي متواصل ونبض لطم صدر سريع متزامن.`
+
+### 4. الحاج عمار الكناني (الحنجرة الرخيمة واللطم الكربلائي الرصين — `School 01`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية عراقية كربلائية بأسلوب النزلة الثقيلة، على مقام البيات والصبا بسرعة 60 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون رخيم عميق في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة 100% في [Chorus] ونبض لطم صدر بشري مكتوم باليد.`
+
+### 5. الرادود سيد سلام الحسيني (مدرسة الشجن الجنائزي الثقيل — `School 04`)
+- **الأعمال المرجعية:** `الذكريات`، `مو انه يا حزن`، `سلام وعن بعد`، `بندرية عرس بارض الطفوف`، `غريبة هالحچاية`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية جنائزية عراقية جنوبية ثقيلة بأسلوب المثكّل والگعدية، على مقام اللامي والصبا والكرد بسرعة 56–74 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون صدري دافئ في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة في [Chorus] ونبض لطم صدر بشري مكتوم.`
+
+### 6. أمير المحياوي ونوح المحمداوي وأمجد الشغانبي وعباس عجيد العامري (مدرسة السلو الحزين والشوق — `School 08`)
+- **العمل المرجعي:** `مشهد حلم`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية عراقية جنوبية بطيئة على مقام اللامي والصبا بسرعة 58 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون دافئ عميق في المقدمة (Male Baritone lead vocal) بمدّات حزينة شجية، وردّادة جماعية متزامنة في [Chorus] ونبض لطم صدر بطيء مكتوم.`
+
+### 7. الرادود مدين العياشي (مدرسة الإرث الفراتي الجنوبي — `School 05`)
+- **العمل المرجعي:** `يمه اكعديلي`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية فراتية جنوبية بأسلوب بحر النصاري على مقام اللامي بسرعة 58 BPM، باللهجة العراقية الجنوبية الأصيلة، بصوت رادود باريتون شجي في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة ونبض لطم صدر بشري مكتوم.`
+
+### 8. الملا محمد بوجبارة (مدرسة الدفء العاطفي والقافلة الإحسائية/البحرانية — `School 02`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية موكبية إحسائية-بحرانية بأسلوب القافلة العاشورائية على مقام السيكاه والصبا بسرعة 60–64 BPM، باللهجة البحرانية الإحسائية الأصيلة، بصوت رادود باريتون جهوري دافئ في المقدمة (Male Baritone lead vocal) مع ردّادة مأتمية متزامنة 100% ونبض لطم صدر رصين.`
+
+### 9. الرادود صالح الدرازي (عملاق المدرسة البحرانية الملحمية — `School 02 / 03`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية موكبية حيدرية بحرانية مهيبة على مقام الحجاز بسرعة 96 BPM، باللهجة البحرانية الأصيلة، بصوت رادود باريتون قوي جهوري في المقدمة (Male Baritone lead vocal) مع تجاوب الفوجين الجماعي المتزامن ونبض لطم صدر بحراني حاد.`
+
+### 10. السيد هاني الوداعي والسيد عصام الهاشمي وحسين خير الدين (المدرسة البحرانية التراثية — `School 07`)
+- **الأعمال المرجعية:** `نوح الراعبية`، `في درب فاطمة`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية مثكّل بحرانية قطيفية شجية على مقام الصبا والبيات بسرعة 56 BPM، باللهجة البحرانية والقطيفية الأصيلة، بصوت رادود باريتون دافئ عميق في المقدمة (Male Baritone lead vocal) مع ونّة فائزية متزنة وردّادة متزامنة ونبض لطم صدر بطيء مكتوم.`
+
+### 11. الملا مرتضى حرب (مدرسة الأطوار الفراتية التراثية والشور — `School 05`)
+- **الأعمال المرجعية:** `يا يمة شلون`، `يا عباس جيب الماي`.
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية ركباني ونصاري عراقية تراثية على مقام اللامي والبيات بسرعة 60 BPM، باللهجة العراقية الفراتية الأصيلة، بصوت رادود باريتون جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة ونبض لطم صدر بشري مكتوم.`
+
+### 12. محمد الحجيرات (جرتاني) وأحمد الباوي (مدرسة الألحان المركبة — `School 06`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية كربلائية مركّبة بذروة نزلة درامية على مقام صبا زمزم والحجاز بسرعة 60 BPM، باللهجة العراقية الأصيلة، بصوت رادود باريتون متقد في المقدمة (Male Baritone lead vocal) مع ردّادة جماعية متزامنة في [Chorus] ونبض لطم صدر عميق.`
+
+### 13. الملا جليل الكربلائي (مدرسة الدرج الكربلائي التراثي — `School 01 / 06`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — لطمية درج موكبية كربلائية على مقام البيات والحجاز بسرعة 74 BPM، باللهجة العراقية الكربلائية الأصيلة، بصوت رادود باريتون جهوري رصين في المقدمة (Male Baritone lead vocal) مع ردّادة موكبية متزامنة ونبض لطم صدر منتظم.`
+
+### 14. الحاج محمود كريمي والحاج مهدي رسولي (المدرسة الملحمية والزمينة — `School 09`)
+- **البرومبت القياسي (`Lyria 4`):**
+  `أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — زمينة ومَرثية موكبية ملحمية على مقام الحجاز بسرعة 68–118 BPM، بصوت منشد باص-باريتون جهوري مهيب في المقدمة (Male Baritone lead vocal) مع كورال موكبي ضخم متزامن ونبض لطم موكبي رصين.`
+
+---
+
+## ثانياً: مدارس كبار الخطباء في النعي الحسيني (`The 8 Minbar Na'i Masters — Free-Meter Rubato Standard`)
+
+> **قاعدة النعي المنبري الحر (`NC89 / NC96 / NC101`):** يُنفَّذ النعي المنبري الحر (`tempo_mode: free_rubato`, `bpm: null` بدون أي رمز رقمي صفري) في جلسة `New session` مستقلة بسقف `>= 48s` (`6s` ونّة مغلقة الفم + الأبيات + `10s` همهمة متلاشية)، وبصفر آلات أو لطم أو كورال، وهو الموضع الوحيد المسموح فيه بكسرات البكاء في نهايات العبارات.
 
 1. **الشيخ عبد الوهاب الكاشي (الطور الكاشي والجهارة المنبرية):**
-   `Traditional Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Hijaz, authentic Bahrani and Iraqi colloquial dialect, commanding wide-range resonant Baritone solo voice, prolonged soaring vowel cries, descending mournful cadences, 450ms analog echo, 3.8s cathedral reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي منبري حرّ الوزن بالطور الكاشي على مقام الحجاز، باللهجة البحرانية والعراقية الأصيلة، بصوت خطيب باريتون جهوري واسع المدى في المقدمة (Male Baritone solo vocal) مع مدّات شجية وانحدار حزين للقرار وختام همهمي مغلق الفم (ممم).`
 2. **الشيخ الدكتور أحمد الوائلي (الوقار الأكاديمي والنعي الفصيح والدارمي):**
-   `Traditional Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Bayati, authentic Arabic recitation, dignified paternal Baritone solo voice, prolonged microtonal vowel elongations, 420ms analog delay, 3.5s hall reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي منبري حرّ الوزن باللغة العربية الفصحى التراثية على مقام البيات، بصوت خطيب باريتون وقور أبوي في المقدمة (Male Baritone solo vocal) بمخارج تجويد واضحة ومدّات رصينة وختام همهمي مغلق الفم.`
 3. **السيد جاسم الطويرجاوي (الفجيعة الفراتية والدمعة الفورية):**
-   `Traditional Iraqi and Bahrani Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Saba, authentic Arabic recitation, deep velvet mournful Baritone solo voice, raw weeping cracks on phrase endings, prolonged microtonal vowel cries, 450ms analog tape echo, 3.8s large Husseiniya cathedral reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي منبري فراتي حرّ الوزن شديد الشجن على مقام الصبا، بصوت خطيب باريتون مخملي مفجوع في المقدمة (Male Baritone solo vocal) مع انكسارات بكائية في نهايات الجمل وختام همهمي مغلق الفم.`
 4. **الشيخ عبد الحي قمبر (الشجن البحراني والفايزي الأصيل):**
-   `Traditional Bahrani Faizi Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Saba, authentic Bahrani colloquial dialect, resonant mournful Baritone solo voice, trembling microtonal vowel elongations, raw weeping cracks on phrase endings, 450ms analog echo, 3.8s Matam hall reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي منبري فايزي بحراني حرّ الوزن على مقام الصبا، باللهجة البحرانية الأصيلة، بصوت خطيب باريتون شجي بترجيع متهدج متزن وانكسار وقور في نهايات الجمل وختام همهمي مغلق الفم.`
 5. **الشيخ زمان الحسناوي (النعي العراقي المعاصر والأبوذية):**
-   `Traditional Iraqi Minbar Na'i and Abudhiyah vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Lami, authentic Iraqi colloquial dialect, rich resonant Baritone solo voice, smooth microtonal slides, raw weeping cracks on phrase endings, 450ms analog tape echo, 3.8s cathedral reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي وأبوذية منبرية عراقية حرّة الوزن على مقام اللامي، باللهجة العراقية الأصيلة، بصوت خطيب باريتون غني الشجن مع انتقالات ربع-تونية سلسة وختام همهمي مغلق الفم.`
 6. **السيد نصرات قشاقش (رثاء جبل عامل والتصعيد الدرامي الفاجع):**
-   `Traditional Minbar Na'i dramatic vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Saba, authentic Arabic recitation, powerful emotive Baritone solo voice, raw weeping cracks on phrase endings, soaring high chest-voice cries, 450ms analog echo, 3.8s hall reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي منبري درامي حرّ الوزن على مقام الصبا، باللغة العربية الأصيلة، بصوت خطيب باريتون عميق متصاعد الإحساس مع كسرات حزن في القفلات وختام همهمي مغلق الفم.`
 7. **الشيخ حيدر المولى (النعي الإنشادي الشجي والحزن الرخيم):**
-   `Traditional Iraqi Minbar Na'i vocal lament, strict Rubato free tempo with zero rhythmic grid, Maqam Bayati, authentic Iraqi colloquial dialect, velvet Baritone solo voice, prolonged microtonal vowel elongations, raw weeping cracks on phrase endings, 420ms analog delay, 3.6s hall reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي منبري إنشادي رخيم حرّ الوزن على مقام البيات، باللهجة العراقية الأصيلة، بصوت خطيب باريتون مخملي دافئ ومدّات ممدودة شجية وختام همهمي مغلق الفم.`
 8. **الشيخ زمان العقابي (الشجن الجنوبي الريفي والأبوذية المفجوعة):**
-   `Traditional Southern Iraqi rural Minbar Na'i and Abudhiyah lament, strict Rubato free tempo with zero rhythmic grid, Maqam Lami, authentic Southern Iraqi colloquial dialect, husky raspy Baritone solo voice, raw weeping cracks on phrase endings, 450ms analog tape echo, 3.8s Husseiniya reverb, Pure Solo Acapella No Percussion No Instruments`
+   `أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — نعي وأبوذية ريفية جنوبية عراقية حرّة الوزن على مقام اللامي، باللهجة العراقية الجنوبية، بصوت خطيب باريتون مبحوح مفجوع بوقار وختام همهمي مغلق الفم.`
 
 ---
 
-## ثالثاً: مصفوفة الطبقات والخامات الصوتية الجوهرية السبعة (`V48.5 Pure English Descriptors — Zero Tenor / Zero Rhythmic Crying`)
+## ثالثاً: مصفوفة الطبقات والخامات الصوتية الجوهرية السبعة (`NC95 / NC96` — بدون `tenor`)
 
 1. **الباريتون الجوهري الفخم ذو الجوابات الصاعدة (باسم الكربلائي + عمار الكناني + صالح الدرازي):**
-   `commanding deep resonant Baritone lead vocal, powerful high chest-voice climbs, natural vocal rasp, passionate microtonal melisma`
+   صوت رادود باريتون عميق جهوري في المقدمة (`Male Baritone lead vocal`) مع صعود صدري واثق للجواب وبحّة حنجرية طبيعية وتفصيل ميكروتوني أصيل (`24-EDO`).
 2. **الباريتون المنبري الرخيم ذو البحة الشجية (الطويرجاوي، حمزة الزغير، مرتضى حرب):**
-   `deep velvet mournful Baritone lead vocal, heavy chest resonance, natural vocal rasp, prolonged microtonal vowel elongations`
+   صوت باريتون منبري مخملي حزين بثقل صدري وبحّة طبيعية ومدّات ممدودة شجية.
 3. **الباص-باريتون الملحمي الحماسي المجلجل (قحطان البديري، حيدر البياتي، مهدي رسولي):**
-   `thunderous heroic Bass-Baritone lead vocal, massive deep chest authority, commanding epic projection, powerful high chest-voice leaps`
+   صوت باص-باريتون جهوري ملحمي مقتدر بحضور صدري مهيمن وقفزات جواب واثقة.
 4. **الحنجرة البحرانية التوشيحية العريضة (الشيخ حسين الأكرف، السيد عصام الهاشمي، الدرازي):**
-   `wide majestic Baritone lead vocal, warm velvety chest resonance, trembling microtonal vowel elongations, powerful high chest-voice climbs`
+   صوت باريتون بحراني واسع مهيب بدفء صدري وترجيع حلقي متموج في الكلمة الثالثة.
 5. **الحنجرة الفراتية الشجية الأصيلة (مدين العياشي، عباس عجيد العامري، داخل حسن):**
-   `commanding deep resonant Baritone lead vocal, natural vocal rasp, soulful microtonal melisma, prolonged vowel elongations`
+   صوت باريتون فراتي شجي ببحة حزينة صادقة وانحدار لحني حزين نحو القرار.
 6. **الصوت الصدري الجبلي الصاعد (سيد سلام الحسيني، مسلم الوائلي، جليل الكربلائي):**
-   `high-power full-chest belted Baritone lead vocal, intense gritty upper-register climbs, natural vocal rasp, passionate microtonal melisma`
+   صوت باريتون صدري قوي متصاعد من القرار إلى الجواب بنبرة صادقة متزنة.
 7. **الكورال الحسيني المهيب (`Unison Raddada Choir`):**
-   `wide unison male Raddada choir response, deep masculine congregation chanting`
-
+   ردّادة رجالية جماعية متزامنة `100%` بصوت واحد في `[Chorus]` فقط دون تداخل خلفي (`NC78 / NC103`).
 
 ---
 
-## رابعاً (`V61.0`): المدرسة القطيفية والأحسائية التراثية وأعلام المستهل والموشحات والجلوات
+## رابعاً: المدرسة القطيفية والأحسائية التراثية وأعلام المستهل والموشحات والجلوات
 
 1. **الملا علي بن فايز (ت 1322 هـ / 1904م — مؤسس الطور الفائزي و«ديوان الفائزيات»):**
    - وُلد في الهفوف بالأحساء، وانتقل إلى **القطيف** ثم استقر في **البحرين**؛ ابتكر الوزن والطور **الفائزي** (`مستفعلن مستفعلن مستفعلاتن` / الإيقاع الثلاثي الدافئ `66–76 BPM`) الذي يشكّل العمود الفقري المشترك بين المآتم القطيفية والأحسائية والبحرانية والعراقية (كما وثّق **الشيخ فوزي آل سيف**).
 2. **المدرسة القطيفية والأحسائية المعاصرة (القطيف، العوامية، تاروت، صفوى، سيهات، الأحساء):**
    - تمتاز بنبرة رثائية هادئة ودافئة تجمع بين **السرد التاريخي الدقيق** والانسيابية اللحنية القريبة من وجدان المجلس، مع إحياء **الطور القطيفي والفائزي** في المحرم وإحياء **الجلوات والمواليد القطيفية** (`مقام العجم ← الرست ← السوزناك`) في ليالي الأفراح والولادات الشريفة.
-   - بصمة `V61.0` للرثاء القطيفي: `v61_qatifi_faezi_husseini_saba_66bpm` (`66 BPM`, Pure Axis 1, Maqam Husseini -> Saba).
-   - بصمة `V61.0` للجلوات والمواليد القطيفية: `v61_qatifi_bahrani_jalwat_mawlid_ajam_rast_98bpm` (`98 BPM`, Ajam -> Rast -> Suznak, Daf + clapping, 0% latm, 0% piano — `Exp 27`).
+   - البصمة اللحنية للرثاء القطيفي: `v61_qatifi_faezi_husseini_saba_66bpm` (`66 BPM`, Maqam Husseini -> Saba).
+   - البصمة اللحنية للجلوات والمواليد القطيفية: `v61_qatifi_bahrani_jalwat_mawlid_ajam_rast_98bpm` (`98 BPM`, Ajam -> Rast -> Suznak, إيقاع دف إطاري وقور وصفقة متزنة دون لطم صدري).
 3. **أعلام التنظير الصوتي والموكبي المرجعيون في المهارة:**
    - **الرادود عبد الشهيد الثور (البحرين — حسينية بن خميس):** صاحب مبدأ «**المستهل هو أب القصيدة**» ورائدها الذي يستحق نصف جهد الشاعر لقيادة وجدان الموكب.
    - **حسين سهوان (إنشاء الرادود الحسيني):** واضع قواعد **التنفس الحجابي**، واختبار المستهل على الطبقات الثلاث (القرار، الوسط، الجواب)، وحماية الأوتار الصوتية.
 4. **مدرسة الموشحات الدينية والابتهالات والبطانة (`Classical Muwashah & Ibtihal`):**
-   - تبدأ بـ **ابتهال حرّ `0 BPM`** على **مقام الحسيني** ثم تنتقل إلى **موشح مقاس `74 BPM`** على **مقام السوزناك** وفق البنية التراثية (`المطلع / الدور / الخانة على جنس الحجاز / التسليم / القفل`) بمشاركة **البطانة** الجماعية (بصمة `v61_classical_muwashah_ibtihal_husseini_suznak_74bpm` — أثبتت **`9.9/10`** في `Exp 28`).
+   - تبدأ بـ **ابتهال حرّ (`Free-Meter Rubato`, `>= 48s`)** على **مقام الحسيني** ثم تنتقل إلى **موشح مقاس `74 BPM`** على **مقام السوزناك** وفق البنية التراثية (`المطلع / الدور / الخانة على جنس الحجاز / التسليم / القفل`) بمشاركة **البطانة** الجماعية (`v61_classical_muwashah_ibtihal_husseini_suznak_74bpm`).
