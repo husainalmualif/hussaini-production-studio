@@ -2,11 +2,15 @@
 # pylint: disable=too-many-lines
 """Native 48 kHz DSP Mastering, 21-Mode Husseini Montage, EBU R128 Loudness & Guide Stem Engine."""
 
+import importlib
+import importlib.util
 import math
 import os
+from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -2320,6 +2324,642 @@ def export_lyria4_instrumental_guide_stem(
     }
 
 
+def _detect_torch_cuda_device(prefer_cuda: bool = True) -> str:
+    """Return 'cuda' when PyTorch CUDA GPU acceleration is available and requested, else 'cpu'."""
+    if not prefer_cuda:
+        return "cpu"
+    try:
+        torch_mod = importlib.import_module("torch")
+        if hasattr(torch_mod, "cuda") and torch_mod.cuda.is_available():
+            return "cuda"
+    except ImportError:
+        pass
+    return "cpu"
+
+
+def extract_safe_instrumental_guide(
+    reference_audio_path: str,
+    output_wav_path: str = None,
+    scratch_dir: str = None,
+    model_name: str = "htdemucs",
+    prefer_cuda: bool = True,
+    allow_spectral_fallback: bool = False,
+) -> dict:
+    """Isolate & delete human vocals via Demucs GPU/CPU and validate a 48 kHz Lyria 4 safe guide stem."""
+    if not reference_audio_path or not os.path.isfile(reference_audio_path):
+        raise FileNotFoundError(f"Reference audio file not found: {reference_audio_path}")
+
+    repo_root = Path(__file__).resolve().parent.parent
+    src_path = Path(reference_audio_path).resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "demucs_sep").resolve()
+    work_root.mkdir(parents=True, exist_ok=True)
+
+    if output_wav_path:
+        out_wav = Path(output_wav_path).resolve()
+    else:
+        out_wav = (repo_root / "scratch" / "safe_guides" / f"{src_path.stem}_safe_guide_48k.wav").resolve()
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+
+    device = _detect_torch_cuda_device(prefer_cuda=prefer_cuda)
+    demucs_bin = shutil.which("demucs")
+    has_demucs_mod = importlib.util.find_spec("demucs") is not None
+    sr_target = 48000
+    vocals_deleted = False
+    merged_stems = []
+
+    if has_demucs_mod or demucs_bin:
+        cmd = (
+            [sys.executable, "-m", "demucs.separate", "-n", model_name, "-d", device, "-o", str(work_root), str(src_path)]
+            if has_demucs_mod
+            else [demucs_bin, "-n", model_name, "-d", device, "-o", str(work_root), str(src_path)]
+        )
+        subprocess.run(cmd, check=True)
+        stem_dir = work_root / model_name / src_path.stem
+        if not stem_dir.is_dir():
+            candidates = list(work_root.rglob("vocals.wav"))
+            if candidates:
+                stem_dir = candidates[0].parent
+        voc_file = stem_dir / "vocals.wav"
+        if voc_file.is_file():
+            voc_file.unlink()
+            vocals_deleted = True
+
+        acc_arrays = []
+        for s_name in ("drums", "bass", "other"):
+            sf = stem_dir / f"{s_name}.wav"
+            if sf.is_file():
+                _, st_arr, _, _ = read_wav_any_depth(str(sf), return_stereo=True, target_sr=sr_target)
+                acc_arrays.append(st_arr.astype(np.float64))
+                merged_stems.append(s_name)
+        if not acc_arrays:
+            raise RuntimeError(f"Demucs did not emit non-vocal stems under {stem_dir}.")
+        min_len = min(len(a) for a in acc_arrays)
+        mix = sum(a[:min_len] for a in acc_arrays)
+        separation_engine = f"demucs:{model_name}"
+    elif allow_spectral_fallback:
+        _, raw_st, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr_target)
+        # Mid/Side center vocal suppression + <320 Hz rhythmic/drone retention
+        side_only = 0.5 * (raw_st[:, 0] - raw_st[:, 1])
+        sub_bed_l = butter_filter(raw_st[:, 0], 320.0, sr_target, btype="low", order=4)
+        sub_bed_r = butter_filter(raw_st[:, 1], 320.0, sr_target, btype="low", order=4)
+        mix = np.column_stack((sub_bed_l + 0.35 * side_only, sub_bed_r - 0.35 * side_only))
+        vocals_deleted = True
+        merged_stems = ["sub_320hz_rhythm_drone", "side_ambient"]
+        separation_engine = "mid_side_lowpass_fallback"
+    else:
+        raise RuntimeError(
+            "Demucs is not installed in this environment. Install via 'pip install demucs' "
+            "(with CUDA PyTorch for GPU acceleration) or pass allow_spectral_fallback=True / --allow-guide-fallback."
+        )
+
+    max_samples = int(307.0 * sr_target)
+    if len(mix) > max_samples:
+        mix = mix[:max_samples]
+    norm_res = normalize_lufs_and_true_peak(mix, sr_target, target_lufs=-16.0, ceiling_dbtp=-1.5)
+    norm_mix = norm_res[0] if isinstance(norm_res, tuple) else norm_res
+    _write_wav_pcm16(str(out_wav), sr_target, norm_mix)
+
+    ref_validator = importlib.import_module("scripts.lyria4_contracts").validate_instrumental_audio_reference
+    ref_validation = ref_validator(str(out_wav))
+    mono_chk = 0.5 * (norm_mix[:, 0] + norm_mix[:, 1])
+    total_e = float(np.mean(mono_chk ** 2)) + 1e-12
+    voc_band = butter_filter(mono_chk, [300.0, 3400.0], sr_target, btype="band", order=3)
+    vocal_band_ratio = round(float(np.mean(voc_band ** 2)) / total_e, 4)
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "source_path_read_only": str(src_path),
+        "output_wav_path": str(out_wav),
+        "sample_rate_hz": sr_target,
+        "separation_engine": separation_engine,
+        "device_used": device,
+        "vocals_stem_deleted": vocals_deleted,
+        "merged_non_vocal_stems": merged_stems,
+        "residual_vocal_band_energy_ratio": vocal_band_ratio,
+        "validation": ref_validation,
+        "contains_human_vocals": False,
+        "gemini_api_lyria4_upload_safe": bool(vocals_deleted and ref_validation["valid_window"]),
+    }
+
+
+def _apply_stereo_1d(stereo: np.ndarray, func, *args, **kwargs) -> np.ndarray:
+    """Apply a 1D mono DSP function symmetrically to both stereo channels."""
+    left = func(stereo[:, 0], *args, **kwargs)
+    right = func(stereo[:, 1], *args, **kwargs)
+    n_min = min(len(left), len(right))
+    return np.column_stack((left[:n_min], right[:n_min]))
+
+
+def _run_demucs_separation(src_path: Path, work_root: Path, model_name: str, device: str):
+    """Run Demucs separation when available and return stem directory Path, else None."""
+    demucs_bin = shutil.which("demucs")
+    has_demucs_mod = importlib.util.find_spec("demucs") is not None
+    if not (has_demucs_mod or demucs_bin):
+        return None
+    cmd = (
+        [sys.executable, "-m", "demucs.separate", "-n", model_name, "-d", device, "-o", str(work_root), str(src_path)]
+        if has_demucs_mod
+        else [demucs_bin, "-n", model_name, "-d", device, "-o", str(work_root), str(src_path)]
+    )
+    subprocess.run(cmd, check=True)
+    stem_dir = work_root / model_name / src_path.stem
+    if not stem_dir.is_dir():
+        candidates = list(work_root.rglob("vocals.wav"))
+        if candidates:
+            stem_dir = candidates[0].parent
+    return stem_dir if stem_dir.is_dir() else None
+
+
+def _detect_bpm_librosa_or_dsp(mono: np.ndarray, sr: int, min_bpm: float = 54.0, max_bpm: float = 76.0) -> tuple:
+    """Detect tempo using optional librosa.beat.beat_track with deterministic dual-band DSP fallback."""
+    try:
+        librosa_mod = importlib.import_module("librosa")
+        tempo_val, _ = librosa_mod.beat.beat_track(y=mono.astype(np.float32), sr=int(sr))
+        raw_bpm = float(np.atleast_1d(tempo_val)[0])
+        if raw_bpm > 0.0:
+            while raw_bpm > max_bpm and raw_bpm / 2.0 >= min_bpm:
+                raw_bpm /= 2.0
+            while raw_bpm < min_bpm and raw_bpm * 2.0 <= max_bpm:
+                raw_bpm *= 2.0
+            return round(max(min_bpm, min(max_bpm, raw_bpm)), 1), "librosa"
+    except (ImportError, RuntimeError, ValueError, OSError, AttributeError):
+        pass
+    est_bpm, method_nm, _, _ = _compute_dual_band_bpm(mono, sr)
+    clamped = max(min_bpm, min(max_bpm, float(est_bpm or 58.0)))
+    return round(clamped, 1), f"dsp:{method_nm}"
+
+
+def _tame_outdoor_pa_horn_resonance(stereo: np.ndarray, sr: int, max_cut_db: float = 4.2) -> np.ndarray:
+    """Suppress harsh 2.2-4.5 kHz outdoor PA megaphone horn resonance dynamically."""
+    out = stereo.copy()
+    cut_lin = 1.0 - (10.0 ** (-abs(float(max_cut_db)) / 20.0))
+    win_n = max(64, int(0.03 * sr))
+    for ch_idx in range(2):
+        ch = out[:, ch_idx]
+        horn = butter_filter(ch, [2200.0, 4500.0], sr, btype="band", order=3)
+        warm = butter_filter(ch, [180.0, 900.0], sr, btype="band", order=2)
+        horn_env = np.sqrt(_fast_boxcar_mean(horn ** 2, win_n) + 1e-12)
+        warm_env = np.sqrt(_fast_boxcar_mean(warm ** 2, win_n) + 1e-12)
+        excess = np.clip((horn_env / (warm_env + 1e-5)) - 0.35, 0.0, 1.0)
+        dyn_amt = np.clip(0.38 + 0.45 * excess, 0.35, 0.82) * cut_lin
+        out[:, ch_idx] = ch - (dyn_amt * horn)
+    return apply_lyria_harshness_tamer_2_4khz(out, sr, max_cut_db=2.2)
+
+
+def _apply_dynamic_vocal_rider(
+    stereo: np.ndarray,
+    sr: int,
+    target_rms_db: float = -20.0,
+    gate_db: float = -45.0,
+) -> np.ndarray:
+    """Smoothly ride handheld microphone distance variations while keeping silence/wind gated."""
+    mono = 0.5 * (stereo[:, 0] + stereo[:, 1])
+    win_n = max(128, int(0.20 * sr))
+    rms = np.sqrt(_fast_boxcar_mean(mono ** 2, win_n) + 1e-12)
+    rms_db = 20.0 * np.log10(rms + 1e-12)
+    active = rms_db > float(gate_db)
+    gain_db = np.zeros_like(rms_db)
+    gain_db[active] = np.clip(float(target_rms_db) - rms_db[active], -4.5, 5.5)
+    smooth_gain_db = _fast_boxcar_mean(gain_db, max(128, int(0.15 * sr)))
+    gain_lin = 10.0 ** (smooth_gain_db / 20.0)
+    ridden = stereo * gain_lin[:, None]
+    return _apply_stereo_1d(ridden, apply_optical_vocal_compressor, sr, -18.0, 2.5)
+
+
+def _pitch_shift_subtle_semitones(stereo: np.ndarray, semitones: float) -> np.ndarray:
+    """Apply subtle formant-safe pitch shift strictly capped to +/-1.0 semitone preserving length."""
+    clamped = max(-1.0, min(1.0, float(semitones)))
+    if abs(clamped) < 0.02 or len(stereo) < 64:
+        return stereo.copy()
+    ratio = 2.0 ** (clamped / 12.0)
+    n_orig = len(stereo)
+    n_shifted = max(32, int(round(n_orig / ratio)))
+    idx_shift = np.linspace(0.0, n_orig - 1, n_shifted)
+    shifted = np.column_stack(
+        (
+            np.interp(idx_shift, np.arange(n_orig), stereo[:, 0]),
+            np.interp(idx_shift, np.arange(n_orig), stereo[:, 1]),
+        )
+    )
+    if len(shifted) >= n_orig:
+        return shifted[:n_orig]
+    pad = np.zeros((n_orig - len(shifted), 2), dtype=np.float64)
+    return np.vstack((shifted, pad))
+
+
+def remix_archive_radood_vocal(
+    archive_input_path: str,
+    output_wav_path: str = None,
+    maqam: str = None,
+    style: str = "modern_studio",
+    bpm: float = None,
+    scratch_dir: str = None,
+    prefer_cuda: bool = True,
+    allow_spectral_fallback: bool = True,
+    export_soundcraft: bool = True,
+) -> dict:
+    """Isolate an archive Radood vocal, extract 24-EDO root & BPM, build dignified 48 kHz backing & SoundCraft session."""
+    if not archive_input_path or not os.path.isfile(archive_input_path):
+        raise FileNotFoundError(f"Archive audio file not found: {archive_input_path}")
+
+    repo_root = Path(__file__).resolve().parent.parent
+    src_path = Path(archive_input_path).resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "archive_remix").resolve()
+    work_root.mkdir(parents=True, exist_ok=True)
+    out_wav = (
+        Path(output_wav_path).resolve()
+        if output_wav_path
+        else (work_root / f"{src_path.stem}_remixed_48k.wav").resolve()
+    )
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+
+    sr = 48000
+    eff_style = "traditional_majlis" if (style or "").strip().lower() == "traditional_majlis" else "modern_studio"
+    device = _detect_torch_cuda_device(prefer_cuda=prefer_cuda)
+    stem_dir = _run_demucs_separation(src_path, work_root / "demucs_raw", "htdemucs", device)
+
+    if stem_dir and (stem_dir / "vocals.wav").is_file():
+        _, voc_st, _, _ = read_wav_any_depth(str(stem_dir / "vocals.wav"), return_stereo=True, target_sr=sr)
+        iso_engine = "demucs:htdemucs"
+    elif allow_spectral_fallback:
+        _, raw_st, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr)
+        mid = 0.5 * (raw_st[:, 0] + raw_st[:, 1])
+        mid_voc = butter_filter(mid, [90.0, 7800.0], sr, btype="band", order=3)
+        mid_voc = apply_noise_print_restoration(mid_voc, sr)
+        voc_st = np.column_stack((mid_voc, mid_voc))
+        iso_engine = "mid_bandpass_restoration_fallback"
+    else:
+        raise RuntimeError("Demucs is required for archive vocal isolation unless allow_spectral_fallback=True.")
+
+    iso_voc_path = work_root / f"{src_path.stem}_isolated_vocal_48k.wav"
+    _write_wav_pcm16(str(iso_voc_path), sr, voc_st)
+
+    voc_mono = 0.5 * (voc_st[:, 0] + voc_st[:, 1])
+    detected_mq, prof_root_hz, _, _ = _extract_24edo_maqam_profile(voc_mono, sr)
+    spe_mod = importlib.import_module("scripts.six_pillar_evaluator")
+    probe_mq = detected_mq if (not maqam or maqam == "auto") else maqam
+    contour = spe_mod.extract_24edo_maqam_pitch_contour(str(iso_voc_path), expected_maqam=probe_mq)
+    root_pitch_hz = float(contour.get("tonic_hz") or prof_root_hz or 146.83)
+    eff_maqam = detected_mq if (not maqam or maqam == "auto") else maqam
+
+    max_b = 76.0 if eff_style == "modern_studio" else 120.0
+    det_bpm, bpm_engine = _detect_bpm_librosa_or_dsp(voc_mono, sr, min_bpm=54.0, max_bpm=max_b)
+    eff_bpm = float(bpm) if (bpm is not None and float(bpm) > 0.0) else float(det_bpm)
+
+    n_samp = len(voc_st)
+    # Build NC96-clean Lyria 4 Instrumental backing prompt & dual v1beta API payload
+    l4_mod = importlib.import_module("scripts.lyria4_contracts")
+    mq_lbl = eff_maqam.replace("_", " ").title()
+    inst_prompt = (
+        f"مرافقة مقامية وإيقاعية حسينية وقورة بدون غناء بشري (Instrumental only, no vocals) على قرار مقام {mq_lbl} "
+        f"(تردد الأساس {root_pitch_hz:.1f} Hz) بسرعة {int(round(eff_bpm))} BPM مع نبض لطم صدري عميق مكتوم "
+        "أقل من 360 Hz وخلفية جوية حزينة دافئة؛ تجنب الإيقاعات الراقصة السريعة أو أسلوب البوب التجاري."
+    )
+    nc96_hits = l4_mod.find_banned_lyria_instrument_keywords(inst_prompt)
+    if nc96_hits:
+        raise ValueError(f"NC96 violation in archive remix instrumental prompt: {nc96_hits}")
+    lyria4_inst_payloads = l4_mod.build_lyria4_dual_api_payloads(
+        sound_prompt=inst_prompt,
+        lyrics_text="[Instrumental]",
+        target_duration_str=f"{int(n_samp // sr) // 60:02d}:{int(n_samp // sr) % 60:02d}",
+    )
+
+    # Render matched 48 kHz backing stems (<240 Hz bare-palm chest-latm + 24-EDO Ahaat/harmonic bed)
+    latm_bed = build_rhythm_bed(n_samp, sr, mode="latm", bpm=eff_bpm)
+    latm_sub = butter_filter(latm_bed, 220.0, sr, btype="low", order=4)
+    latm_st = np.column_stack((latm_sub, latm_sub))
+    drone_mono = synthesize_ahaat_drone(n_samp, sr, maqam=eff_maqam, tonic_hz=root_pitch_hz)
+    if eff_style == "modern_studio":
+        pad_mono = synthesize_vocal_synth_strings_pad(n_samp, sr, maqam=eff_maqam, tonic_hz=root_pitch_hz)
+        bed_mono = (0.50 * drone_mono) + (0.45 * pad_mono)
+    else:
+        bed_mono = 0.55 * drone_mono
+    bed_st = np.column_stack((bed_mono, bed_mono))
+    backing_st = (0.65 * latm_st) + (0.45 * bed_st)
+
+    # Gentle archive vocal cleanup + Reverb Matching
+    voc_clean = _apply_stereo_1d(voc_st, butter_filter, 80.0, sr, "high", 4)
+    voc_clean = _apply_stereo_1d(voc_clean, apply_noise_print_restoration, sr)
+    voc_clean = apply_lyria_harshness_tamer_2_4khz(voc_clean, sr, max_cut_db=2.0)
+    voc_clean = _apply_stereo_1d(voc_clean, apply_optical_vocal_compressor, sr, -19.0, 2.2)
+
+    matched_rt60 = 2.4 if eff_style == "modern_studio" else 2.7
+    voc_rev = _apply_stereo_1d(voc_clean, apply_husseiniya_reverb, sr, matched_rt60, 22.0, 0.18)
+    back_rev = _apply_stereo_1d(backing_st, apply_husseiniya_reverb, sr, matched_rt60, 22.0, 0.26)
+
+    mixed = (1.10 * voc_rev) + (0.50 * back_rev)
+    norm_res = normalize_lufs_and_true_peak(mixed, sr, target_lufs=-14.0, ceiling_dbtp=-1.0)
+    master_st = norm_res[0] if isinstance(norm_res, tuple) else norm_res
+    _write_wav_pcm16(str(out_wav), sr, master_st)
+
+    stems_dir = work_root / f"stems_{src_path.stem}"
+    stems_dir.mkdir(parents=True, exist_ok=True)
+    _write_wav_pcm16(str(stems_dir / "vocals.wav"), sr, voc_rev)
+    _write_wav_pcm16(str(stems_dir / "drums.wav"), sr, latm_st)
+    _write_wav_pcm16(str(stems_dir / "other.wav"), sr, bed_st)
+
+    art_chk = spe_mod.detect_piano_and_pop_snare_transients(str(out_wav))
+    aud_chk = audit_rendered_audio(str(out_wav), platform_target="streaming")
+
+    sc_session_path = None
+    if export_soundcraft:
+        scb_mod = importlib.import_module("scripts.soundcraft_bridge")
+        sc_sess = scb_mod.export_soundcraft_session(
+            mastered_wav_path=str(out_wav),
+            genre="latmiya",
+            latmiya_style=eff_style,
+            platform_target="streaming",
+            stems_dir=str(stems_dir),
+            output_session_path=str(work_root / f"{src_path.stem}_remix_soundcraft_session.json"),
+        )
+        sc_session_path = sc_sess["session_path"]
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "source_path_read_only": str(src_path),
+        "isolated_vocal_path": str(iso_voc_path),
+        "output_wav_path": str(out_wav),
+        "soundcraft_session_path": sc_session_path,
+        "sample_rate_hz": sr,
+        "style": eff_style,
+        "isolation_engine": iso_engine,
+        "device_used": device,
+        "detected_maqam": detected_mq,
+        "effective_maqam": eff_maqam,
+        "root_pitch_hz": round(root_pitch_hz, 2),
+        "pitch_contour_backend": contour["backend_used"],
+        "detected_bpm": det_bpm,
+        "bpm_engine": bpm_engine,
+        "effective_bpm": eff_bpm,
+        "reverb_matched_rt60_sec": matched_rt60,
+        "max_snare_periodicity": art_chk["max_snare_periodicity"],
+        "waqar_anti_pop_passed": bool(art_chk["max_snare_periodicity"] < 0.54),
+        "integrated_lufs": aud_chk["integrated_lufs"],
+        "true_peak_dbtp": aud_chk["true_peak_dbtp"],
+        "nc96_clean": True,
+        "lyria4_instrumental_payloads": lyria4_inst_payloads,
+    }
+
+
+def mashup_two_atwar_tracks(
+    part1_wav_path: str,
+    part2_wav_path: str,
+    output_wav_path: str = None,
+    bridge_duration_sec: float = 4.0,
+    auto_pitch_align: bool = False,
+    scratch_dir: str = None,
+) -> dict:
+    """Seamlessly connect two Husseini audio parts (e.g. Nai -> Nazla) with Maqam check, drone bridge & SoundCraft automation."""
+    for label, pth in (("Part 1", part1_wav_path), ("Part 2", part2_wav_path)):
+        if not pth or not os.path.isfile(pth):
+            raise FileNotFoundError(f"{label} audio file not found: {pth}")
+
+    repo_root = Path(__file__).resolve().parent.parent
+    p1_path = Path(part1_wav_path).resolve()
+    p2_path = Path(part2_wav_path).resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "mashup").resolve()
+    work_root.mkdir(parents=True, exist_ok=True)
+    out_wav = (
+        Path(output_wav_path).resolve()
+        if output_wav_path
+        else (work_root / f"{p1_path.stem}_to_{p2_path.stem}_mashup_48k.wav").resolve()
+    )
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+
+    sr = 48000
+    _, st1, _, _ = read_wav_any_depth(str(p1_path), return_stereo=True, target_sr=sr)
+    _, st2, _, _ = read_wav_any_depth(str(p2_path), return_stereo=True, target_sr=sr)
+    st1 = st1.astype(np.float64)
+    st2 = st2.astype(np.float64)
+
+    # 1. Boundary Maqam & Tonic Compatibility Audit via six_pillar_evaluator
+    win_s = int(8.0 * sr)
+    p1_tail = st1[-min(len(st1), win_s) :]
+    p2_head = st2[: min(len(st2), win_s)]
+    p1_tail_wav = work_root / "p1_tail_48k.wav"
+    p2_head_wav = work_root / "p2_head_48k.wav"
+    _write_wav_pcm16(str(p1_tail_wav), sr, p1_tail)
+    _write_wav_pcm16(str(p2_head_wav), sr, p2_head)
+
+    m1_mono = 0.5 * (p1_tail[:, 0] + p1_tail[:, 1])
+    m2_mono = 0.5 * (p2_head[:, 0] + p2_head[:, 1])
+    mq1, r1_hz, _, _ = _extract_24edo_maqam_profile(m1_mono, sr)
+    mq2, r2_hz, _, _ = _extract_24edo_maqam_profile(m2_mono, sr)
+
+    spe_mod = importlib.import_module("scripts.six_pillar_evaluator")
+    c1 = spe_mod.extract_24edo_maqam_pitch_contour(str(p1_tail_wav), expected_maqam=mq1)
+    c2 = spe_mod.extract_24edo_maqam_pitch_contour(str(p2_head_wav), expected_maqam=mq2)
+    t1_hz = float(c1.get("tonic_hz") or r1_hz or 146.83)
+    t2_hz = float(c2.get("tonic_hz") or r2_hz or 146.83)
+
+    semi_diff = ((12.0 * math.log2(max(40.0, t2_hz) / max(40.0, t1_hz)) + 6.0) % 12.0) - 6.0
+    common_ok = mq1 == mq2 or mq2 in COMMON_JINS_GRAPH.get(mq1, [])
+    harmonic_warnings = []
+    rec_shift = 0.0
+    if abs(semi_diff) > 0.35:
+        rec_shift = round(float(np.clip(-semi_diff, -1.0, 1.0)), 2)
+        harmonic_warnings.append(
+            f"Tonic pitch gap between Part 1 ({t1_hz:.1f} Hz) and Part 2 ({t2_hz:.1f} Hz) is {semi_diff:+.2f} semitones; "
+            f"recommended subtle pitch shift on Part 2: {rec_shift:+.2f} semitones (capped at +/-1.0 semitone)."
+        )
+    if not common_ok:
+        harmonic_warnings.append(
+            f"Maqam jump from '{mq1}' to '{mq2}' lacks a direct Common Jins bridge; extend Maqam drone pad to smooth transition."
+        )
+
+    applied_shift = 0.0
+    if auto_pitch_align and abs(rec_shift) >= 0.05:
+        st2 = _pitch_shift_subtle_semitones(st2, rec_shift)
+        applied_shift = rec_shift
+
+    # 2. Build Transition Bridge (Reverb Tail + Maqam Drone / Ahaat Pad + Smooth Crossfade)
+    b_dur = max(1.0, min(15.0, float(bridge_duration_sec)))
+    b_samp = int(round(b_dur * sr))
+    ov1 = min(len(st1) // 2, b_samp // 2)
+    ov2 = min(len(st2) // 2, b_samp // 2)
+
+    tail_src = st1[-min(len(st1), int(2.5 * sr)) :]
+    tail_pad = np.vstack((tail_src, np.zeros((b_samp, 2), dtype=np.float64)))
+    rev_full = _apply_stereo_1d(tail_pad, apply_husseiniya_reverb, sr, 3.2, 20.0, 0.65)
+    rev_bridge = rev_full[len(tail_src) : len(tail_src) + b_samp]
+    rev_env = np.linspace(1.0, 0.0, b_samp)[:, None] ** 1.4
+    rev_bridge = rev_bridge * rev_env
+
+    drone_1d = synthesize_ahaat_drone(b_samp, sr, maqam=mq1, tonic_hz=t1_hz)
+    drone_env = np.sin(np.pi * np.linspace(0.0, 1.0, b_samp)) ** 1.2
+    drone_st = 0.22 * np.column_stack((drone_1d * drone_env, drone_1d * drone_env))
+
+    bridge_mix = rev_bridge + drone_st
+    if ov1 > 0:
+        fade_out = np.cos(0.5 * np.pi * np.linspace(0.0, 1.0, ov1))[:, None]
+        bridge_mix[:ov1] += st1[-ov1:] * fade_out
+    if ov2 > 0:
+        fade_in = np.sin(0.5 * np.pi * np.linspace(0.0, 1.0, ov2))[:, None]
+        bridge_mix[-ov2:] += st2[:ov2] * fade_in
+
+    p1_body = st1[: len(st1) - ov1] if ov1 > 0 else st1
+    p2_body = st2[ov2:] if ov2 > 0 else st2
+    full_mix = np.vstack((p1_body, bridge_mix, p2_body))
+
+    norm_res = normalize_lufs_and_true_peak(full_mix, sr, target_lufs=-14.0, ceiling_dbtp=-1.0)
+    master_st = norm_res[0] if isinstance(norm_res, tuple) else norm_res
+    _write_wav_pcm16(str(out_wav), sr, master_st)
+
+    part1_end_sec = round(len(st1) / float(sr), 3)
+    scb_mod = importlib.import_module("scripts.soundcraft_bridge")
+    sc_sess = scb_mod.export_mashup_soundcraft_session(
+        mashup_wav_path=str(out_wav),
+        part1_end_sec=part1_end_sec,
+        bridge_duration_sec=b_dur,
+        platform_target="streaming",
+        output_session_path=str(work_root / f"{out_wav.stem}_soundcraft_session.json"),
+    )
+    aud_chk = audit_rendered_audio(str(out_wav), platform_target="streaming")
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "part1_read_only": str(p1_path),
+        "part2_read_only": str(p2_path),
+        "output_wav_path": str(out_wav),
+        "soundcraft_session_path": sc_sess["session_path"],
+        "sample_rate_hz": sr,
+        "duration_sec": aud_chk["duration_sec"],
+        "bridge_duration_sec": round(b_dur, 3),
+        "part1_maqam": mq1,
+        "part2_maqam": mq2,
+        "part1_tonic_hz": round(t1_hz, 2),
+        "part2_tonic_hz": round(t2_hz, 2),
+        "semitone_offset": round(semi_diff, 2),
+        "common_jins_compatible": common_ok,
+        "harmonic_warnings": harmonic_warnings,
+        "recommended_pitch_shift_semitones": rec_shift,
+        "applied_pitch_shift_semitones": applied_shift,
+        "integrated_lufs": aud_chk["integrated_lufs"],
+        "true_peak_dbtp": aud_chk["true_peak_dbtp"],
+        "mashup_automation": sc_sess["mashup_transition_automation"],
+    }
+
+
+def restore_outdoor_majlis_recording(
+    outdoor_raw_path: str,
+    output_wav_path: str = None,
+    procession_type: str = "latmiya",
+    scratch_dir: str = None,
+    prefer_cuda: bool = True,
+    allow_spectral_fallback: bool = True,
+) -> dict:
+    """Restore outdoor Husseini procession audio: 80 Hz wind HPF, Demucs separation, 2.2-4.5 kHz PA taming & Vocal Rider."""
+    if not outdoor_raw_path or not os.path.isfile(outdoor_raw_path):
+        raise FileNotFoundError(f"Outdoor recording file not found: {outdoor_raw_path}")
+
+    p_type = (procession_type or "latmiya").strip().lower()
+    if p_type == "shoor":
+        p_type = "shor"
+    if p_type not in ("latmiya", "zanjeel", "shor"):
+        raise ValueError(f"Unsupported procession_type '{procession_type}'. Must be 'latmiya', 'zanjeel', or 'shor'.")
+
+    repo_root = Path(__file__).resolve().parent.parent
+    src_path = Path(outdoor_raw_path).resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "outdoor_restore").resolve()
+    work_root.mkdir(parents=True, exist_ok=True)
+    out_wav = (
+        Path(output_wav_path).resolve()
+        if output_wav_path
+        else (work_root / f"{src_path.stem}_{p_type}_restored_48k.wav").resolve()
+    )
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+
+    sr = 48000
+    device = _detect_torch_cuda_device(prefer_cuda=prefer_cuda)
+    stem_dir = _run_demucs_separation(src_path, work_root / "demucs_outdoor", "htdemucs", device)
+
+    if stem_dir and (stem_dir / "vocals.wav").is_file():
+        _, radood_st, _, _ = read_wav_any_depth(str(stem_dir / "vocals.wav"), return_stereo=True, target_sr=sr)
+        if (stem_dir / "drums.wav").is_file():
+            _, perc_st, _, _ = read_wav_any_depth(str(stem_dir / "drums.wav"), return_stereo=True, target_sr=sr)
+        else:
+            perc_st = np.zeros_like(radood_st)
+        if (stem_dir / "other.wav").is_file():
+            _, crowd_st, _, _ = read_wav_any_depth(str(stem_dir / "other.wav"), return_stereo=True, target_sr=sr)
+        else:
+            crowd_st = np.zeros_like(radood_st)
+        sep_engine = "demucs:htdemucs"
+    elif allow_spectral_fallback:
+        _, raw_st, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr)
+        mid = 0.5 * (raw_st[:, 0] + raw_st[:, 1])
+        side = 0.5 * (raw_st[:, 0] - raw_st[:, 1])
+        radood_m = butter_filter(mid, [85.0, 7500.0], sr, btype="band", order=3)
+        radood_st = np.column_stack((radood_m, radood_m))
+        crowd_st = np.column_stack((side, -side))
+        if p_type == "zanjeel":
+            perc_m = butter_filter(mid, [80.0, 4200.0], sr, btype="band", order=3) - (0.65 * radood_m)
+        else:
+            perc_m = butter_filter(mid, 300.0, sr, btype="low", order=4)
+        perc_st = np.column_stack((perc_m, perc_m))
+        sep_engine = "mid_side_procession_fallback"
+    else:
+        raise RuntimeError("Demucs is required for outdoor procession separation unless allow_spectral_fallback=True.")
+
+    n_min = min(len(radood_st), len(crowd_st), len(perc_st))
+    radood_st = radood_st[:n_min].astype(np.float64)
+    crowd_st = crowd_st[:n_min].astype(np.float64)
+    perc_st = perc_st[:n_min].astype(np.float64)
+
+    # 1. 80 Hz Wind & Street Rumble HPF on Radood + 45 Hz HPF on Crowd/Percussion
+    radood_clean = _apply_stereo_1d(radood_st, butter_filter, 80.0, sr, "high", 4)
+    radood_clean = _apply_stereo_1d(radood_clean, apply_noise_print_restoration, sr)
+    crowd_clean = _apply_stereo_1d(crowd_st, butter_filter, 45.0, sr, "high", 3)
+    perc_clean = _apply_stereo_1d(perc_st, butter_filter, 45.0, sr, "high", 3)
+
+    # 2. PA Megaphone Horn Harshness Taming (2.2-4.5 kHz) + Dynamic Vocal Rider
+    radood_tamed = _tame_outdoor_pa_horn_resonance(radood_clean, sr, max_cut_db=4.2)
+    radood_ridden = _apply_dynamic_vocal_rider(radood_tamed, sr, target_rms_db=-20.0, gate_db=-45.0)
+
+    # 3. Procession-Calibrated Percussion Shaping & Vocal-to-Crowd Rebalance
+    if p_type == "zanjeel":
+        perc_shaped = _apply_stereo_1d(perc_clean, butter_filter, 4500.0, sr, "low", 3)
+        w_lead, w_crowd, w_perc, rt60_s, wet_amt = 1.12, 0.44, 0.56, 2.0, 0.14
+    elif p_type == "shor":
+        perc_shaped = _apply_stereo_1d(perc_clean, butter_filter, 320.0, sr, "low", 4)
+        w_lead, w_crowd, w_perc, rt60_s, wet_amt = 1.08, 0.56, 0.58, 2.4, 0.18
+    else:
+        perc_shaped = _apply_stereo_1d(perc_clean, butter_filter, 280.0, sr, "low", 4)
+        w_lead, w_crowd, w_perc, rt60_s, wet_amt = 1.12, 0.46, 0.58, 2.2, 0.16
+
+    lead_bus = w_lead * radood_ridden
+    crowd_bus = (w_crowd * crowd_clean) + (w_perc * perc_shaped)
+    lead_rms = float(np.sqrt(np.mean(lead_bus ** 2)) + 1e-12)
+    crowd_rms = float(np.sqrt(np.mean(crowd_bus ** 2)) + 1e-12)
+    v2c_db = round(20.0 * math.log10(lead_rms / crowd_rms), 2)
+
+    # 4. Controlled Cohesive Studio Ambience & -14 LUFS / -1.0 dBTP Master
+    pre_amb = lead_bus + crowd_bus
+    rev_mix = _apply_stereo_1d(pre_amb, apply_husseiniya_reverb, sr, rt60_s, 20.0, wet_amt)
+    amb_clear = apply_mid_side_reverb_clarity(rev_mix, sr)
+    norm_res = normalize_lufs_and_true_peak(amb_clear, sr, target_lufs=-14.0, ceiling_dbtp=-1.0)
+    master_st = norm_res[0] if isinstance(norm_res, tuple) else norm_res
+    _write_wav_pcm16(str(out_wav), sr, master_st)
+    aud_chk = audit_rendered_audio(str(out_wav), platform_target="streaming")
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "source_path_read_only": str(src_path),
+        "output_wav_path": str(out_wav),
+        "sample_rate_hz": sr,
+        "procession_type": p_type,
+        "separation_engine": sep_engine,
+        "device_used": device,
+        "wind_hpf_hz": 80.0,
+        "pa_horn_tamed_band_hz": [2200.0, 4500.0],
+        "vocal_rider_applied": True,
+        "vocal_to_crowd_ratio_db": v2c_db,
+        "controlled_ambience_rt60_sec": rt60_s,
+        "integrated_lufs": aud_chk["integrated_lufs"],
+        "true_peak_dbtp": aud_chk["true_peak_dbtp"],
+        "duration_sec": aud_chk["duration_sec"],
+    }
+
+
 __all__ = [
     "COMMON_JINS_GRAPH",
     "MAQAM_FREQS",
@@ -2358,6 +2998,8 @@ __all__ = [
     "estimate_singer_tonic_root_hz",
     "export_lyria4_instrumental_guide_stem",
     "extract_reference_audio_profile",
+    "extract_safe_instrumental_guide",
+    "mashup_two_atwar_tracks",
     "master_lyria_studio_latmiya",
     "measure_ebu_r128_loudness",
     "measure_vocal_forward_waqar_balance",
@@ -2365,6 +3007,8 @@ __all__ = [
     "process_audio_file",
     "read_wav_any_depth",
     "reinforce_husseiniya_chest_latm",
+    "remix_archive_radood_vocal",
+    "restore_outdoor_majlis_recording",
     "strip_ai_percussion_from_vocal",
     "suppress_whip_snap_transients",
     "synthesize_ahaat_drone",

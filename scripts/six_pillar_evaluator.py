@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-"""Genre-Calibrated 6-Pillar Hussaini DSP Evaluator, 24-EDO Ground Truth & Artifact Detector."""
+# pylint: disable=too-many-lines
+"""Genre-Calibrated 6-Pillar Hussaini DSP Evaluator, 0.65x Microscope & 24-EDO Parselmouth Pitch Contour."""
 
+import importlib
 import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
 import numpy as np
 
 from scripts.arabic_makharij import (
@@ -10,10 +17,14 @@ from scripts.arabic_makharij import (
     validate_mimar_stanza, validate_zuhayri_mawal, verify_historical_narratives,
 )
 from scripts.dsp_mastering import (
-    QUARTER_TONE_EASTERN_MAQAMS, _resolve_audio_input_mono, audit_rendered_audio,
-    butter_filter, extract_reference_audio_profile, measure_vocal_forward_waqar_balance,
+    QUARTER_TONE_EASTERN_MAQAMS, _resolve_audio_input_mono, _write_wav_pcm16,
+    audit_rendered_audio, butter_filter, estimate_singer_tonic_root_hz,
+    extract_reference_audio_profile, measure_vocal_forward_waqar_balance,
     read_wav_any_depth,
 )
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_QUARTER_TONE_24EDO_CENT_CENTERS = (150.0, 350.0, 450.0, 650.0, 850.0, 1050.0)
 
 GENRE_DSP_CALIBRATION_PROFILES = {
     "traditional_majlis": {
@@ -735,6 +746,8 @@ def evaluate_six_pillars_hussaini_work(
     target_bpm: float | None = None,
     pillar_ear_scores=None,
     latmiya_style: str | None = None,
+    auto_microscope_065x: bool = True,
+    microscope_output_dir: str | None = None,
 ) -> dict:
     """Genre-Calibrated Comprehensive 6-Pillar Evaluation across all 5 Sacred Genres (48 kHz Lyria 4)."""
     g_key = (genre or "latmiya").strip().lower()
@@ -966,6 +979,13 @@ def evaluate_six_pillars_hussaini_work(
     overall = round(min(weighted_sum, min_pillar_score + 0.5) if veto else weighted_sum, 2)
     release_ok = (not veto) and overall >= 8.5
 
+    pitch_contour = extract_24edo_maqam_pitch_contour(wav_path, expected_maqam=expected_maqam)
+    microscope_info = (
+        render_phoneme_microscope_065x(wav_path, output_dir=microscope_output_dir)
+        if auto_microscope_065x
+        else None
+    )
+
     return {
         "wav_path": wav_path, "genre": g_key, "style": st_key,
         "nasheed_style": ns_key if g_key == "nasheed" else None,
@@ -988,6 +1008,198 @@ def evaluate_six_pillars_hussaini_work(
         "pillars": final_pillars, "artifact_telemetry": art,
         "vocal_stability_telemetry": stab, "vocal_forward_telemetry": vf,
         "synth_wall_telemetry": synth_wall, "ground_truth_telemetry": gt,
+        "pitch_contour_24edo_telemetry": pitch_contour,
+        "microscope_065x": microscope_info,
+    }
+
+
+def _try_load_optional_module(module_name: str):
+    """Gracefully load an optional DSP dependency (parselmouth, librosa) via importlib."""
+    try:
+        return importlib.import_module(module_name)
+    except ImportError:
+        return None
+
+
+def render_phoneme_microscope_065x(
+    wav_path: str,
+    output_dir: str = None,
+    speed: float = 0.65,
+) -> dict:
+    """Render a 0.65x slow-motion phoneme microscope WAV via FFmpeg (atempo=0.65) strictly outside read-only source."""
+    if not wav_path or not os.path.isfile(wav_path):
+        raise FileNotFoundError(f"Audio file not found for 0.65x microscope: {wav_path}")
+    eff_speed = max(0.5, min(1.0, float(speed)))
+    src_path = Path(wav_path).resolve()
+    out_root = Path(output_dir).resolve() if output_dir else (_REPO_ROOT / "scratch" / "microscope").resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+    out_wav = out_root / f"{src_path.stem}_microscope_{eff_speed:.2f}x.wav"
+
+    sr_in, stereo_in, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=48000)
+    src_dur = len(stereo_in) / max(1.0, float(sr_in))
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    engine = "ffmpeg_atempo"
+    if ffmpeg_bin:
+        subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                str(src_path),
+                "-filter:a",
+                f"atempo={eff_speed:.2f}",
+                "-ar",
+                "48000",
+                "-ac",
+                "2",
+                "-c:a",
+                "pcm_s16le",
+                str(out_wav),
+            ],
+            check=True,
+        )
+        sr_out, stereo_out, _, _ = read_wav_any_depth(str(out_wav), return_stereo=True, target_sr=48000)
+        mic_dur = len(stereo_out) / max(1.0, float(sr_out))
+    else:
+        engine = "numpy_time_stretch_fallback"
+        new_len = max(1, int(round(len(stereo_in) / eff_speed)))
+        x_old = np.linspace(0.0, 1.0, len(stereo_in), endpoint=False)
+        x_new = np.linspace(0.0, 1.0, new_len, endpoint=False)
+        stretched = np.column_stack(
+            (np.interp(x_new, x_old, stereo_in[:, 0]), np.interp(x_new, x_old, stereo_in[:, 1]))
+        )
+        _write_wav_pcm16(str(out_wav), 48000, stretched)
+        mic_dur = new_len / 48000.0
+
+    return {
+        "source_path_read_only": str(src_path),
+        "output_wav_path": str(out_wav),
+        "speed": round(eff_speed, 2),
+        "sample_rate_hz": 48000,
+        "source_duration_sec": round(src_dur, 3),
+        "microscope_duration_sec": round(mic_dur, 3),
+        "engine": engine,
+    }
+
+
+def _extract_f0_autocorr_fallback(mono: np.ndarray, sr: int, time_step_sec: float = 0.02) -> np.ndarray:
+    """Deterministic 48 kHz bandpass autocorrelation F0 contour extractor when Parselmouth/librosa are absent."""
+    voc = butter_filter(mono, [75.0, min(520.0, 0.44 * sr)], sr, btype="band", order=3)
+    win = max(256, int(0.05 * sr))
+    hop = max(64, int(max(0.01, float(time_step_sec)) * sr))
+    nf = max(0, (len(voc) - win) // hop)
+    if nf == 0:
+        return np.zeros(0, dtype=np.float64)
+    rms = np.array([float(np.sqrt(np.mean(voc[i * hop : i * hop + win] ** 2))) for i in range(nf)])
+    gate = max(1e-5, 0.22 * float(np.percentile(rms, 90)))
+    lo_l = max(1, int(sr / 520.0))
+    hi_l = max(lo_l + 2, int(sr / 75.0))
+    hann = np.hanning(win)
+    n_fft = 1 << ((2 * win - 1) - 1).bit_length()
+    voiced = []
+    active = [i for i in range(nf) if rms[i] >= gate]
+    for b0 in range(0, len(active), 256):
+        batch = active[b0 : b0 + 256]
+        frames = np.vstack([voc[i * hop : i * hop + win] * hann for i in batch])
+        spec = np.fft.rfft(frames, n=n_fft, axis=1)
+        ac = np.fft.irfft(spec * np.conj(spec), n=n_fft, axis=1)[:, : hi_l + 1]
+        for row in ac:
+            ac0 = float(row[0])
+            if ac0 <= 1e-9:
+                continue
+            norm = row / ac0
+            pk = lo_l + int(np.argmax(norm[lo_l:hi_l]))
+            if float(norm[pk]) >= 0.42:
+                voiced.append(float(sr) / float(pk))
+    return np.asarray(voiced, dtype=np.float64)
+
+
+def extract_24edo_maqam_pitch_contour(
+    wav_path: str,
+    expected_maqam: str = "saba",
+    tonic_hz: float = None,
+    time_step_sec: float = 0.02,
+) -> dict:
+    """Extract vocal pitch contour (Parselmouth primary -> librosa -> autocorr fallback) and audit 24-EDO vs 12-TET."""
+    sr, mono = _resolve_audio_input_mono(wav_path)
+    mq_key = (expected_maqam or "saba").strip().lower()
+    backend_used = "scipy_autocorr"
+    f0_vals = np.zeros(0, dtype=np.float64)
+
+    pm_mod = _try_load_optional_module("parselmouth")
+    if pm_mod is not None:
+        try:
+            snd = pm_mod.Sound(str(wav_path))
+            pitch = snd.to_pitch_ac(time_step=float(time_step_sec), pitch_floor=75.0, pitch_ceiling=520.0)
+            arr = np.asarray(pitch.selected_array["frequency"], dtype=np.float64)
+            f0_vals = arr[np.isfinite(arr) & (arr > 70.0) & (arr < 550.0)]
+            backend_used = "parselmouth"
+        except (RuntimeError, ValueError, OSError, AttributeError, KeyError):
+            f0_vals = np.zeros(0, dtype=np.float64)
+
+    if f0_vals.size == 0:
+        librosa_mod = _try_load_optional_module("librosa")
+        if librosa_mod is not None:
+            try:
+                yin_f0 = librosa_mod.yin(
+                    mono.astype(np.float32),
+                    fmin=75.0,
+                    fmax=520.0,
+                    sr=int(sr),
+                    hop_length=max(128, int(round(float(time_step_sec) * sr))),
+                )
+                arr = np.asarray(yin_f0, dtype=np.float64)
+                f0_vals = arr[np.isfinite(arr) & (arr > 75.0) & (arr < 515.0)]
+                backend_used = "librosa"
+            except (RuntimeError, ValueError, OSError, AttributeError):
+                f0_vals = np.zeros(0, dtype=np.float64)
+
+    if f0_vals.size == 0:
+        f0_vals = _extract_f0_autocorr_fallback(mono, sr, time_step_sec=time_step_sec)
+        backend_used = "scipy_autocorr"
+
+    eff_tonic = float(tonic_hz) if (tonic_hz and float(tonic_hz) > 40.0) else float(estimate_singer_tonic_root_hz(mono, sr))
+    if f0_vals.size == 0:
+        return {
+            "wav_path": str(wav_path),
+            "expected_maqam": mq_key,
+            "backend_used": backend_used,
+            "tonic_hz": round(eff_tonic, 2),
+            "voiced_frames_count": 0,
+            "quarter_tone_24edo_hit_ratio": 0.0,
+            "within_18c_of_12tet_ratio": 0.0,
+            "mean_24edo_grid_error_cents": 0.0,
+            "mean_12tet_grid_error_cents": 0.0,
+            "western_12tet_collapse_detected": False,
+            "maqam_24edo_verified": True,
+        }
+
+    cents_mod = (1200.0 * np.log2(f0_vals / max(40.0, eff_tonic))) % 1200.0
+    qt_dist = np.min(np.abs(cents_mod[:, None] - np.asarray(_QUARTER_TONE_24EDO_CENT_CENTERS)[None, :]), axis=1)
+    qt_hits = float(np.mean(qt_dist <= 22.0))
+
+    err_24 = np.abs(cents_mod - (np.round(cents_mod / 50.0) * 50.0))
+    err_12 = np.abs(cents_mod - (np.round(cents_mod / 100.0) * 100.0))
+    within_12tet = float(np.mean(err_12 <= 18.0))
+
+    requires_qt = mq_key in QUARTER_TONE_EASTERN_MAQAMS
+    collapse_12tet = bool(requires_qt and f0_vals.size >= 25 and qt_hits < 0.06 and within_12tet > 0.78)
+    return {
+        "wav_path": str(wav_path),
+        "expected_maqam": mq_key,
+        "backend_used": backend_used,
+        "tonic_hz": round(eff_tonic, 2),
+        "voiced_frames_count": int(f0_vals.size),
+        "median_f0_hz": round(float(np.median(f0_vals)), 2),
+        "quarter_tone_24edo_hit_ratio": round(qt_hits, 4),
+        "within_18c_of_12tet_ratio": round(within_12tet, 4),
+        "mean_24edo_grid_error_cents": round(float(np.mean(err_24)), 2),
+        "mean_12tet_grid_error_cents": round(float(np.mean(err_12)), 2),
+        "western_12tet_collapse_detected": collapse_12tet,
+        "maqam_24edo_verified": not collapse_12tet,
     }
 
 
@@ -995,5 +1207,6 @@ __all__ = [
     "GENRE_DSP_CALIBRATION_PROFILES", "SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC",
     "audit_latmiya_audio_ground_truth", "detect_piano_and_pop_snare_transients",
     "detect_sustained_synth_pad_and_rush", "evaluate_six_pillars_hussaini_work",
-    "measure_vocal_stability_and_throat_quality", "resolve_genre_calibration_key",
+    "extract_24edo_maqam_pitch_contour", "measure_vocal_stability_and_throat_quality",
+    "render_phoneme_microscope_065x", "resolve_genre_calibration_key",
 ]

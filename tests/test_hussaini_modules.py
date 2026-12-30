@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines
-"""Refactored Unit, Integration & Privacy Test Suite for Hussaini Production Studio (V80.0 LYRIA4-UNIFIED)."""
+"""Refactored Unit, Integration & Privacy Test Suite for Hussaini Production Studio (V81.0 LYRIA4-UNIFIED)."""
 
 import base64
+import importlib
+import importlib.util
 import inspect
 import io
 import json
@@ -12,6 +14,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import types
 import urllib.request
 import wave
 
@@ -27,6 +30,7 @@ from scripts import hussaini_dsp_montage as hds  # noqa: E402  pylint: disable=w
 from scripts import lyria4_contracts as l4c  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import sacred_genres as sg  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import six_pillar_evaluator as spe  # noqa: E402  pylint: disable=wrong-import-position
+from scripts import soundcraft_bridge as scb  # noqa: E402  pylint: disable=wrong-import-position
 
 
 def _write_pcm16_wav(path, sr, data):
@@ -177,7 +181,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V80.0 LYRIA4-UNIFIED"
+    assert ver_text == "V81.0 LYRIA4-UNIFIED"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -434,7 +438,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V80.0 LYRIA4-UNIFIED" in proc.stdout
+        assert "V81.0 LYRIA4-UNIFIED" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -893,7 +897,7 @@ def test_r4_automated_privacy_and_zero_contradiction_scan():
         re.I,
     )
 
-    skip_parts = {".git", ".pytest_cache", "__pycache__"}
+    skip_parts = {".git", ".pytest_cache", "__pycache__", "scratch", "tmp", ".coverage", "htmlcov"}
     privacy_hits = []
     legacy_hits = []
     contradiction_hits = []
@@ -979,7 +983,7 @@ def test_r4_expanded_ci_repo_and_docs_privacy_scan():
         re.I,
     )
     all_targets = [ROOT_DIR / "SKILL.md", ROOT_DIR / "README.md"]
-    for d_name in ("references", "scripts", "tests", ".github"):
+    for d_name in (".mcp", "references", "scripts", "tests", ".github"):
         all_targets.extend(
             p for p in (ROOT_DIR / d_name).rglob("*")
             if p.is_file() and "__pycache__" not in p.parts
@@ -1210,7 +1214,647 @@ def test_m5_live_lyria4_empirical_fixes_fusha_tashkeel_chorus_dedup_acapella_and
     wav_alias = tmp_path / "alias_mod_48k.wav"
     _write_pcm16_wav(wav_alias, sr, np.column_stack((sig, sig)))
     res_alias = hds.evaluate_six_pillars_hussaini_work(
-        str(wav_alias), genre="latmiya", latmiya_style="modern_studio", expected_maqam="kurd", target_bpm=60.0
+        str(wav_alias),
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        expected_maqam="kurd",
+        target_bpm=60.0,
+        microscope_output_dir=str(tmp_path / "mic_alias"),
     )
     assert res_alias["calibration_profile"] == "modern_studio"
     assert res_alias["veto_triggered"] is False
+
+
+def test_v81_soundcraft_mcp_and_session_bridge(tmp_path, capsys):
+    """V81 Integration 1: Validate SoundCraft v0.21.0+ MCP config, 4-bus automation, LUFS limiter & CLI."""
+    cfg = scb.load_soundcraft_mcp_config()
+    assert "soundcraft" in cfg["mcpServers"]
+    assert "soundcraft-cli" in cfg["mcpServers"]
+    assert cfg["_template_docs"]["soundcraft_min_version"] == "0.21.0"
+
+    auto_trad = hds.build_soundcraft_bus_automation(120.0, genre="latmiya", latmiya_style="traditional_majlis")
+    assert auto_trad["transition_mode"] == "nai_mawal_to_nazla"
+    assert auto_trad["buses"]["bus_solemn_bed"]["mute"][0]["muted"] is True
+    assert auto_trad["buses"]["bus_latm_percussion"]["mute"][0]["muted"] is True
+    assert auto_trad["buses"]["bus_latm_percussion"]["mute"][1]["muted"] is False
+
+    auto_nai = hds.build_soundcraft_bus_automation(60.0, genre="nai")
+    assert auto_nai["buses"]["bus_latm_percussion"]["mute"][1]["muted"] is True
+
+    auto_mod = hds.build_soundcraft_bus_automation(100.0, genre="latmiya", latmiya_style="modern_studio", transition_sec=14.0)
+    assert auto_mod["nai_mawal_window_sec"] == [0.0, 14.0]
+    assert auto_mod["buses"]["bus_solemn_bed"]["mute"][0]["muted"] is False
+
+    sr = 48000
+    src_dir = tmp_path / "ro_master"
+    src_dir.mkdir()
+    master_wav = src_dir / "master_48k.wav"
+    t = np.arange(4 * sr, dtype=np.float64) / float(sr)
+    sig = 0.25 * np.sin(2.0 * np.pi * 165.0 * t)
+    _write_pcm16_wav(master_wav, sr, np.column_stack((sig, sig)))
+
+    stems_dir = tmp_path / "stems"
+    stems_dir.mkdir()
+    for nm in ("vocals.wav", "drums.wav", "other.wav"):
+        _write_pcm16_wav(stems_dir / nm, sr, np.column_stack((sig, sig)))
+
+    sess_out = tmp_path / "out_sessions" / "mod_session.json"
+    sess = hds.export_soundcraft_session(
+        str(master_wav),
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        platform_target="broadcast_tv",
+        stems_dir=str(stems_dir),
+        output_session_path=str(sess_out),
+    )
+    assert sess_out.is_file()
+    assert sess["soundcraft_min_version"] == "0.21.0"
+    assert sess["master_bus"]["target_lufs"] == -23.0
+    assert sess["master_bus"]["true_peak_ceiling_dbtp"] == -1.0
+    assert len(sess["tracks"]) == 4
+    assert sess["artcraft_mcp_batch_payload"]["app"] == "soundcraft"
+    assert sess["artcraft_mcp_batch_payload"]["tool"] == "batch"
+    assert len(list(src_dir.iterdir())) == 1  # Read-only source directory untouched
+
+    cli_sess = tmp_path / "out_sessions" / "cli_sess.json"
+    assert hds.main([
+        "--export-soundcraft-session",
+        str(master_wav),
+        "--genre",
+        "nasheed",
+        "--nasheed-style",
+        "acapella",
+        "--platform-target",
+        "apple_music",
+        "--soundcraft-output",
+        str(cli_sess),
+    ]) == 0
+    cli_data = json.loads(capsys.readouterr().out)
+    assert cli_sess.is_file()
+    assert cli_data["master_bus"]["target_lufs"] == -16.0
+    assert cli_data["buses"]["bus_solemn_bed"]["enabled"] is False
+
+
+def test_v81_execute_lyria4_pipeline_and_auto_healing_loop(tmp_path, monkeypatch, capsys):
+    """V81 Integration 2: Test .env loading, Step-0 lock, session_state.json & Auto-Healing loop (Interactions & generateContent)."""
+    dotenv_file = tmp_path / ".env"
+    dotenv_file.write_text("# comment\nV81_TEST_ENV_KEY=ok_val\n", encoding="utf-8")
+    monkeypatch.delenv("V81_TEST_ENV_KEY", raising=False)
+    env_res = l4c.load_dotenv_if_present(str(dotenv_file))
+    assert env_res["dotenv_found"] is True
+    assert "V81_TEST_ENV_KEY" in env_res["loaded_keys"]
+
+    # Back-to-Front descending order + stem_remove derivation
+    fail_audit = {
+        "veto_triggered": True,
+        "release_ready_8_5_plus": False,
+        "gate_findings": ["pop_backbeat_periodicity=0.61", "piano_leakage"],
+        "artifact_telemetry": {"piano_leakage_detected": True, "pop_snare_detected": True},
+    }
+    derived = l4c.derive_auto_healing_plan_from_audit(
+        fail_audit,
+        "int_00",
+        maqam="saba_zamzam",
+        bpm=58,
+        lyric_repair_windows=[
+            {"start_sec": 30, "end_sec": 35, "section_name": "[Verse 1]", "old_lyric": "أ", "new_lyric": "ب"},
+            {"start_sec": 120, "end_sec": 134, "section_name": "[Bridge]", "old_lyric": "ج", "new_lyric": "د"},
+        ],
+    )
+    actions = [d["edit_action"] for d in derived]
+    assert actions[:2] == ["stem_remove", "stem_remove"]
+    inpaint_prompts = [d["prompt_delta"] for d in derived if d["edit_action"] == "lyric_inpaint"]
+    assert len(inpaint_prompts) == 2
+    assert "2:00 and 2:14" in inpaint_prompts[0]  # Later window first (Back-to-Front!)
+    assert "0:30 and 0:40" in inpaint_prompts[1]  # Expanded to >= 10s window
+
+    # 1. Dry-run pipeline (0 credits, Step-0 locked)
+    dry_scratch = tmp_path / "pipe_dry"
+    dry_res = hds.execute_lyria4_end_to_end_pipeline(
+        "[المستهل]\nيا حسين بضمايرنا",
+        genre="latmiya",
+        latmiya_style="traditional_majlis",
+        scratch_dir=str(dry_scratch),
+        dry_run=True,
+    )
+    assert dry_res["dry_run"] is True
+    assert dry_res["step_0_locked"] is True
+    assert dry_res["nc96_clean"] is True
+    assert (dry_scratch / "session_state.json").is_file()
+
+    # 2. Live-mocked Interactions API with Auto-Healing (Turn 0 fails -> Turn 1 stem_remove -> PASS)
+    wav_b64 = base64.b64encode(_wav_bytes_48k(dur_sec=4.0, sr=48000)).decode("ascii")
+    inter_calls = []
+
+    def _fake_interactions(prompt_text, api_key=None, guide_stem_wav_path=None, previous_interaction_id=None, timeout_sec=300.0):
+        _ = (api_key, guide_stem_wav_path, timeout_sec)
+        inter_calls.append({"prompt": prompt_text, "prev_id": previous_interaction_id})
+        turn_id = f"int_turn_{len(inter_calls) - 1}"
+        return {
+            "id": turn_id,
+            "steps": [{"type": "model_output", "content": [{"type": "audio", "mime_type": "audio/wav", "data": wav_b64}]}],
+            "usage": {"total_output_tokens": 0},
+        }
+
+    eval_calls = {"n": 0}
+
+    def _fake_eval(wav_p, **_kw):
+        _ = wav_p
+        eval_calls["n"] += 1
+        if eval_calls["n"] == 1:
+            return {
+                "veto_triggered": True,
+                "release_ready_8_5_plus": False,
+                "overall_six_pillar_score_10": 4.5,
+                "verdict": "REJECTED_DO_NOT_REPLACE_OR_EXTEND",
+                "gate_findings": ["pop_backbeat_periodicity=0.62"],
+                "artifact_telemetry": {"piano_leakage_detected": False, "pop_snare_detected": True},
+            }
+        return {
+            "veto_triggered": False,
+            "release_ready_8_5_plus": True,
+            "overall_six_pillar_score_10": 9.75,
+            "verdict": "RELEASE_READY_SIX_PILLAR_PASS",
+            "gate_findings": [],
+            "artifact_telemetry": {"piano_leakage_detected": False, "pop_snare_detected": False},
+        }
+
+    monkeypatch.setattr(l4c, "call_lyria4_interactions_api", _fake_interactions)
+    pipe_inter = l4c.execute_lyria4_end_to_end_pipeline(
+        "[المستهل]\nيا حسين بضمايرنا",
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        api_mode="interactions",
+        scratch_dir=str(tmp_path / "pipe_inter"),
+        api_key="fake_key",
+        six_pillar_evaluator_fn=_fake_eval,
+    )
+    assert pipe_inter["auto_healing_applied"] is True
+    assert len(pipe_inter["healing_history"]) == 1
+    assert inter_calls[1]["prev_id"] == "int_turn_0"
+    assert pipe_inter["final_audit"]["verdict"] == "RELEASE_READY_SIX_PILLAR_PASS"
+    assert pipe_inter["total_billed_usd"] == 0.20
+    assert Path(pipe_inter["output_wav_path"]).is_file()
+
+    # 3. Live-mocked generateContent API chaining Part.thought_signature for Back-to-Front lyric_inpaint
+    gc_calls = []
+
+    def _fake_gc(prompt_text, api_key=None, guide_stem_wav_path=None, previous_audio_b64=None, thought_signature=None, timeout_sec=300.0):
+        _ = (api_key, guide_stem_wav_path, timeout_sec)
+        gc_calls.append({"prompt": prompt_text, "has_prev_b64": bool(previous_audio_b64), "sig": thought_signature})
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "inlineData": {"mimeType": "audio/wav", "data": wav_b64},
+                                "thoughtSignature": f"sig_turn_{len(gc_calls) - 1}",
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+
+    eval_gc_n = {"n": 0}
+
+    def _fake_eval_gc(wav_p, **_kw):
+        _ = wav_p
+        eval_gc_n["n"] += 1
+        if eval_gc_n["n"] == 1:
+            return {
+                "veto_triggered": True,
+                "release_ready_8_5_plus": False,
+                "overall_six_pillar_score_10": 6.5,
+                "verdict": "REJECTED_DO_NOT_REPLACE_OR_EXTEND",
+                "gate_findings": [],
+                "artifact_telemetry": {"piano_leakage_detected": False, "pop_snare_detected": False},
+            }
+        return {
+            "veto_triggered": False,
+            "release_ready_8_5_plus": True,
+            "overall_six_pillar_score_10": 9.6,
+            "verdict": "RELEASE_READY_SIX_PILLAR_PASS",
+            "gate_findings": [],
+            "artifact_telemetry": {"piano_leakage_detected": False, "pop_snare_detected": False},
+        }
+
+    monkeypatch.setattr(l4c, "call_lyria4_generate_content_api", _fake_gc)
+    pipe_gc = l4c.execute_lyria4_end_to_end_pipeline(
+        "[المستهل]\nيا حسين بضمايرنا",
+        genre="latmiya",
+        api_mode="generate_content",
+        scratch_dir=str(tmp_path / "pipe_gc"),
+        api_key="fake_key",
+        lyric_repair_windows=[{"start_sec": 60, "end_sec": 72, "section_name": "[Verse 1]", "old_lyric": "س", "new_lyric": "ص"}],
+        six_pillar_evaluator_fn=_fake_eval_gc,
+    )
+    assert pipe_gc["auto_healing_applied"] is True
+    assert gc_calls[1]["has_prev_b64"] is True
+    assert gc_calls[1]["sig"] == "sig_turn_0"
+    assert pipe_gc["has_thought_signature"] is True
+
+    # 4. CLI dry-run smoke
+    assert hds.main([
+        "--execute-lyria4-pipeline",
+        "[المستهل]\nيا حسين بضمايرنا",
+        "--scratch-dir",
+        str(tmp_path / "pipe_cli"),
+        "--pipeline-dry-run",
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["step_0_locked"] is True
+
+
+def test_v81_microscope_065x_and_parselmouth_24edo_contour(tmp_path, monkeypatch, capsys):
+    """V81 Integration 3: Verify 0.65x FFmpeg microscope & Parselmouth/fallback 24-EDO vs 12-TET pitch contour."""
+    sr = 48000
+    src_dir = tmp_path / "ro_audio"
+    src_dir.mkdir()
+    qt_wav = src_dir / "saba_24edo_48k.wav"
+    n_s = 6 * sr
+    voc_qt = _synth_24edo_vocal(n_s, sr, with_qt=True)
+    _write_pcm16_wav(qt_wav, sr, np.column_stack((voc_qt, voc_qt)))
+
+    mic_dir = tmp_path / "mic_out"
+    mic = hds.render_phoneme_microscope_065x(str(qt_wav), output_dir=str(mic_dir))
+    assert Path(mic["output_wav_path"]).is_file()
+    assert mic["output_wav_path"].endswith("_microscope_0.65x.wav")
+    assert mic["microscope_duration_sec"] > mic["source_duration_sec"] * 1.40
+    assert len(list(src_dir.iterdir())) == 1  # Read-only source preserved
+
+    # NumPy time-stretch fallback when ffmpeg absent
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    mic_fb = hds.render_phoneme_microscope_065x(str(qt_wav), output_dir=str(tmp_path / "mic_fb"))
+    assert mic_fb["engine"] == "numpy_time_stretch_fallback"
+    assert Path(mic_fb["output_wav_path"]).is_file()
+    monkeypatch.undo()
+
+    # Fallback autocorrelation backend on true 24-EDO audio
+    monkeypatch.setattr(spe, "_try_load_optional_module", lambda _name: None)
+    c_fb = spe.extract_24edo_maqam_pitch_contour(str(qt_wav), expected_maqam="saba", tonic_hz=146.83)
+    assert c_fb["backend_used"] == "scipy_autocorr"
+    assert c_fb["voiced_frames_count"] > 20
+    assert c_fb["maqam_24edo_verified"] is True
+    assert c_fb["quarter_tone_24edo_hit_ratio"] > 0.10
+
+    # Mocked Parselmouth backend: 24-EDO quarter-tone pass vs 12-TET Western collapse detection
+    def _build_fake_parselmouth(freqs_arr):
+        pitch_obj = types.SimpleNamespace(selected_array={"frequency": np.asarray(freqs_arr, dtype=np.float64)})
+        sound_obj = types.SimpleNamespace(to_pitch_ac=lambda **_kw: pitch_obj)
+        return types.SimpleNamespace(Sound=lambda _path: sound_obj)
+
+    # 150c neutral second (~160.15 Hz over D3 146.83 Hz) + tonic
+    pm_qt = _build_fake_parselmouth(([146.83] * 20) + ([160.15] * 25) + ([174.61] * 15))
+    monkeypatch.setattr(spe, "_try_load_optional_module", lambda nm: pm_qt if nm == "parselmouth" else None)
+    c_pm_qt = spe.extract_24edo_maqam_pitch_contour(str(qt_wav), expected_maqam="saba", tonic_hz=146.83)
+    assert c_pm_qt["backend_used"] == "parselmouth"
+    assert c_pm_qt["quarter_tone_24edo_hit_ratio"] > 0.30
+    assert c_pm_qt["western_12tet_collapse_detected"] is False
+
+    # Pure 12-TET semitones (0c, 200c, 500c -> zero quarter-tones!)
+    pm_12 = _build_fake_parselmouth(([146.83] * 20) + ([164.81] * 20) + ([196.00] * 20))
+    monkeypatch.setattr(spe, "_try_load_optional_module", lambda nm: pm_12 if nm == "parselmouth" else None)
+    c_pm_12 = spe.extract_24edo_maqam_pitch_contour(str(qt_wav), expected_maqam="saba", tonic_hz=146.83)
+    assert c_pm_12["backend_used"] == "parselmouth"
+    assert c_pm_12["western_12tet_collapse_detected"] is True
+    assert c_pm_12["maqam_24edo_verified"] is False
+    monkeypatch.undo()
+
+    # Auto-wired inside evaluate_six_pillars_hussaini_work + CLI flags
+    six = hds.evaluate_six_pillars_hussaini_work(
+        str(qt_wav),
+        genre="nai",
+        expected_maqam="saba",
+        auto_microscope_065x=True,
+        microscope_output_dir=str(tmp_path / "mic_six"),
+    )
+    assert six["microscope_065x"] is not None
+    assert Path(six["microscope_065x"]["output_wav_path"]).is_file()
+    assert "pitch_contour_24edo_telemetry" in six
+
+    assert hds.main(["--render-microscope-065x", str(qt_wav), "--scratch-dir", str(tmp_path / "mic_cli")]) == 0
+    assert json.loads(capsys.readouterr().out)["speed"] == 0.65
+    assert hds.main(["--extract-pitch-contour", str(qt_wav), "--maqam-drone", "saba"]) == 0
+    assert "quarter_tone_24edo_hit_ratio" in json.loads(capsys.readouterr().out)
+
+
+def test_v81_demucs_safe_guide_separation(tmp_path, monkeypatch, capsys):
+    """V81 Integration 4: Verify Demucs GPU/CPU vocal deletion, 48 kHz merge & 3s-307s Lyria 4 reference gate."""
+    sr = 48000
+    ro_dir = tmp_path / "ro_ref"
+    ro_dir.mkdir()
+    ref_wav = ro_dir / "majlis_ref_5s.wav"
+    n_s = 5 * sr
+    t = np.arange(n_s, dtype=np.float64) / float(sr)
+    bed = _synth_chest_latm_bed(n_s, sr, bpm=60.0)
+    voc = 0.25 * np.sin(2.0 * np.pi * 220.0 * t)
+    _write_pcm16_wav(ref_wav, sr, np.column_stack((bed + voc, bed + voc)))
+
+    # 1. Mocked Demucs + CUDA GPU detection
+    fake_torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: True))
+    orig_import = importlib.import_module
+    monkeypatch.setattr(
+        importlib,
+        "import_module",
+        lambda name, *a, **kw: fake_torch if name == "torch" else orig_import(name, *a, **kw),
+    )
+    orig_find_spec = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *a, **kw: object() if name == "demucs" else orig_find_spec(name, *a, **kw),
+    )
+
+    sep_scratch = tmp_path / "demucs_work"
+    created_vocals_holder = {}
+
+    def _fake_demucs_run(cmd, check=True):
+        _ = check
+        out_idx = cmd.index("-o") + 1
+        out_root = Path(cmd[out_idx])
+        stem_dir = out_root / "htdemucs" / ref_wav.stem
+        stem_dir.mkdir(parents=True, exist_ok=True)
+        voc_p = stem_dir / "vocals.wav"
+        _write_pcm16_wav(voc_p, sr, np.column_stack((voc, voc)))
+        _write_pcm16_wav(stem_dir / "drums.wav", sr, np.column_stack((bed, bed)))
+        _write_pcm16_wav(stem_dir / "bass.wav", sr, np.column_stack((0.15 * np.sin(2.0 * np.pi * 73.4 * t), 0.15 * np.sin(2.0 * np.pi * 73.4 * t))))
+        _write_pcm16_wav(stem_dir / "other.wav", sr, np.zeros((n_s, 2), dtype=np.float64))
+        created_vocals_holder["path"] = voc_p
+
+    monkeypatch.setattr(subprocess, "run", _fake_demucs_run)
+    guide_out = tmp_path / "safe_out" / "guide_demucs_48k.wav"
+    res_demucs = dm.extract_safe_instrumental_guide(
+        str(ref_wav),
+        output_wav_path=str(guide_out),
+        scratch_dir=str(sep_scratch),
+        prefer_cuda=True,
+    )
+    assert res_demucs["device_used"] == "cuda"
+    assert res_demucs["vocals_stem_deleted"] is True
+    assert not created_vocals_holder["path"].exists()  # Vocals stem physically removed!
+    assert res_demucs["gemini_api_lyria4_upload_safe"] is True
+    assert res_demucs["validation"]["valid_window"] is True
+    assert guide_out.is_file()
+    assert len(list(ro_dir.iterdir())) == 1  # Read-only reference dir untouched
+    monkeypatch.undo()
+
+    # 2. Missing Demucs raises actionable error by default, succeeds with --allow-guide-fallback
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a, **kw: None if name == "demucs" else orig_find_spec(name, *a, **kw))
+    monkeypatch.setattr(shutil, "which", lambda name: None if name == "demucs" else shutil.which.__wrapped__(name) if hasattr(shutil.which, "__wrapped__") else None)
+    with pytest.raises(RuntimeError, match="Demucs is not installed"):
+        dm.extract_safe_instrumental_guide(str(ref_wav), output_wav_path=str(tmp_path / "fail.wav"), allow_spectral_fallback=False)
+
+    fb_out = tmp_path / "safe_out" / "guide_fb_48k.wav"
+    assert hds.main([
+        "--extract-safe-guide",
+        str(ref_wav),
+        "--output",
+        str(fb_out),
+        "--scratch-dir",
+        str(tmp_path / "fb_work"),
+        "--allow-guide-fallback",
+    ]) == 0
+    fb_data = json.loads(capsys.readouterr().out)
+    assert fb_data["separation_engine"] == "mid_side_lowpass_fallback"
+    assert fb_data["gemini_api_lyria4_upload_safe"] is True
+    assert fb_out.is_file()
+
+
+def test_v81_timed_tashkeel_manifest_and_ffmpeg_lyric_preview(tmp_path, capsys):
+    """V81 Integration 5: Verify Tashkeel SRT/JSON manifest ([pause: 0.4s], section tags) & FFmpeg MP4 preview."""
+    sr = 48000
+    ro_dir = tmp_path / "ro_master_vis"
+    ro_dir.mkdir()
+    wav_p = ro_dir / "master_4s.wav"
+    t = np.arange(4 * sr, dtype=np.float64) / float(sr)
+    sig = 0.25 * np.sin(2.0 * np.pi * 146.83 * t)
+    _write_pcm16_wav(wav_p, sr, np.column_stack((sig, sig)))
+
+    poem = (
+        "[المستهل]\n"
+        "يا حُسين .. بضَمايرنا\n"
+        "[النزلة]\n"
+        "دمع زينب .. على التُربان\n"
+        "[الكسرة]\n"
+        "بَعدك يبو اليِمّه .. دليلي مجروح"
+    )
+    vis_dir = tmp_path / "visual_out"
+    manifest = hds.export_timed_lyrics_manifest(
+        poem_text=poem,
+        mastered_wav_path=str(wav_p),
+        dialect="iraqi",
+        bpm=58.0,
+        output_dir=str(vis_dir),
+        base_name="hussaini_test",
+    )
+    srt_p = Path(manifest["srt_path"])
+    json_p = Path(manifest["json_path"])
+    assert srt_p.is_file() and json_p.is_file()
+    assert len(list(ro_dir.iterdir())) == 1  # Read-only audio untouched
+    srt_txt = srt_p.read_text(encoding="utf-8")
+    assert "[Intro]" in srt_txt and "[Chorus]" in srt_txt and "[Outro]" in srt_txt
+    assert "-->" in srt_txt
+    assert any("[pause: 0.4s]" in c["text_with_pauses"] for c in manifest["cues"])
+    assert manifest["filmcraft_command_batch"]["app"] == "filmcraft"
+
+    # Real FFmpeg lyric preview video
+    mp4_out = tmp_path / "preview_out" / "lyric_preview.mp4"
+    prev = hds.render_lyric_preview_video(
+        mastered_wav_path=str(wav_p),
+        poem_text=poem,
+        output_mp4_path=str(mp4_out),
+        dialect="iraqi",
+        bpm=58.0,
+        resolution="640x360",
+        fps=12,
+    )
+    assert mp4_out.is_file() and prev["size_bytes"] > 1024
+
+    # CLI flags smoke test
+    assert hds.main([
+        "--export-timed-lyrics",
+        poem,
+        "--input",
+        str(wav_p),
+        "--scratch-dir",
+        str(tmp_path / "cli_vis"),
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["cue_count"] >= 5
+
+    cli_mp4 = tmp_path / "cli_vis" / "cli_preview.mp4"
+    assert hds.main([
+        "--render-lyric-preview",
+        str(wav_p),
+        "--poem-text",
+        poem,
+        "--preview-output",
+        str(cli_mp4),
+    ]) == 0
+    assert cli_mp4.is_file()
+
+
+def test_v81_addon_remix_archive_vocal(tmp_path, capsys):
+    """V81 Add-On 1: Verify archive vocal isolation, 24-EDO/BPM lock, NC96 Lyria 4 payload, 48 kHz master & SoundCraft."""
+    sr = 48000
+    ro_dir = tmp_path / "ro_archive"
+    ro_dir.mkdir()
+    arch_wav = ro_dir / "archive_radood_5s.wav"
+    n_s = 5 * sr
+    voc = _synth_24edo_vocal(n_s, sr, with_qt=True)
+    _write_pcm16_wav(arch_wav, sr, np.column_stack((voc, voc)))
+
+    out_wav = tmp_path / "remix_out" / "remixed_48k.wav"
+    scratch = tmp_path / "remix_scratch"
+    res = hds.remix_archive_radood_vocal(
+        str(arch_wav),
+        output_wav_path=str(out_wav),
+        maqam="auto",
+        style="modern_studio",
+        scratch_dir=str(scratch),
+    )
+    assert out_wav.is_file()
+    assert res["sample_rate_hz"] == 48000
+    assert res["nc96_clean"] is True
+    assert res["waqar_anti_pop_passed"] is True
+    assert res["root_pitch_hz"] > 60.0
+    assert 54.0 <= res["effective_bpm"] <= 76.0
+    assert Path(res["isolated_vocal_path"]).is_file()
+    assert Path(res["soundcraft_session_path"]).is_file()
+    assert abs(res["integrated_lufs"] - (-14.0)) <= 1.5
+    assert res["true_peak_dbtp"] <= -0.8
+    assert len(list(ro_dir.iterdir())) == 1  # Read-only archive untouched
+
+    cli_out = tmp_path / "remix_out" / "cli_remixed_48k.wav"
+    assert hds.main([
+        "--remix-archive-vocal",
+        str(arch_wav),
+        "--maqam-drone",
+        "saba",
+        "--style",
+        "modern_studio",
+        "--output",
+        str(cli_out),
+        "--scratch-dir",
+        str(tmp_path / "remix_cli_scratch"),
+    ]) == 0
+    cli_data = json.loads(capsys.readouterr().out)
+    assert cli_out.is_file()
+    assert cli_data["effective_maqam"] == "saba"
+    assert cli_data["style"] == "modern_studio"
+
+
+def test_v81_addon_mashup_atwar(tmp_path, capsys):
+    """V81 Add-On 2: Verify two-Tor Maqam compatibility check, +/-1 semitone recommendation, drone bridge & SoundCraft."""
+    sr = 48000
+    ro_dir = tmp_path / "ro_mashup"
+    ro_dir.mkdir()
+    n_s = 5 * sr
+    t = np.arange(n_s, dtype=np.float64) / float(sr)
+    p1_sig = _synth_24edo_vocal(n_s, sr, with_qt=True)  # D3 ~146.83 Hz
+    # Part 2 shifted up ~2 semitones (~164.81 Hz) + chest latm to trigger harmonic warning & +/-1 semitone cap
+    p2_voc = 0.35 * np.sin(2.0 * np.pi * 164.81 * t) + 0.12 * np.sin(2.0 * np.pi * 329.62 * t)
+    p2_sig = p2_voc + _synth_chest_latm_bed(n_s, sr, bpm=60.0)
+    p1_wav = ro_dir / "part1_nai.wav"
+    p2_wav = ro_dir / "part2_nazla.wav"
+    _write_pcm16_wav(p1_wav, sr, np.column_stack((p1_sig, p1_sig)))
+    _write_pcm16_wav(p2_wav, sr, np.column_stack((p2_sig, p2_sig)))
+
+    out_wav = tmp_path / "mashup_out" / "mashup_48k.wav"
+    res = hds.mashup_two_atwar_tracks(
+        str(p1_wav),
+        str(p2_wav),
+        output_wav_path=str(out_wav),
+        bridge_duration_sec=4.0,
+        auto_pitch_align=True,
+        scratch_dir=str(tmp_path / "mashup_scratch"),
+    )
+    assert out_wav.is_file()
+    assert res["sample_rate_hz"] == 48000
+    assert res["bridge_duration_sec"] == 4.0
+    assert -1.0 <= res["recommended_pitch_shift_semitones"] <= 1.0
+    assert res["harmonic_warnings"]
+    assert res["applied_pitch_shift_semitones"] == res["recommended_pitch_shift_semitones"]
+    assert Path(res["soundcraft_session_path"]).is_file()
+    assert res["mashup_automation"]["transition_mode"] == "two_tor_mashup_crossfade_bridge"
+    assert res["mashup_automation"]["buses"]["bus_latm_percussion"]["mute"][0]["muted"] is True
+    assert res["mashup_automation"]["buses"]["bus_latm_percussion"]["mute"][1]["muted"] is False
+    assert len(list(ro_dir.iterdir())) == 2  # Read-only sources untouched
+
+    cli_out = tmp_path / "mashup_out" / "cli_mashup_48k.wav"
+    assert hds.main([
+        "--mashup-atwar",
+        str(p1_wav),
+        str(p2_wav),
+        "--bridge-duration",
+        "3.0",
+        "--output",
+        str(cli_out),
+        "--scratch-dir",
+        str(tmp_path / "mashup_cli_scratch"),
+    ]) == 0
+    assert cli_out.is_file()
+    assert json.loads(capsys.readouterr().out)["bridge_duration_sec"] == 3.0
+
+
+def test_v81_addon_restore_outdoor_majlis(tmp_path, capsys):
+    """V81 Add-On 3: Verify 80 Hz wind HPF, 2.2-4.5 kHz PA horn taming, Vocal Rider & latmiya/zanjeel/shor profiles."""
+    sr = 48000
+    ro_dir = tmp_path / "ro_outdoor"
+    ro_dir.mkdir()
+    n_s = 5 * sr
+    t = np.arange(n_s, dtype=np.float64) / float(sr)
+    # Build synthetic outdoor procession audio: 40 Hz wind rumble + varying-distance Radood + 3.2 kHz PA horn glare + crowd
+    wind_rumble = 0.28 * np.sin(2.0 * np.pi * 40.0 * t)
+    distance_env = np.where(t < 2.5, 1.0, 0.35)
+    radood = distance_env * _synth_24edo_vocal(n_s, sr, with_qt=True)
+    pa_horn = 0.22 * np.sin(2.0 * np.pi * 3200.0 * t)
+    crowd_side = 0.14 * np.sin(2.0 * np.pi * 310.0 * t)
+    chest = _synth_chest_latm_bed(n_s, sr, bpm=60.0)
+    left = wind_rumble + radood + pa_horn + chest + crowd_side
+    right = wind_rumble + radood + pa_horn + chest - crowd_side
+    raw_wav = ro_dir / "outdoor_raw_5s.wav"
+    _write_pcm16_wav(raw_wav, sr, np.column_stack((left, right)))
+
+    for p_type in ("latmiya", "zanjeel", "shor"):
+        out_p = tmp_path / "outdoor_out" / f"restored_{p_type}_48k.wav"
+        res = hds.restore_outdoor_majlis_recording(
+            str(raw_wav),
+            output_wav_path=str(out_p),
+            procession_type=p_type,
+            scratch_dir=str(tmp_path / f"outdoor_scratch_{p_type}"),
+        )
+        assert out_p.is_file()
+        assert res["sample_rate_hz"] == 48000
+        assert res["procession_type"] == p_type
+        assert res["wind_hpf_hz"] == 80.0
+        assert res["pa_horn_tamed_band_hz"] == [2200.0, 4500.0]
+        assert res["vocal_rider_applied"] is True
+        assert abs(res["integrated_lufs"] - (-14.0)) <= 1.5
+        assert res["true_peak_dbtp"] <= -0.8
+
+        # Confirm sub-65 Hz wind rumble energy dropped significantly vs raw input
+        _, rest_st, _, _ = dm.read_wav_any_depth(str(out_p), return_stereo=True, target_sr=sr)
+        raw_sub = float(np.mean(dm.butter_filter(0.5 * (left + right), 60.0, sr, btype="low", order=3) ** 2))
+        rest_sub = float(np.mean(dm.butter_filter(0.5 * (rest_st[:, 0] + rest_st[:, 1]), 60.0, sr, btype="low", order=3) ** 2))
+        assert rest_sub < raw_sub * 0.5
+
+    assert len(list(ro_dir.iterdir())) == 1  # Read-only outdoor audio untouched
+
+    with pytest.raises(ValueError):
+        hds.restore_outdoor_majlis_recording(str(raw_wav), procession_type="invalid_mode")
+
+    cli_out = tmp_path / "outdoor_out" / "cli_zanjeel_48k.wav"
+    assert hds.main([
+        "--restore-outdoor-majlis",
+        str(raw_wav),
+        "--procession-type",
+        "zanjeel",
+        "--output",
+        str(cli_out),
+        "--scratch-dir",
+        str(tmp_path / "outdoor_cli_scratch"),
+    ]) == 0
+    cli_data = json.loads(capsys.readouterr().out)
+    assert cli_out.is_file()
+    assert cli_data["procession_type"] == "zanjeel"

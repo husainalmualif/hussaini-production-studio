@@ -1,0 +1,62 @@
+{
+  "mcpServers": {
+    "soundcraft": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@craft-ai/mcp-server",
+        "--app",
+        "soundcraft"
+      ],
+      "env": {
+        "SOUNDCRAFT_MIN_VERSION": "0.21.0",
+        "SOUNDCRAFT_SAMPLE_RATE": "48000",
+        "SOUNDCRAFT_BIT_DEPTH": "16",
+        "SOUNDCRAFT_WORKSPACE_DIR": "${SOUNDCRAFT_WORKSPACE_DIR:-./scratch/soundcraft}"
+      }
+    },
+    "soundcraft-cli": {
+      "command": "soundcraft-cli",
+      "args": [
+        "mcp",
+        "--sample-rate",
+        "48000",
+        "--workspace",
+        "./scratch/soundcraft"
+      ],
+      "env": {
+        "SOUNDCRAFT_MIN_VERSION": "0.21.0",
+        "SOUNDCRAFT_TARGET_LUFS": "${SOUNDCRAFT_TARGET_LUFS:--14.0}",
+        "SOUNDCRAFT_TRUE_PEAK_DBTP": "-1.0"
+      }
+    }
+  },
+  "_template_docs": {
+    "skill_version": "V81.0 LYRIA4-UNIFIED",
+    "soundcraft_min_version": "0.21.0",
+    "antigravity_registration_hint": "Copy desired server entry from mcpServers into your local Antigravity mcp_config.json without hardcoding machine paths or secrets.",
+    "supported_tools": [
+      "new_session",
+      "open_session",
+      "save_session",
+      "import_audio",
+      "inspect_session",
+      "execute",
+      "batch",
+      "bounce_mix",
+      "list_commands"
+    ],
+    "default_buses": [
+      "bus_radood_lead",
+      "bus_raddada_choir",
+      "bus_latm_percussion",
+      "bus_solemn_bed"
+    ],
+    "platform_lufs_targets": {
+      "streaming": -14.0,
+      "apple_music": -16.0,
+      "hires_qobuz": -18.0,
+      "broadcast_tv": -23.0
+    }
+  }
+}

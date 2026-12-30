@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Official Lyria 4 (`lyria-4`, `v1beta`) API contracts, diagnostics & stdlib transport helpers."""
+# pylint: disable=too-many-lines
+"""Official Lyria 4 (`lyria-4`, `v1beta`) API contracts, diagnostics, pipeline executor & auto-healing."""
 
 import base64
+import importlib
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import struct
@@ -13,6 +16,8 @@ import urllib.request
 import wave
 
 from scripts import SKILL_VERSION
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 LYRIA4_MODEL_ID = "lyria-4"
 LYRIA4_API_VERSION = "v1beta"
@@ -912,6 +917,343 @@ def build_wav_bytes_duration_check(wav_bytes: bytes) -> float:
     return float(data_sz) / float(byte_rate)
 
 
+def load_dotenv_if_present(dotenv_path: str = None) -> dict:
+    """Load KEY=VALUE pairs from a local .env file via stdlib without exposing secret values."""
+    target = Path(dotenv_path) if dotenv_path else (_REPO_ROOT / ".env")
+    loaded_keys = []
+    if not target.is_file():
+        return {"dotenv_found": False, "loaded_keys": loaded_keys}
+    for raw_line in target.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        k_clean = key.strip()
+        v_clean = val.strip().strip('"').strip("'")
+        if k_clean and k_clean not in os.environ:
+            os.environ[k_clean] = v_clean
+            loaded_keys.append(k_clean)
+    return {"dotenv_found": True, "loaded_keys": loaded_keys}
+
+
+def load_session_state(state_path: str) -> dict:
+    """Load a scratch Lyria 4 session state JSON file if present, else return an empty skeleton."""
+    p = Path(state_path)
+    if p.is_file():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return {
+        "skill_version": SKILL_VERSION,
+        "model": LYRIA4_MODEL_ID,
+        "api_version": LYRIA4_API_VERSION,
+        "api_revision": LYRIA4_API_REVISION,
+        "step_0_locked": False,
+        "last_interaction_id": None,
+        "last_thought_signature": None,
+        "total_billed_usd": 0.0,
+        "turns": [],
+    }
+
+
+def save_session_state(state_path: str, state: dict) -> str:
+    """Persist Lyria 4 multi-turn session state JSON cleanly inside scratch/."""
+    p = Path(state_path).resolve()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    return str(p)
+
+
+def derive_auto_healing_plan_from_audit(
+    six_pillar_report: dict,
+    interaction_or_clip_id: str,
+    maqam: str = "saba_zamzam",
+    bpm: int = None,
+    lyric_repair_windows: list = None,
+) -> list:
+    """Derive ordered Lyria 4 auto-healing edits (stem_remove + Back-to-Front >=10s lyric_inpaint)."""
+    edits = []
+    art = six_pillar_report.get("artifact_telemetry") or {}
+    findings_joined = " ".join(six_pillar_report.get("gate_findings") or []).lower()
+
+    if art.get("piano_leakage_detected") or "piano" in findings_joined:
+        edits.append(
+            plan_lyria4_coproduction_edit(
+                interaction_or_clip_id,
+                "stem_remove",
+                target_stem="piano, keyboard, and foreign western chord instruments",
+                maqam=maqam,
+                bpm=bpm,
+            )
+        )
+    if (
+        art.get("pop_snare_detected")
+        or art.get("sharp_whip_or_clap_transient_detected")
+        or "snare" in findings_joined
+        or "pop_backbeat" in findings_joined
+        or "instrument_or_snare" in findings_joined
+    ):
+        edits.append(
+            plan_lyria4_coproduction_edit(
+                interaction_or_clip_id,
+                "stem_remove",
+                target_stem="drum kit, pop snare backbeat, hi-hats, and handclaps",
+                maqam=maqam,
+                bpm=bpm,
+            )
+        )
+
+    if lyric_repair_windows:
+        sorted_wins = sorted(
+            lyric_repair_windows,
+            key=lambda item: float(item.get("start_sec", 0.0)),
+            reverse=True,
+        )
+        for win in sorted_wins:
+            t_start = max(0.0, float(win.get("start_sec", 0.0)))
+            t_end = max(t_start + 10.0, float(win.get("end_sec", t_start + 12.0)))
+            edits.append(
+                plan_lyria4_coproduction_edit(
+                    interaction_or_clip_id,
+                    "lyric_inpaint",
+                    start_sec=t_start,
+                    end_sec=t_end,
+                    section_name=win.get("section_name"),
+                    old_lyric=win.get("old_lyric"),
+                    new_lyric=win.get("new_lyric", ""),
+                    maqam=maqam,
+                    bpm=bpm,
+                )
+            )
+    return edits
+
+
+def execute_lyria4_end_to_end_pipeline(
+    poem_text: str,
+    genre: str = "latmiya",
+    latmiya_style: str = "traditional_majlis",
+    nasheed_style: str = "accompanied",
+    dialect: str = "iraqi",
+    maqam: str = "saba_zamzam",
+    bpm: int = None,
+    api_mode: str = "interactions",
+    guide_stem_wav_path: str = None,
+    scratch_dir: str = None,
+    max_heal_turns: int = 2,
+    lyric_repair_windows: list = None,
+    api_key: str = None,
+    dry_run: bool = False,
+    package_builder_fn=None,
+    six_pillar_evaluator_fn=None,
+) -> dict:
+    """Execute Step-0 Lock -> Lyria 4 v1beta Generation -> 48 kHz Extraction -> 6-Pillar Auto-Healing Loop."""
+    dotenv_info = load_dotenv_if_present()
+    out_dir = Path(scratch_dir).resolve() if scratch_dir else (_REPO_ROOT / "scratch").resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state_path = out_dir / "session_state.json"
+
+    mode = (api_mode or "interactions").strip().lower()
+    if mode not in ("interactions", "generate_content"):
+        raise ValueError(f"Unsupported api_mode '{api_mode}'. Must be 'interactions' or 'generate_content'.")
+    eff_style = "traditional_majlis" if latmiya_style == "both" else latmiya_style
+
+    if package_builder_fn is None:
+        package_builder_fn = importlib.import_module("scripts.sacred_genres").build_omni_sacred_vocal_package
+    if six_pillar_evaluator_fn is None:
+        six_pillar_evaluator_fn = importlib.import_module("scripts.six_pillar_evaluator").evaluate_six_pillars_hussaini_work
+
+    pkg = package_builder_fn(
+        poem_text=poem_text,
+        genre=genre,
+        dialect=dialect,
+        maqam=maqam,
+        bpm=bpm,
+        latmiya_style=eff_style,
+        nasheed_style=nasheed_style,
+    )
+    step0 = pkg.get("step_0_preconditioning_prompt_ready") or pkg.get("step_0_preconditioning") or {}
+    compose_block = pkg["primary_compose_ready"]
+    guide_sound = compose_block.get("sound_with_48khz_guide_stem_ref") or compose_block.get("sound_with_guide_stem")
+    sound_prompt = guide_sound if (guide_stem_wav_path and guide_sound) else compose_block["sound"]
+    lyrics_text = compose_block["lyrics"]
+
+    nc96_hits = find_banned_lyria_instrument_keywords(sound_prompt)
+    if nc96_hits:
+        raise ValueError(f"NC96 violation in initial Sound prompt: {nc96_hits}")
+
+    dual_payloads = build_lyria4_dual_api_payloads(
+        sound_prompt=sound_prompt,
+        lyrics_text=lyrics_text,
+        target_duration_str=compose_block.get("target_duration", "02:50"),
+        sound_with_guide_stem=guide_sound,
+        guide_stem_wav_path=guide_stem_wav_path,
+    )
+
+    state = load_session_state(str(state_path))
+    state["step_0_locked"] = True
+    state["api_mode"] = mode
+    state["genre"] = genre
+    state["latmiya_style"] = eff_style
+    state["nasheed_style"] = nasheed_style
+    state["maqam"] = maqam
+    state["bpm"] = bpm
+    state["step_0_action"] = step0.get("action", "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE")
+    save_session_state(str(state_path), state)
+
+    if dry_run:
+        return {
+            "skill_version": SKILL_VERSION,
+            "mode": mode,
+            "dry_run": True,
+            "dotenv": dotenv_info,
+            "step_0_locked": True,
+            "step_0_action": state["step_0_action"],
+            "nc96_clean": True,
+            "session_state_path": str(state_path),
+            "estimated_cost": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0),
+            "ready_payloads": dual_payloads,
+            "output_wav_path": None,
+            "auto_healing_applied": False,
+        }
+
+    combined_prompt = f"{sound_prompt.strip()}\n\nLyrics:\n\n{lyrics_text.strip()}"
+    if mode == "interactions":
+        raw_resp = call_lyria4_interactions_api(
+            combined_prompt,
+            api_key=api_key,
+            guide_stem_wav_path=guide_stem_wav_path,
+        )
+    else:
+        raw_resp = call_lyria4_generate_content_api(
+            combined_prompt,
+            api_key=api_key,
+            guide_stem_wav_path=guide_stem_wav_path,
+        )
+
+    wav_turn0 = out_dir / "lyria4_turn0_48k.wav"
+    ext = extract_wav_from_lyria4_response(raw_resp, output_wav_path=str(wav_turn0))
+    diag = ext["diagnosis"]
+    state["last_interaction_id"] = ext.get("interaction_id")
+    state["last_thought_signature"] = ext.get("thought_signature")
+    state["total_billed_usd"] = round(float(state.get("total_billed_usd", 0.0)) + float(diag["billed_usd"]), 2)
+    state["turns"].append(
+        {
+            "turn_index": 0,
+            "action": "initial_generate",
+            "api_mode": mode,
+            "interaction_id": ext.get("interaction_id"),
+            "has_thought_signature": bool(ext.get("thought_signature")),
+            "output_wav_path": ext.get("output_wav_path"),
+            "billed_usd": diag["billed_usd"],
+            "blocked": diag["is_blocked"],
+            "block_code": diag["block_code"],
+        }
+    )
+    save_session_state(str(state_path), state)
+
+    if not ext.get("output_wav_path"):
+        return {
+            "skill_version": SKILL_VERSION,
+            "mode": mode,
+            "dry_run": False,
+            "step_0_locked": True,
+            "session_state_path": str(state_path),
+            "diagnosis": diag,
+            "output_wav_path": None,
+            "auto_healing_applied": False,
+            "final_audit": None,
+        }
+
+    current_wav = ext["output_wav_path"]
+    current_int_id = ext.get("interaction_id") or "turn_0"
+    current_sig = ext.get("thought_signature")
+    current_audit = six_pillar_evaluator_fn(
+        current_wav,
+        poem_text=poem_text,
+        genre=genre,
+        style=eff_style,
+        nasheed_style=nasheed_style,
+        expected_maqam=maqam,
+        target_bpm=float(bpm) if bpm else None,
+    )
+
+    healing_history = []
+    if current_audit.get("veto_triggered") or not current_audit.get("release_ready_8_5_plus"):
+        planned_edits = derive_auto_healing_plan_from_audit(
+            current_audit,
+            interaction_or_clip_id=current_int_id,
+            maqam=maqam,
+            bpm=bpm,
+            lyric_repair_windows=lyric_repair_windows,
+        )
+        for heal_idx, edit_plan in enumerate(planned_edits[: max(0, int(max_heal_turns))], start=1):
+            if mode == "interactions":
+                heal_resp = call_lyria4_interactions_api(
+                    edit_plan["prompt_delta"],
+                    api_key=api_key,
+                    previous_interaction_id=current_int_id,
+                )
+            else:
+                prev_b64 = base64.b64encode(Path(current_wav).read_bytes()).decode("ascii")
+                heal_resp = call_lyria4_generate_content_api(
+                    edit_plan["prompt_delta"],
+                    api_key=api_key,
+                    previous_audio_b64=prev_b64,
+                    thought_signature=current_sig,
+                )
+            healed_wav = out_dir / f"lyria4_turn{heal_idx}_healed_48k.wav"
+            heal_ext = extract_wav_from_lyria4_response(heal_resp, output_wav_path=str(healed_wav))
+            heal_diag = heal_ext["diagnosis"]
+            state["total_billed_usd"] = round(
+                float(state.get("total_billed_usd", 0.0)) + float(heal_diag["billed_usd"]), 2
+            )
+            if heal_ext.get("interaction_id"):
+                current_int_id = heal_ext["interaction_id"]
+                state["last_interaction_id"] = current_int_id
+            if heal_ext.get("thought_signature"):
+                current_sig = heal_ext["thought_signature"]
+                state["last_thought_signature"] = current_sig
+            if heal_ext.get("output_wav_path"):
+                current_wav = heal_ext["output_wav_path"]
+                current_audit = six_pillar_evaluator_fn(
+                    current_wav,
+                    poem_text=poem_text,
+                    genre=genre,
+                    style=eff_style,
+                    nasheed_style=nasheed_style,
+                    expected_maqam=maqam,
+                    target_bpm=float(bpm) if bpm else None,
+                )
+            turn_rec = {
+                "turn_index": heal_idx,
+                "action": edit_plan["edit_action"],
+                "prompt_delta": edit_plan["prompt_delta"],
+                "output_wav_path": heal_ext.get("output_wav_path"),
+                "billed_usd": heal_diag["billed_usd"],
+                "verdict_after_heal": current_audit.get("verdict"),
+                "score_after_heal": current_audit.get("overall_six_pillar_score_10"),
+            }
+            healing_history.append(turn_rec)
+            state["turns"].append(turn_rec)
+            save_session_state(str(state_path), state)
+            if current_audit.get("release_ready_8_5_plus") and not current_audit.get("veto_triggered"):
+                break
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "mode": mode,
+        "dry_run": False,
+        "dotenv": dotenv_info,
+        "step_0_locked": True,
+        "session_state_path": str(state_path),
+        "last_interaction_id": current_int_id,
+        "has_thought_signature": bool(current_sig),
+        "output_wav_path": current_wav,
+        "total_billed_usd": state["total_billed_usd"],
+        "auto_healing_applied": len(healing_history) > 0,
+        "healing_history": healing_history,
+        "final_audit": current_audit,
+    }
+
+
 __all__ = [
     "BANNED_LYRIA_INSTRUMENT_KEYWORDS",
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_CELEBRATORY",
@@ -937,12 +1279,17 @@ __all__ = [
     "build_wav_bytes_duration_check",
     "call_lyria4_generate_content_api",
     "call_lyria4_interactions_api",
+    "derive_auto_healing_plan_from_audit",
     "diagnose_lyria_api_response",
     "estimate_lyria4_production_cost",
+    "execute_lyria4_end_to_end_pipeline",
     "extract_wav_from_lyria4_response",
     "find_banned_lyria_instrument_keywords",
+    "load_dotenv_if_present",
+    "load_session_state",
     "plan_lyria4_coproduction_edit",
     "plan_lyria4_edit",
+    "save_session_state",
     "validate_instrumental_audio_reference",
     "validate_lyria4_request_payload",
 ]

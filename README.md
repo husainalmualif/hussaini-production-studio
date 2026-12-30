@@ -1,108 +1,123 @@
-# استوديو الإنتاج الحسيني والإسلامي الشامل — Hussaini Production Studio (`V80.0 LYRIA4-UNIFIED`)
+# استوديو الإنتاج الحسيني والإسلامي الشامل — Hussaini Production Studio (`V81.0 LYRIA4-UNIFIED`)
 
-منظومة هندسية موحّدة ومُعايرة حصرياً لمحرك **`Google DeepMind Lyria 4` (`lyria-4`, `v1beta` — صوت `48 kHz` ستيريو `PCM16 WAV/MP3`، خطة `Song Plan` متكاملة حتى `5:00` / `307s`، التزام `NC96` بعدم حقن أسماء الآلات في البرومت الابتدائي، معالجات مجهر الفونيمات `0.65x` `NC102`، وعقدا `Interactions API` بترويسة `Api-Revision: 2026-05-20` و`generateContent` عبر `responseFormat.audio.mimeType="AUDIO_WAV"` وتوقيع `Part.thought_signature`)**، متكاملةً مع محرك محلي معياري لمعالجة الإشارة الرقمية (**`21` وضع `DSP`** بدقة **`48 kHz`** ومعايير **`EBU R128 / -14 / -16 / -18 / -23 LUFS / -1.0 dBTP`**)، ومبنية على التحليل الطيفي لمدونة **`175+` تسجيلاً مرجعياً** عبر **المدارس التسع** و**`15` مقاماً شرقياً (`24-EDO`)** و**`19` بصمة لحنية**.
+منظومة هندسية متكاملة ومُعايرة حصرياً لمحرك **`Google DeepMind Lyria 4` (`lyria-4`, `v1beta`, `Api-Revision: 2026-05-20` — صوت `48 kHz` ستيريو `PCM16 WAV/MP3`، خطة `Song Plan` حتى `5:00` / `307s`، التزام `NC96` بعدم حقن أسماء الآلات في البرومت الابتدائي، معالجات مجهر الفونيمات `0.65x` `NC102`، وتوقيع `Part.thought_signature`)**، مرتبطة في إصدار **`V81.0`** بخمسة جسور إنتاجية كاملة:
+1. **جسر المكساج `SoundCraft (v0.21.0+)` عبر MCP وCLI** (`.mcp/soundcraft_mcp_config.json` + `scripts/soundcraft_bridge.py`).
+2. **أتمتة خط أنابيب `Lyria 4` المباشر وحلقة الإصلاح التلقائي (`Auto-Healing Loop`)** (`--execute-lyria4-pipeline`).
+3. **مجهر الفونيمات التلقائي `0.65x` (`FFmpeg atempo=0.65`) وتحليل منحنى المقام الشرقي `24-EDO` (`Parselmouth` / `Librosa`)**.
+4. **عزل المراجع الصوتية الآمن عبر `Demucs` (GPU CUDA / CPU)** لإنتاج `Guide Stem` خالٍ `100%` من الغناء البشري قبل الرفع (`--extract-safe-guide`).
+5. **جسر الإخراج المرئي والتشكيل الزمني (`FilmCraft` / `FFmpeg`)** لتصدير ملفات `SRT` و`JSON` المشكّلة مع وقفات النطق ومعاينة الفيديو (`--export-timed-lyrics` و`--render-lyric-preview`).
+6. **ملحق الريمكس الوقور، الدمج المقامي، وضبط العزاء الخارجي (`V81.0 Extension`):**
+   - **تحديث التسجيل الأرشيفي (`--remix-archive-vocal`):** عزل صوت الرادود (`Demucs`)، استخراج قرار المقام `24-EDO` والـ `BPM` تلقائياً (`Parselmouth`/`Librosa`)، توليد حمولة خلفية `Lyria 4` آلية وقورة (`Instrumental only, no vocals`, `periodicity < 0.54`)، مطابقة الصدى (`Reverb Matching`)، وتصدير جلسة `SoundCraft` على `-14 LUFS`.
+   - **دمج طورين بسلاسة (`--mashup-atwar`):** فحص التوافق المقامي عبر `six_pillar_evaluator.py` مع تحذير واقتراح `Pitch Shift` بحد أقصى `±1 semitone`، وبناء جسر قرار مقامي (`Maqam Drone` + تلاشي صدى المقطع الأول) بمدة `--bridge-duration` مع أتمتة دخول اللطم والكورس في `SoundCraft`.
+   - **ضبط العزاء والمواكب الخارجية (`--restore-outdoor-majlis`):** مرشح رياح وضجيج (`HPF 80 Hz`)، فصل الموكب (`latmiya | zanjeel | shor`)، ترويض رنين السماعات الخارجية (`2.2–4.5 kHz`)، موازن ديناميكي (`Vocal Rider`)، وموازنة `Vocal-to-Crowd` بصدى استوديوي نظيف على `-14 LUFS` و`-1.0 dBTP`.
 
 ---
 
 ## 1. الأجناس الصوتية الخمسة المُعايرة (`--build-sacred-package`)
 
-| الجنس الصوتي | محددات الـ CLI المعتمدة | الهوية الصوتية والمقامية وبوابات المعايرة في `V80.0` (`Lyria 4`) |
+| الجنس الصوتي | محددات الـ CLI المعتمدة | الهوية الصوتية والمقامية وبوابات المعايرة في `V81.0` (`Lyria 4`) |
 | :--- | :--- | :--- |
 | **1. اللطمية المجلسية التقليدية** | `--genre latmiya --latmiya-style traditional_majlis` | أكابيلا صوتية بشرية خالصة `100%` (رادود باريتون + ردّادة متزامنة في `[Chorus]` + آهات بشرية خافتة) مع لطم صدري مكتوم باليد `< 360 Hz` (`54–140 BPM`). تقفل `Custom Instructions` الخالصة وتفرض بوابة صفر آلات موسيقية. |
-| **2. اللطمية الاستوديوية الحديثة** | `--genre latmiya --latmiya-style modern_studio` | لطم صدري عميق باليد/الاستوديو (`56–76 BPM` على `Kurd / Nahawand / Saba Zamzam / Lami`) مع **مرافقة موسيقية حزينة وقورة وخلفية جوّية دافئة** (`NC96`-آمنة مع نواهي الأسلوب والإيقاع الراقص). لا تُحمّل قفل الأكابيلا الخالصة؛ تحمي الآلات الوترية والنفخية الوقورة من حظر البيانو مع حظر إيقاعات البوب/الدرامز (`periodicity >= 0.54` أو `LRA < 5.27`). |
-| **3. النعي الحسيني المنبري الحر** | `--genre nai` | أداء فردي شجي مرسل حرّ الوزن (`tempo_mode: free_rubato`, `bpm: null` بدون أي رمز رقمي صفري) على `Saba / Lami / Bayati / Husseini / Sikah` مع سقف `>= 48s` (`6s` ونّة مغلقة الفم + الأبيات + `10s` همهمة متلاشية `NC89`) وفحص الأشكال الخمسة: **الأبوذية، الدارمي، الميمر، الزهيري، والفائزي (`--validate-faizi`)**. |
+| **2. اللطمية الاستوديوية الحديثة** | `--genre latmiya --latmiya-style modern_studio` | لطم صدري عميق باليد/الاستوديو (`56–76 BPM` على `Kurd / Nahawand / Saba Zamzam / Lami`) مع مرافقة موسيقية حزينة وقورة وخلفية جوّية دافئة (`NC96`-آمنة مع نواهي الأسلوب والإيقاع الراقص). تحمي الآلات الوترية والنفخية الوقورة مع حظر إيقاعات البوب/السنيير (`periodicity >= 0.54` أو `LRA < 5.27`). |
+| **3. النعي الحسيني المنبري الحر** | `--genre nai` | أداء فردي شجي مرسل حرّ الوزن (`tempo_mode: free_rubato`, `bpm: null` بدون أي رمز رقمي صفري) على `Saba / Lami / Bayati / Husseini / Sikah` مع سقف `>= 48s` (`6s` ونّة مغلقة + الأبيات + `10s` همهمة متلاشية `NC89`) وفحص الأشكال الخمسة: **الأبوذية، الدارمي، الميمر، الزهيري، والفائزي (`--validate-faizi`)**. |
 | **4. التواشيح والابتهالات والموشحات** | `--genre tawashih \| ibtihalat \| muwashah` | فصحى تراثية خالصة بجدار حماية القاف الفصيحة (`[q]` `NC66`) ومخارج التجويد (`--audit-orthoepy`)، بتجاوب المنشد مع البطانة (`68–84 BPM`) أو الإرسال الحرّ (`Ibtihalat >= 48s`, `bpm: null`). |
-| **5. الإنشاد الإسلامي والمواليد والزفات** | `--genre nasheed --nasheed-style accompanied\|acapella` (و`mawlid\|jalwat\|zafah\|operetta`) | فصل صارم بين **النشيد المصحوب بمرافقة وقورة ودف إطاري (`accompanied`)** و**النشيد الأكابيلا الخالص (`acapella`)** (`78–112 BPM`) بصفر تسرب من لطم الصدر أو نبرة الرثاء والبكاء. |
+| **5. الإنشاد الإسلامي والمواليد والزفات** | `--genre nasheed --nasheed-style accompanied\|acapella` (و`mawlid\|jalwat\|zafah\|operetta`) | فصل صارم بين **النشيد المصحوب بمرافقة وقورة ودف إطاري (`accompanied`)** و**النشيد الأكابيلا الخالص (`acapella`)** (`78–112 BPM`) بصفر تسرب من لطم الصدر أو نبرة الرثاء. |
 
 ---
 
-## 2. التسلسل التنفيذي الموحّد ذو المراحل الخمس على `Lyria 4` و`Flow Music`
+## 2. إعداد خادم `SoundCraft MCP (v0.21.0+)` ومتغيرات البيئة (`.env`)
 
-1. **الخطوة 0 الإلزامية (`0` رصيد) — تهيئة الجلسة + التعليمات المخصصة حسب الجنس + مرجع المقام `48 kHz` (`NC85 / NC90`):**
-   - افتح **`New session`** (`flowmusic.google` / `flowmusic.app`, النموذج = `Lyria 4`)، اضبط **`Memories = OFF`** (`NC64`) و**`Instrumental = OFF`**، والصق التعليمات المطابقة للجنس في `Producer settings -> Instructions`.
-   - ولّد محلياً ملف مرجع `48 kHz` خالياً من الغناء البشري عبر `--export-lyria4-guide-stem` (`3s–307s` — آمن `100%` في `Gemini API` دون خطأ `PROHIBITED_CONTENT`؛ يضخّم قرار `24-EDO` دون لطم صدري في النعي والتوشيح).
-   - أرسل `step_0_preconditioning_prompt_ready` (`"action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE"`) في **`Producer Chat` أولاً** وانتظر تأكيد النقاط الثلاث.
-2. **الخطوة 1 — تدقيق المخارج واللهجات والعروض والتاريخ (`0` رصيد):**
-   - شغّل `--audit-makharij`، `--audit-iraqi-preflight`، `--audit-phonotactics`، `--audit-orthoepy`، `--verify-history`، و`--check-orchestration` (`NC36`).
-   - يُعالج تلقائياً مصائد الفونيمات السبع المكتشفة بمجهر `0.65x` (`NC102`): `<اسم مؤنث> هالليله`، `هالمَكان`، `دُخان`، `مَگطوع`، `وِيّاي`، `يا بو الـ` (مع حفظ `يَبو اليِمّه` و`يَبو السَجّاد`)، و`ما ظَل لي صِيوان`.
-3. **الخطوة 2 — التوليد في تمريرة واحدة (`Lyria 4 Song Plan`, `~45s–5:00`, `<= 28` سطراً):**
-   - تُكتب برومتات `Sound` بالعربية أولاً (`NC95`) بصياغة خالية تماماً من `BANNED_LYRIA_INSTRUMENT_KEYWORDS` (`NC96`) مع نواهي الأسلوب والإيقاع الراقص للأنماط المصحوبة فقط، وبالوسوم القياسية (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]`) بدون أقواس `(...)` خارجية على سطور `[Chorus]` الجماعية (`NC63-B/NC99/NC103`) وبهمهمة مغلقة الفم (`ممم`) في `[Outro]`.
-   - عبر **`Gemini API v1beta` (`timeout >= 300_000` ms, `$0.10/طلب` `GATE 2`)**:
-     - **`Interactions API` (`NC97`):** `POST .../v1beta/interactions` بترويسة `Api-Revision: 2026-05-20` و`store: true` و`response_format: {"type": "audio", "mime_type": "audio/wav"}` وبيانات `inline base64` (احتفاظ 55 يوماً)، مع قراءة جميع عناصر `interaction.steps`.
-     - **`generateContent` REST (`NC98`):** `POST .../v1beta/models/lyria-4:generateContent` مع `"generationConfig": {"responseFormat": {"audio": {"mimeType": "AUDIO_WAV"}}}` فقط، وتمرير `Part.thought_signature` عبر الجولات.
-4. **الخطوة 3 — الفحص السمعي (`1.0x` + `0.65x`) والتقييم السداسي وجراحة المسار الفردي (`NC91 / NC92`):**
-   - افحص الملف كاملاً عبر الأذن (`1.0x` + `atempo=0.65`) و`--audit-six-pillars --genre ...`.
-   - عند الحاجة للتعديل: استخدم `--plan-lyria4-edit` لجراحة مسار واحد في كل جولة (`stem_remove | stem_isolate | stem_swap | stem_add`) أو ترميم الكلمات (`lyric_inpaint` بمدة `10–18s` بترتيب تنازلي `Back-to-Front`) أو التمديد الثلاثي (`outpaint_prepend | outpaint_insert | outpaint_extend`).
-5. **الخطوة 4 — الماسترينغ الاستوديوي الأصلي بدقة `48 kHz` (`21` وضع `DSP`):**
-   - شغّل `karbalaei_studio_master` أو `vocal_pure_master` مع حفظ التردد `48 kHz` وبصمة `SynthID / C2PA` وفق أهداف `streaming` (`-14 LUFS`) و`apple_music` (`-16 LUFS`) و`hires_qobuz` (`-18 LUFS`) و`broadcast_tv` (`-23 LUFS`) وسقف `-1.0 dBTP`.
+### أ) متغيرات البيئة المحلية (`.env` — مضاف إلى `.gitignore` ولا يُرفع أبداً إلى GitHub)
+أنشئ ملف `.env` محلياً في جذر المستودع دون كتابة أي مفاتيح أو مسارات شخصية في الملفات المتعقّبة:
+
+```dotenv
+GEMINI_API_KEY=your_gemini_api_key_here
+SOUNDCRAFT_WORKSPACE_DIR=./scratch/soundcraft
+SOUNDCRAFT_TARGET_LUFS=-14.0
+```
+
+### ب) ربط خادم `SoundCraft MCP` مع Antigravity
+يحتوي ملف [`.mcp/soundcraft_mcp_config.json`](./.mcp/soundcraft_mcp_config.json) على القالب الجاهز لربط كل من خادم `@craft-ai/mcp-server` (`--app soundcraft`) وأداة `soundcraft-cli` مع Antigravity عبر النقل المحلي (`Stdio`) بدقة `48000 Hz`:
+- انسخ الكتلة المطلوبة من `mcpServers` داخل ملف إعداد MCP المحلي لديك مع إبقاء المسارات نسبية (`./scratch/soundcraft`) أو عبر متغيرات البيئة.
+- يُصدّر الأمر `--export-soundcraft-session` ملف جلسة JSON كاملة تحتوي على القنوات التجميعية الأربع (`bus_radood_lead`, `bus_raddada_choir`, `bus_latm_percussion`, `bus_solemn_bed`)، وأتمتة `Bus-send Pan & Mute` للانتقال من النعي/الموال إلى النزلة، وإعداد `Master Limiter` (`-14 / -16 / -18 / -23 LUFS` و`-1.0 dBTP`)، وحزمة أوامر `artcraft` MCP `batch` الجاهزة للتنفيذ.
+
+### ج) الاعتماديات والأدوات الخارجية
+- **الاعتماديات الأساسية في `requirements.txt`:** `numpy`, `scipy`, `praat-parselmouth`, `librosa`, `pylint`, `pytest`, `pytest-cov` (استيراد `parselmouth` و`librosa` مرن عبر `try/except` حتى لا تنكسر البيئة إن لم تُثبتا بعد).
+- **أدوات النظام والـ GPU الاختيارية:**
+  - `ffmpeg` و`ffprobe`: لتشغيل مجهر الفونيمات `0.65x` ومعاينة الفيديو `--render-lyric-preview` وفحص الصوت المضغوط.
+  - `demucs` (+ `torch` مع CUDA لتسريع البطاقة الرسومية): لتشغيل العزل الآمن `--extract-safe-guide` وحذف مسار `vocals` كلياً.
+  - `soundcraft-cli` أو `@craft-ai/mcp-server`: لتنفيذ جلسات `SoundCraft v0.21.0+` محلياً.
 
 ---
 
-## 3. دليل الأوامر القياسية (`Unified CLI Reference`)
+## 3. التسلسل التنفيذي الموحّد ذو المراحل الخمس (`V81.0`)
+
+1. **الخطوة 0 (`0` رصيد) — التهيئة + مرجع المقام الآمن `48 kHz`:**
+   - تهيئة الجلسة (`--build-session-bootstrap`) وقفل التعليمات المخصصة مع `Memories = OFF`.
+   - توليد مرجع مقامي `48 kHz` بلا صوت بشري (`--export-lyria4-guide-stem`) أو عزل مرجع صوتي عبر `Demucs` (`--extract-safe-guide`) مع حذف `vocals.wav` وفحص `validate_instrumental_audio_reference` (`3s–307s`).
+2. **الخطوة 1 — تدقيق المخارج والعروض والتاريخ (`0` رصيد):**
+   - تشغيل `--audit-makharij`، `--audit-iraqi-preflight`، `--audit-phonotactics`، `--audit-orthoepy`، `--verify-history`، و`--check-orchestration`.
+3. **الخطوة 2 — التنفيذ الآلي لـ `Lyria 4` وحلقة الإصلاح (`--execute-lyria4-pipeline`):**
+   - يقفل الخطوة 0 في `scratch/session_state.json`، ويرسل الطلب إلى `Interactions API` (`Api-Revision: 2026-05-20`, `store: true`) أو `generateContent` (`AUDIO_WAV` + `Part.thought_signature`)، ويستخرج ملف `48 kHz` في `scratch/`، وعند فشل الركائز الست يطلق حلقة `Auto-Healing` تلقائياً (`stem_remove` للآلات الدخيلة أو `lyric_inpaint` بترتيب تنازلي `Back-to-Front` بنوافذ `>= 10s`).
+4. **الخطوة 3 — مجهر الفونيمات `0.65x` ومنحنى `Parselmouth 24-EDO` والتقييم السداسي:**
+   - يولّد `--audit-six-pillars` تلقائياً نسخة `_microscope_0.65x.wav` في `scratch/microscope/` ويستخرج منحنى `F0` عبر `Parselmouth` (أو `librosa` / البديل الطيفي) للتحقق من أرباع التون (`24-EDO`) ضد انزلاق `12-TET`.
+5. **الخطوة 4 — الماسترينغ `48 kHz` وجسرا `SoundCraft` و`FilmCraft`:**
+   - تشغيل `karbalaei_studio_master` / `vocal_pure_master` (`48 kHz`، `EBU R128`)، ثم تصدير جلسة `SoundCraft` (`--export-soundcraft-session`) وتصدير ملفات `SRT` و`JSON` بالتشكيل الكامل ووسوم الوقفات (`--export-timed-lyrics`) وفيديو المعاينة (`--render-lyric-preview`).
+
+---
+
+## 4. دليل الأوامر القياسية (`Unified CLI Reference — V81.0`)
 
 ```bash
-# 0. التهيئة المسبقة (0 رصيد) + مرجع المقام 48 kHz
+# 0. التهيئة + مراجع 48 kHz الآمنة (توليد أو عزل Demucs)
 python scripts/hussaini_dsp_montage.py --build-session-bootstrap track_a --dialect iraqi --maqam-drone saba_zamzam --bpm 58
-python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_modern_48k.wav --genre latmiya --latmiya-style modern_studio --maqam-drone kurd --bpm 60 --guide-duration 24
-python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_nai_48k.wav --genre nai --maqam-drone saba --guide-duration 24
+python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem scratch/guide_modern_48k.wav --genre latmiya --latmiya-style modern_studio --maqam-drone kurd --bpm 60 --guide-duration 24
+python scripts/hussaini_dsp_montage.py --extract-safe-guide reference_audio.wav --output scratch/safe_guide_48k.wav
 
-# 1. بناء الحزم عبر الأجناس الخمسة
-python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص القصيدة>" --genre latmiya --latmiya-style traditional_majlis --dialect iraqi --maqam-drone saba_zamzam
+# 1. حزم الأجناس الخمسة والتنفيذ الآلي عبر Lyria 4 API v1beta
 python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص القصيدة>" --genre latmiya --latmiya-style modern_studio --dialect iraqi --maqam-drone kurd
-python scripts/hussaini_dsp_montage.py --build-sacred-package "<أبيات النعي>" --genre nai --dialect iraqi --maqam-drone saba
-python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص التوشيح>" --genre tawashih --dialect fusha --maqam-drone hijaz
-python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص النشيد>" --genre nasheed --nasheed-style accompanied --dialect fusha --maqam-drone bayati
-python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص النشيد>" --genre nasheed --nasheed-style acapella --dialect fusha --maqam-drone rast
+python scripts/hussaini_dsp_montage.py --execute-lyria4-pipeline "<نص القصيدة>" --genre latmiya --latmiya-style traditional_majlis --lyria4-api-mode interactions --pipeline-dry-run
 
-# 2. التحقق اللغوي والعروضي (بما فيه الفائزي) والتكلفة والتشخيص
-python scripts/hussaini_dsp_montage.py --audit-makharij "<نص القصيدة>"
-python scripts/hussaini_dsp_montage.py --audit-orthoepy "<نص فصيح>"
-python scripts/hussaini_dsp_montage.py --validate-faizi "<أبيات الفائزي>"
-python scripts/hussaini_dsp_montage.py --estimate-lyria4-cost 1 2
-python scripts/hussaini_dsp_montage.py --diagnose-lyria-response response.json
-python scripts/hussaini_dsp_montage.py --plan-lyria4-edit "<interaction_id>" stem_remove "drum kit, snare, and strings"
-python scripts/hussaini_dsp_montage.py --plan-lyria4-edit "<interaction_id>" lyric_inpaint "[Bridge]@90-102:<سطر قديم>-><سطر مصحح>"
+# 2. مجهر الفونيمات 0.65x + منحنى Parselmouth 24-EDO + التقييم السداسي
+python scripts/hussaini_dsp_montage.py --render-microscope-065x scratch/take_48k.wav
+python scripts/hussaini_dsp_montage.py --extract-pitch-contour scratch/take_48k.wav --maqam-drone saba
+python scripts/hussaini_dsp_montage.py --audit-six-pillars scratch/take_48k.wav --genre latmiya --latmiya-style modern_studio --maqam-drone kurd --bpm 60
 
-# 3. التقييم السداسي المعاير حسب الجنس والماسترينغ بدقة 48 kHz
-python scripts/hussaini_dsp_montage.py --audit-six-pillars input_48k.wav --genre latmiya --latmiya-style modern_studio --maqam-drone kurd --bpm 60
-python scripts/hussaini_dsp_montage.py --audit-six-pillars nasheed_48k.wav --genre nasheed --nasheed-style accompanied --maqam-drone bayati --bpm 90
-python scripts/hussaini_dsp_montage.py --input approved_48k.wav --output mastered_48k.wav --mode karbalaei_studio_master --replace-ai-percussion --vocal-stacking --tame-lyria-harshness --bpm 58 --platform-target streaming
+# 3. الماسترينغ 48 kHz + جلسة SoundCraft MCP + التشكيل الزمني وفيديو المعاينة
+python scripts/hussaini_dsp_montage.py --input scratch/take_48k.wav --output scratch/master_48k.wav --mode karbalaei_studio_master --replace-ai-percussion --vocal-stacking --tame-lyria-harshness --bpm 58 --platform-target streaming
+python scripts/hussaini_dsp_montage.py --export-soundcraft-session scratch/master_48k.wav --genre latmiya --latmiya-style modern_studio --platform-target streaming
+python scripts/hussaini_dsp_montage.py --export-timed-lyrics "<نص القصيدة>" --input scratch/master_48k.wav --dialect iraqi
+python scripts/hussaini_dsp_montage.py --render-lyric-preview scratch/master_48k.wav --poem-text "<نص القصيدة>" --dialect iraqi
+
+# 4. ملحق الريمكس الوقور والدمج المقامي وضبط العزاء الخارجي (V81.0 Extension)
+python scripts/hussaini_dsp_montage.py --remix-archive-vocal archive_input.wav --maqam-drone saba --style modern_studio --output scratch/remixed_48k.wav
+python scripts/hussaini_dsp_montage.py --mashup-atwar part1_nai.wav part2_nazla.wav --bridge-duration 4.0 --output scratch/mashup_48k.wav
+python scripts/hussaini_dsp_montage.py --restore-outdoor-majlis outdoor_raw.wav --procession-type zanjeel --output scratch/restored_48k.wav
 ```
 
 ---
 
-## 4. الواجهة البرمجية الموحّدة (`Canonical Python API`)
-
-- **عقود `Lyria 4` (`scripts/lyria4_contracts.py`):** `build_lyria4_dual_api_payloads`, `call_lyria4_interactions_api`, `call_lyria4_generate_content_api`, `diagnose_lyria_api_response`, `extract_wav_from_lyria4_response`, `estimate_lyria4_production_cost`, `plan_lyria4_coproduction_edit` (`plan_lyria4_edit`), `validate_lyria4_request_payload`, `validate_instrumental_audio_reference`, `find_banned_lyria_instrument_keywords`.
-- **الأجناس الخمسة وخطة الأغنية (`scripts/sacred_genres.py`):** `load_constitution`, `get_flowmusic_custom_instructions`, `build_session_bootstrap_json` (`build_session_bootstrap`), `build_lyria4_arabic_positive_prompts` (`build_lyria4_genre_prompt`), `build_lyria4_5min_full_song_plan` (`build_lyria4_song_plan`), `build_omni_sacred_vocal_package` (`build_sacred_package`), `select_melodic_fingerprint`, `recommend_tor_and_rhythm_for_poem`, `validate_maqam_orchestration_compatibility`, `validate_spectral_occupancy`.
-- **المخارج والعروض (`scripts/arabic_makharij.py`):** `format_clean_lyrics_for_lyria4`, `audit_iraqi_makharij_and_dialect`, `audit_arabic_singing_phonotactics`, `audit_iraqi_latmiya_preflight`, `audit_fusha_shadda_wasl_and_makharij`, `verify_historical_narratives`, `validate_abudhiyah_jinas`, `validate_darmi_couplet`, `validate_mimar_stanza`, `validate_zuhayri_mawal`, `validate_faizi_stanza`.
-- **الهندسة الصوتية والتقييم (`scripts/dsp_mastering.py` و`scripts/six_pillar_evaluator.py`):** `export_lyria4_instrumental_guide_stem`, `evaluate_six_pillars_hussaini_work`, `resolve_genre_calibration_key`, `audit_latmiya_audio_ground_truth`, `measure_vocal_stability_and_throat_quality`, `measure_vocal_forward_waqar_balance`, `detect_piano_and_pop_snare_transients`, `detect_sustained_synth_pad_and_rush`, `master_lyria_studio_latmiya`, `process_audio_file`, `audit_rendered_audio`.
-
----
-
-## 5. الهيكل المعماري النظيف لمستودع المهارة
+## 5. الهيكل المعماري لمستودع المهارة (`V81.0 LYRIA4-UNIFIED`)
 
 ```text
 hussaini-production-studio/
 ├── SKILL.md                                         # موجّه المهارة (<= 10.5 KB — YAML قياسي + الخطوات 0..4)
-├── VERSION                                          # مصدر الحقيقة للإصدار (V80.0 LYRIA4-UNIFIED)
-├── README.md                                        # الدليل التشغيلي الموحّد
-├── requirements.txt                                 # الاعتماديات (numpy, scipy, pylint, pytest, pytest-cov)
+├── VERSION                                          # مصدر الحقيقة للإصدار (V81.0 LYRIA4-UNIFIED)
+├── README.md                                        # الدليل التشغيلي الموحّد وإعداد MCP و.env
+├── requirements.txt                                 # الاعتماديات (numpy, scipy, praat-parselmouth, librosa, pylint, pytest)
+├── .mcp/
+│   └── soundcraft_mcp_config.json                   # إعداد خادم SoundCraft v0.21.0+ MCP وsoundcraft-cli
 ├── .github/workflows/ci.yml                         # خط التحقق الآلي (Python 3.10 / 3.11 / 3.12)
 ├── scripts/
 │   ├── __init__.py                                  # قراءة VERSION الموحّدة
-│   ├── lyria4_contracts.py                          # عقود v1beta الرسمية (Interactions + generateContent) وجراحة المسارات
+│   ├── lyria4_contracts.py                          # عقود v1beta، منفّذ خط الأنابيب الآلي، وحلقة Auto-Healing
 │   ├── sacred_genres.py                             # معايرة الأجناس الخمسة وخطة Song Plan والـ 19 بصمة
-│   ├── arabic_makharij.py                           # المخارج واللهجات وفحوصات 0.65x ومقاييس النعي الخمسة (incl. Faizi)
-│   ├── dsp_mastering.py                             # معالجة 48 kHz، مراجع المقام المجانية، 21 وضع DSP، EBU R128
-│   ├── six_pillar_evaluator.py                      # التقييم السداسي المعاير حسب الجنس وكواشف الشوائب و24-EDO
+│   ├── arabic_makharij.py                           # المخارج، مقاييس النعي الخمسة، وتصدير SRT/JSON ومعاينة FFmpeg
+│   ├── dsp_mastering.py                             # معالجة 48 kHz، جسر عزل Demucs الآمن، 21 وضع DSP، EBU R128
+│   ├── six_pillar_evaluator.py                      # التقييم السداسي، مجهر 0.65x التلقائي، ومنحنى Parselmouth 24-EDO
+│   ├── soundcraft_bridge.py                         # جسر SoundCraft v0.21.0+ (4 Buses، Pan/Mute Automation، Limiter)
 │   └── hussaini_dsp_montage.py                      # الواجهة الموحدة للـ CLI والـ Python API
-├── references/
-│   ├── hussaini_lyria4_constitution.json            # الدستور الموحّد لـ Lyria 4 (genre_profiles + active/retracted NC)
-│   ├── atwar_maqamat_and_poetry_guide.md            # موسوعة الأطوار والمقامات الـ 15 والبحور الشعرية
-│   ├── radoods_and_khutaba_encyclopedia.md          # موسوعة المدارس التسع للرواديد والخطباء
-│   ├── corpus/                                      # فهرس وتقرير المدونة المرجعية (175 تسجيلاً)
-│   └── modules/                                     # 5 وحدات مرجعية مركّزة (01..05)
+├── references/                                      # الدستور الموحّد، الموسوعات، المدونة (175)، والوحدات (01..05)
 └── tests/
     └── test_hussaini_modules.py                     # اختبارات الوحدات والتكامل والخصوصية (>= 75% تغطية)
 ```

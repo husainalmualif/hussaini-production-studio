@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
-"""Arabic Makharij, Iraqi/Bahrani/Qatifi/Fusha Dialect Lexicons, 0.65x Phoneme Locks & 5 Nai Validators."""
+# pylint: disable=too-many-lines
+"""Arabic Makharij, Iraqi/Bahrani/Qatifi/Fusha Dialect Lexicons, 0.65x Phoneme Locks, 5 Nai Validators & Visual Manifest."""
 
+import json
 import math
+import os
+from pathlib import Path
 import re
+import shutil
+import subprocess
+import wave
 
 from scripts import SKILL_VERSION
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Module 41 & 49: Anti-Slurring Word De-Cliticization & Unmarked Diphthongs
 WORD_SEPARATION_MAP = {
@@ -4636,6 +4645,319 @@ def audit_iraqi_makharij_and_dialect(poem_text: str, auto_heal: bool = False) ->
     }
 
 
+def _format_srt_timestamp(sec: float) -> str:
+    """Format floating seconds as SubRip HH:MM:SS,mmm."""
+    total_ms = max(0, int(round(float(sec) * 1000.0)))
+    hrs, rem = divmod(total_ms, 3600000)
+    mins, rem = divmod(rem, 60000)
+    secs, ms = divmod(rem, 1000)
+    return f"{hrs:02d}:{mins:02d}:{secs:02d},{ms:03d}"
+
+
+def _probe_wav_duration_for_lyrics(audio_path: str) -> float:
+    """Read exact audio duration in seconds from a 48 kHz master WAV (or via ffprobe) strictly read-only."""
+    if not audio_path or not os.path.isfile(audio_path):
+        raise FileNotFoundError(f"Master audio file not found: {audio_path}")
+    if audio_path.lower().endswith(".wav"):
+        with wave.open(audio_path, "rb") as wf:
+            return float(wf.getnframes()) / max(1.0, float(wf.getframerate()))
+    ffprobe_bin = shutil.which("ffprobe")
+    if ffprobe_bin:
+        cmd_probe = [ffprobe_bin, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio_path]
+        out = subprocess.check_output(cmd_probe, stderr=subprocess.DEVNULL, text=True, timeout=20).strip()
+        return max(1.0, float(out))
+    raise ValueError(f"Unable to measure duration of '{audio_path}'; provide WAV or install ffprobe.")
+
+
+def export_timed_lyrics_manifest(
+    poem_text: str,
+    mastered_wav_path: str = None,
+    total_duration_sec: float = None,
+    dialect: str = "iraqi",
+    bpm: float = None,
+    output_dir: str = None,
+    base_name: str = "timed_lyrics",
+) -> dict:
+    """Export synchronized SRT & FilmCraft/FFmpeg JSON manifest with full Tashkeel, pause tags & section cues."""
+    shaped = format_clean_lyrics_for_lyria4(
+        (poem_text or "").replace("\\n", "\n"),
+        dialect=dialect,
+        target_bpm=float(bpm) if bpm else None,
+        preserve_surgical_vowels=True,
+    )
+    clean_lines = [ln.strip() for ln in shaped["clean_lyria4_lyrics"].splitlines() if ln.strip()]
+
+    entries = []
+    cur_section = "[Verse 1]"
+    verse_counter = 0
+    for ln in clean_lines:
+        if ln.startswith("[") and ln.endswith("]"):
+            low_tag = ln.lower()
+            sec_kind = classify_section_tag(ln)
+            if "intro" in low_tag or "مقدمة" in ln or "تمهيد" in ln:
+                cur_section = "[Intro]"
+            elif "outro" in low_tag or "خاتمة" in ln:
+                cur_section = "[Outro]"
+            elif "bridge" in low_tag or "كسرة" in ln or sec_kind in ("bridge", "kasra"):
+                cur_section = "[Bridge]"
+            elif sec_kind in ("chorus", "mustahal") or "مستهل" in ln or "لازمة" in ln or "chorus" in low_tag:
+                cur_section = "[Chorus]"
+            else:
+                verse_counter += 1
+                cur_section = f"[Verse {verse_counter}]"
+            continue
+        dialect_maps = {
+            "iraqi": IRAQI_WORD_SHAPING_MAP,
+            "bahrani": BAHRANI_WORD_SHAPING_MAP,
+            "qatifi": QATIFI_WORD_SHAPING_MAP,
+            "iraqi_bahrani": HYBRID_WORD_SHAPING_MAP,
+        }
+        w_map = dialect_maps.get((dialect or "iraqi").strip().lower(), {})
+        repaired_ln = repair_word_initial_sukun_and_diphthongs(ln)
+        tashkeel_line = shape_words_by_boundary(repaired_ln, w_map) if w_map else repaired_ln
+        has_mid_caesura = ".." in tashkeel_line
+        annotated = re.sub(r"\s*\.\.+\s*", " [pause: 0.4s] ", tashkeel_line).strip()
+        syl_cnt = max(2, int(count_arabic_syllables(tashkeel_line)))
+        pauses = ["[pause: 0.4s]"] if has_mid_caesura else []
+        entries.append(
+            {
+                "section": cur_section,
+                "text_tashkeel": tashkeel_line,
+                "text_with_pauses": annotated,
+                "pause_markers": pauses,
+                "syllable_count": syl_cnt,
+                "weight": float(syl_cnt) + (1.2 if has_mid_caesura else 0.0),
+            }
+        )
+
+    if mastered_wav_path:
+        dur_sec = _probe_wav_duration_for_lyrics(mastered_wav_path)
+    elif total_duration_sec is not None and float(total_duration_sec) > 0.0:
+        dur_sec = float(total_duration_sec)
+    else:
+        bpm_factor = 60.0 / max(45.0, float(bpm or 60.0))
+        dur_sec = max(12.0, sum(e["weight"] * 0.48 * bpm_factor for e in entries) + 6.0)
+
+    intro_pad = min(4.0, 0.10 * dur_sec)
+    outro_pad = min(4.0, 0.10 * dur_sec)
+    active_span = max(1.0, dur_sec - intro_pad - outro_pad)
+    total_weight = sum(e["weight"] for e in entries) or 1.0
+
+    cues = [
+        {
+            "index": 1,
+            "section": "[Intro]",
+            "start_sec": 0.0,
+            "end_sec": round(intro_pad, 3),
+            "text_tashkeel": "[Intro]",
+            "text_with_pauses": "[Intro] [pause: 0.8s]",
+            "pause_markers": ["[pause: 0.8s]"],
+            "syllable_count": 0,
+        }
+    ]
+    cursor = intro_pad
+    prev_sec = "[Intro]"
+    for entry in entries:
+        sec_gap = 0.8 if prev_sec not in ("[Intro]", entry["section"]) else 0.0
+        seg_dur = (entry["weight"] / total_weight) * active_span
+        t_start = min(dur_sec - outro_pad, cursor + min(sec_gap, 0.25 * seg_dur))
+        t_end = min(dur_sec - outro_pad, cursor + seg_dur)
+        if t_end <= t_start:
+            t_end = min(dur_sec, t_start + 0.25)
+        p_tags = list(entry["pause_markers"])
+        if sec_gap > 0.0:
+            p_tags.append("[pause: 0.8s]")
+        cues.append(
+            {
+                "index": len(cues) + 1,
+                "section": entry["section"],
+                "start_sec": round(t_start, 3),
+                "end_sec": round(t_end, 3),
+                "text_tashkeel": entry["text_tashkeel"],
+                "text_with_pauses": entry["text_with_pauses"],
+                "pause_markers": p_tags,
+                "syllable_count": entry["syllable_count"],
+            }
+        )
+        cursor += seg_dur
+        prev_sec = entry["section"]
+
+    cues.append(
+        {
+            "index": len(cues) + 1,
+            "section": "[Outro]",
+            "start_sec": round(max(0.0, dur_sec - outro_pad), 3),
+            "end_sec": round(dur_sec, 3),
+            "text_tashkeel": "[Outro]",
+            "text_with_pauses": "[Outro] [pause: 0.8s]",
+            "pause_markers": ["[pause: 0.8s]"],
+            "syllable_count": 0,
+        }
+    )
+
+    out_root = Path(output_dir).resolve() if output_dir else (_REPO_ROOT / "scratch" / "visual_bridge").resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+    safe_base = re.sub(r"[^\w\-]+", "_", base_name).strip("_") or "timed_lyrics"
+    srt_path = out_root / f"{safe_base}.srt"
+    json_path = out_root / f"{safe_base}.json"
+
+    srt_blocks = []
+    for cue in cues:
+        ts_line = f"{_format_srt_timestamp(cue['start_sec'])} --> {_format_srt_timestamp(cue['end_sec'])}"
+        body = cue["text_tashkeel"] if cue["text_tashkeel"].startswith("[") else f"{cue['section']}\n{cue['text_tashkeel']}"
+        srt_blocks.append(f"{cue['index']}\n{ts_line}\n{body}\n")
+    srt_path.write_text("\n".join(srt_blocks), encoding="utf-8")
+
+    manifest = {
+        "skill_version": SKILL_VERSION,
+        "dialect": dialect,
+        "sample_rate_hz": 48000,
+        "total_duration_sec": round(dur_sec, 3),
+        "mastered_audio_read_only": os.path.abspath(mastered_wav_path) if mastered_wav_path else None,
+        "srt_path": str(srt_path),
+        "json_path": str(json_path),
+        "cue_count": len(cues),
+        "sections_present": sorted({c["section"] for c in cues}),
+        "cues": cues,
+        "filmcraft_command_batch": {
+            "app": "filmcraft",
+            "tool": "command_batch",
+            "arguments": {
+                "steps": [
+                    {
+                        "id": "media_import",
+                        "params": {"paths": [os.path.abspath(mastered_wav_path)] if mastered_wav_path else []},
+                    },
+                    {
+                        "id": "import_captions_srt",
+                        "params": {"path": str(srt_path), "rtl": True, "tashkeel_preserved": True},
+                    },
+                ],
+                "stop_on_error": True,
+            },
+        },
+    }
+    json_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    return manifest
+
+
+def render_lyric_preview_video(
+    mastered_wav_path: str,
+    poem_text: str,
+    output_mp4_path: str = None,
+    dialect: str = "iraqi",
+    bpm: float = None,
+    resolution: str = "1280x720",
+    fps: int = 24,
+) -> dict:
+    """Render a solemn dark-canvas FFmpeg preview MP4 synced to the 48 kHz master and Tashkeel SRT."""
+    if not mastered_wav_path or not os.path.isfile(mastered_wav_path):
+        raise FileNotFoundError(f"Mastered audio file not found: {mastered_wav_path}")
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        raise RuntimeError("FFmpeg is required for --render-lyric-preview.")
+
+    src_audio = Path(mastered_wav_path).resolve()
+    if output_mp4_path:
+        out_mp4 = Path(output_mp4_path).resolve()
+        work_dir = out_mp4.parent
+    else:
+        work_dir = (_REPO_ROOT / "scratch" / "visual_bridge").resolve()
+        out_mp4 = work_dir / f"{src_audio.stem}_lyric_preview.mp4"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    manifest = export_timed_lyrics_manifest(
+        poem_text=poem_text,
+        mastered_wav_path=str(src_audio),
+        dialect=dialect,
+        bpm=bpm,
+        output_dir=str(work_dir),
+        base_name=f"{src_audio.stem}_lyrics",
+    )
+    srt_rel = Path(manifest["srt_path"]).name
+    dur_sec = float(manifest["total_duration_sec"])
+
+    burn_cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        f"color=c=#0b0d12:s={resolution}:r={int(fps)}:d={dur_sec:.3f}",
+        "-i",
+        str(src_audio),
+        "-vf",
+        (
+            f"subtitles={srt_rel}:force_style="
+            "'FontName=Arial,FontSize=24,PrimaryColour=&H00ECE6DC,OutlineColour=&H00101014,"
+            "BackColour=&H800B0D12,Alignment=2,MarginV=48'"
+        ),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-ar",
+        "48000",
+        "-b:a",
+        "192k",
+        "-shortest",
+        str(out_mp4),
+    ]
+    subtitle_mode = "burned_libass_srt"
+    proc = subprocess.run(burn_cmd, cwd=str(work_dir), capture_output=True, text=True, check=False)
+    if proc.returncode != 0 or not out_mp4.is_file() or out_mp4.stat().st_size == 0:
+        subtitle_mode = "embedded_mov_text_srt_fallback"
+        fallback_cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c=#0b0d12:s={resolution}:r={int(fps)}:d={dur_sec:.3f}",
+            "-i",
+            str(src_audio),
+            "-i",
+            str(manifest["srt_path"]),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-ar",
+            "48000",
+            "-b:a",
+            "192k",
+            "-c:s",
+            "mov_text",
+            "-shortest",
+            str(out_mp4),
+        ]
+        subprocess.run(fallback_cmd, cwd=str(work_dir), check=True)
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "output_mp4_path": str(out_mp4),
+        "srt_path": manifest["srt_path"],
+        "json_manifest_path": manifest["json_path"],
+        "duration_sec": round(dur_sec, 3),
+        "resolution": resolution,
+        "fps": int(fps),
+        "subtitle_mode": subtitle_mode,
+        "size_bytes": out_mp4.stat().st_size,
+    }
+
+
 __all__ = [
     "BAHRANI_MARKERS",
     "BAHRANI_WORD_SHAPING_MAP",
@@ -4671,6 +4993,7 @@ __all__ = [
     "de_cliticize_and_separate_words",
     "detect_and_shape_dialect",
     "enforce_collective_estehlal_parentheses",
+    "export_timed_lyrics_manifest",
     "format_ashouri_interactive_ahaat",
     "format_bahrani_antiphonal_faujain",
     "format_clean_lyrics_for_lyria4",
@@ -4680,6 +5003,7 @@ __all__ = [
     "normalize_daad_dhaa_homographs",
     "normalize_demonstrative_hal",
     "normalize_iraqi_orthographic_gaf",
+    "render_lyric_preview_video",
     "repair_word_initial_sukun_and_diphthongs",
     "resolve_dialectal_and_prosodic_tanween",
     "sanitize_poem_decorations",
