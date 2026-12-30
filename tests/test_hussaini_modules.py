@@ -409,6 +409,9 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
         "load_v48_5_constitution",
         "MASTER_SOUND_PROMPTS_V48_5",
         "build_vocal_genre_profile",
+        "enforce_collective_estehlal_parentheses",
+        "audit_legendary_latmiya_pillars",
+        "build_lyria4_genre_prompt",
     )
     for sym in removed_symbols:
         assert not hasattr(hds, sym), f"Removed legacy symbol still exposed on hds: {sym}"
@@ -425,6 +428,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
         ["--plan-chained-replace", "id", "1-12:a->b"],
         ["--build-multipart-package", "x"],
         ["--lyria-model", "lyria-4"],
+        ["--enforce-estehlal", "x"],
     )
     for argv in removed_flags:
         with pytest.raises(SystemExit):
@@ -612,9 +616,14 @@ def test_r3_065x_makharij_phonotactics_historical_and_domain_retention(tmp_path)
     assert hds.normalize_iraqi_orthographic_gaf("انجسم نصين")
     assert hds.normalize_daad_dhaa_homographs("ما ضل")
 
-    assert hds.lint_poem("[المُسْتَهَلّ]\n(يَا إِحْسَينْ إِبْگَلْبِي ..)\n[النَّزْلَة]\nوُگَفِتْ إِعْلَه البَابْ ..")["ready_for_generation"] is True
-    dirty_lint = hds.lint_poem("عُيُونِي بدمعٍ [Chorus]\nhello {json}", stage=2)
+    assert hds.lint_poem("[Chorus]\nيَا إِحْسَينْ إِبْگَلْبِي ..\n[Verse 1]\nوُگَفِتْ إِعْلَه البَابْ ..")["ready_for_generation"] is True
+    echo_lint = hds.lint_poem("[المُسْتَهَلّ]\n(يَا إِحْسَينْ إِبْگَلْبِي ..)\n[النَّزْلَة]\nوُگَفِتْ إِعْلَه البَابْ ..")
+    assert echo_lint["ready_for_generation"] is False
+    assert echo_lint["nc63_chorus_parentheses_echo_violation"] is True
+    assert "(يَا" not in echo_lint["auto_repaired_lyrics"]
+    dirty_lint = hds.lint_poem("عُيُونِي بدمعٍ [Pre-Chorus]\nhello {json}", stage=2)
     assert dirty_lint["ready_for_generation"] is False
+    assert dirty_lint["forbidden_section_tags_detected"] == ["[Pre-Chorus]"]
 
     strict_ok = hds.compute_strict_production_score(9.5, 9.2, critical_verbal_defects=0)
     assert strict_ok["release_ready"] is True
@@ -624,7 +633,6 @@ def test_r3_065x_makharij_phonotactics_historical_and_domain_retention(tmp_path)
     assert hds.audit_iraqi_latmiya_preflight("[Verse 1 Long Header — Test]\nوگفت الخِدِر طَاحَ الماي", target_bpm=58.0)["v64_iraqi_preflight_passed"] is False
     assert hds.audit_arabic_singing_phonotactics("صدرك كسير\nأمسح دماك بدمع\nجسمك بلايا كفن", auto_heal=True)["healed_poem"]
     assert hds.audit_fusha_shadda_wasl_and_makharij("(مُحَمَّدٌ)\nقُلْ، طَه .. الِانْجَازْ جُمعةٍ")["total_issues"] >= 4
-    assert hds.audit_legendary_latmiya_pillars("[المستهل]\n(يا حسين ..)\n[النزلة]\nبگلبي ..")["pillars"]["pillar_3_three_part_architecture"] is True
 
     assert hds.verify_historical_narratives("الطفل رزقه السهم المثلث")["is_historically_clean"] is True
     assert hds.verify_historical_narratives("العباس شرب الماي من الفرات")["is_historically_clean"] is False
@@ -822,8 +830,7 @@ def test_r5_all_21_dsp_modes_48khz_mastering_and_cli(tmp_path, capsys):
         ["--select-fingerprint", "v60_iraqi_karbalaei_pure_saba_zamzam_lami_58bpm"],
         ["--stage-plan", "iraqi"],
         ["--compile-lyrics", "ياحسين يا بويه بچفك عيوني"],
-        ["--lint-poem", "[المُسْتَهَلّ]\n(يَا إِحْسَينْ ..)"],
-        ["--enforce-estehlal", "[المُسْتَهَلّ]\nيَا إِحْسَينْ .."],
+        ["--lint-poem", "[Chorus]\nيَا إِحْسَينْ .."],
         ["--verify-history", "صوت أم البنين يصيح يبن حذلم"],
         ["--validate-abudhiyah", "جفاني الدهر من بعدك يراعي\nوگلبي من الحزن شگگ يراعي\nتظن أنساك يا خويه يراعي\nوحگ دمعي فلا يهدأ شجيه"],
         ["--validate-zuhayri", "سلام\nسلام\nسلام\nنار\nجمار\nمزار\nسلام"],

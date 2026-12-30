@@ -169,7 +169,6 @@ jobs:
           python scripts/hussaini_dsp_montage.py --explain-flowmusic
           python scripts/hussaini_dsp_montage.py --compile-lyrics "ياحسين يا بويه بچفك عيوني بمجلسك بگلبي عالباب العافية وسادة ريش"
           python scripts/hussaini_dsp_montage.py --lint-poem "ياحسين يا خويه شلون قلب وقلبي"
-          python scripts/hussaini_dsp_montage.py --enforce-estehlal "[المُسْتَهَلّ]\nيَا إِحْسَينْ إِبْگَلْبِي .."
           python scripts/hussaini_dsp_montage.py --list-fingerprints
           python scripts/hussaini_dsp_montage.py --select-fingerprint v60_bahrani_cradle_nahawand_kurd_saba_64bpm
           python scripts/hussaini_dsp_montage.py --stage-plan iraqi

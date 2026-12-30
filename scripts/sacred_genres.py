@@ -16,7 +16,6 @@ from scripts.arabic_makharij import (
     audit_single_pass_poem_overload,
     count_arabic_syllables,
     detect_and_shape_dialect,
-    enforce_collective_estehlal_parentheses,
     format_clean_lyrics_for_lyria4,
     format_kasra_three_vertical_lines,
     sanitize_poem_decorations,
@@ -1160,9 +1159,6 @@ def build_lyria4_arabic_positive_prompts(
     }
 
 
-build_lyria4_genre_prompt = build_lyria4_arabic_positive_prompts
-
-
 def _resolve_track_mode(track_mode: str) -> str:
     """Resolve short aliases to canonical 5-band spectral track mode keys."""
     key = (track_mode or "TRACK_A_PURE_ACAPELLA_LATMIYA").strip().upper()
@@ -1646,8 +1642,8 @@ def plan_poem_extend_stages(poem_text, target_method="lyria4_outpaint", bpm=58):
         else:
             body_stanzas = body_stanzas[1:]
 
-    estehlal_block = enforce_collective_estehlal_parentheses(
-        "\n".join(["[المُسْتَهَلّ]"] + [ln if ln.endswith("..") else f"{ln} .." for ln in estehlal_lines])
+    estehlal_block = "\n".join(
+        ["[Chorus]"] + [ln if ln.endswith("..") else f"{ln} .." for ln in estehlal_lines]
     )
     extend_stages = []
     eff_bpm = float(bpm) if bpm and float(bpm) > 0 else 58.0
@@ -3252,7 +3248,6 @@ __all__ = [
     "build_four_stage_latmiya_plan",
     "build_lyria4_5min_full_song_plan",
     "build_lyria4_arabic_positive_prompts",
-    "build_lyria4_genre_prompt",
     "build_lyria4_song_plan",
     "build_multi_tor_melodic_bridge",
     "build_omni_sacred_vocal_package",

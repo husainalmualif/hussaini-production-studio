@@ -2112,12 +2112,6 @@ def _is_pure_estehlal_tag(tag_str):
     return ("مستهل" in clean and "كسر" not in clean) or clean.lower() == "chorus"
 
 
-def _is_kasra_estehlal_tag(tag_str):
-    """Return True if tag is [الكسرة والمستهل]."""
-    clean = re.sub(r"[\[\]\u064B-\u0652]", "", tag_str).strip()
-    return "كسر" in clean and "مستهل" in clean
-
-
 def format_kasra_three_vertical_lines(kasra_lines):
     """Format a Kasra into strictly 3 vertical lines for 3-line Extend windows."""
     if isinstance(kasra_lines, str):
@@ -2148,55 +2142,6 @@ def format_kasra_three_vertical_lines(kasra_lines):
     if header:
         return [header] + three_lines
     return three_lines
-
-
-def enforce_collective_estehlal_parentheses(text):
-    """Wrap all Estehlal choir hemistichs in '(...)' before '..' when classical notation is requested."""
-    blocks = re.split(r"(\[[^\]]+\])", text)
-    if len(blocks) == 1:
-        return text
-
-    out_chunks = []
-    current_tag = ""
-    for chunk in blocks:
-        if chunk.startswith("[") and chunk.endswith("]"):
-            current_tag = chunk
-            out_chunks.append(chunk)
-            continue
-
-        if _is_pure_estehlal_tag(current_tag):
-            lines = chunk.splitlines()
-            wrapped_lines = []
-            for ln in lines:
-                stripped = ln.strip()
-                if not stripped:
-                    wrapped_lines.append(ln)
-                    continue
-                has_dots = stripped.endswith("..")
-                core = stripped[:-2].strip() if has_dots else stripped
-                if not (core.startswith("(") and core.endswith(")")):
-                    core = f"({core})"
-                wrapped_lines.append(f"{core} .." if has_dots else core)
-            out_chunks.append("\n".join(wrapped_lines) + ("\n" if chunk.endswith("\n") else ""))
-        elif _is_kasra_estehlal_tag(current_tag):
-            lines = chunk.splitlines()
-            non_empty_indices = [i for i, ln in enumerate(lines) if ln.strip()]
-            estehlal_idx_set = set(non_empty_indices[-4:]) if len(non_empty_indices) >= 8 else set()
-            wrapped_lines = []
-            for i, ln in enumerate(lines):
-                if i not in estehlal_idx_set:
-                    wrapped_lines.append(ln)
-                    continue
-                stripped = ln.strip()
-                has_dots = stripped.endswith("..")
-                core = stripped[:-2].strip() if has_dots else stripped
-                if not (core.startswith("(") and core.endswith(")")):
-                    core = f"({core})"
-                wrapped_lines.append(f"{core} .." if has_dots else core)
-            out_chunks.append("\n".join(wrapped_lines) + ("\n" if chunk.endswith("\n") else ""))
-        else:
-            out_chunks.append(chunk)
-    return "".join(out_chunks)
 
 
 def _format_tatweel(text_val, use_tatweel=False):
@@ -3413,87 +3358,8 @@ def validate_stage1_iso_syllabic_lock(lines, max_syllable_spread=3):
     }
 
 
-def _check_collective_estehlal_lock(text):
-    """Return True if all [المستهل] lines and final 4 [الكسرة والمستهل] lines are wrapped in (...)."""
-    blocks = re.split(r"(\[[^\]]+\])", text)
-    if len(blocks) == 1:
-        return True
-
-    current_tag = ""
-    for chunk in blocks:
-        if chunk.startswith("[") and chunk.endswith("]"):
-            current_tag = chunk
-            continue
-        non_empty = [ln.strip() for ln in chunk.splitlines() if ln.strip()]
-        if not non_empty:
-            continue
-
-        clean_tag = re.sub(r"[\[\]\u064B-\u0652]", "", current_tag).strip()
-        if "مستهل" in clean_tag and "كسر" not in clean_tag:
-            for ln in non_empty:
-                core = ln[:-2].strip() if ln.endswith("..") else ln
-                if not (core.startswith("(") and core.endswith(")")):
-                    return False
-        elif "كسر" in clean_tag and "مستهل" in clean_tag and len(non_empty) >= 8:
-            for ln in non_empty[-4:]:
-                core = ln[:-2].strip() if ln.endswith("..") else ln
-                if not (core.startswith("(") and core.endswith(")")):
-                    return False
-    return True
-
-
-def audit_legendary_latmiya_pillars(text):
-    """Audit poem against the 5 Golden Pillars & Collective Estehlal Lock."""
-    tags = re.findall(r"\[[^\]]+\]", text)
-    forbidden_tags = [
-        t
-        for t in tags
-        if re.sub(r"[\[\]\s]", "", t).lower() in ("bridge", "pre-chorus", "prechorus", "chorus", "verse")
-    ]
-    classified = [classify_section_tag(t) for t in tags]
-    has_chorus = "chorus" in classified
-    has_verse = "verse" in classified
-
-    blocks = re.split(r"(\[[^\]]+\])", text)
-    first_estehlal_lines = []
-    current_tag = ""
-    for chunk in blocks:
-        if chunk.startswith("[") and chunk.endswith("]"):
-            current_tag = chunk
-            continue
-        if _is_pure_estehlal_tag(current_tag) and not first_estehlal_lines:
-            first_estehlal_lines = [ln.strip() for ln in chunk.splitlines() if ln.strip()]
-
-    hook_short = bool(first_estehlal_lines) and (2 <= len(first_estehlal_lines) <= 6) and all(
-        len(ln.replace("..", "").strip("() ").split()) <= 6 for ln in first_estehlal_lines
-    )
-    collective_locked = _check_collective_estehlal_lock(text)
-    three_part_ok = has_chorus and has_verse and not forbidden_tags
-    no_inline_json = "{" not in text and "}" not in text
-    iso_report = validate_stage1_iso_syllabic_lock(text)
-    vertical_lines = [
-        ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("[")
-    ]
-
-    pillars = {
-        "pillar_1_estehlal_hook": hook_short,
-        "pillar_2_collective_estehlal_parentheses": collective_locked,
-        "pillar_3_three_part_architecture": three_part_ok,
-        "pillar_4_clean_lyrics_channel_no_json": no_inline_json and not forbidden_tags,
-        "pillar_5_iso_syllabic_lock": iso_report["is_stage1_locked"],
-    }
-    return {
-        "all_five_pillars_passed": all(pillars.values()),
-        "pillars": pillars,
-        "collective_estehlal_locked": collective_locked,
-        "forbidden_tags_found": forbidden_tags,
-        "total_vertical_lines": len(vertical_lines),
-        "iso_syllabic_report": iso_report,
-    }
-
-
 def lint_poem(text, stage=1):
-    """Unified QC1-QC35 Poem Linter."""
+    """Unified QC1-QC35 Lyria 4 Poem Linter (NC63-B/NC99 canonical tags & unwrapped chorus)."""
     dialect_report = detect_and_shape_dialect(text)
     tokens_raw = re.findall(r"[^\s\(\)\[\]،.]+", text)
 
@@ -3541,22 +3407,28 @@ def lint_poem(text, stage=1):
     closed_haa_sukun = sorted(set(re.findall(r"\S*[هة]\u0652(?=\s|$|\.\.|[،\)])", text)))
 
     tags = re.findall(r"\[[^\]]+\]", text)
-    forbidden_tags = [
-        t
-        for t in tags
-        if re.sub(r"[\[\]\s]", "", t).lower() in ("bridge", "pre-chorus", "prechorus", "chorus", "verse")
-    ]
-    english_tags = [t for t in tags if re.search(r"[A-Za-z]", t)]
+    commercial_forbidden = ("pre-chorus", "prechorus", "drop", "beat drop", "rap", "guitar solo")
+    canonical_en_rx = re.compile(r"^(?:intro|chorus|bridge|outro|instrumental|verse(?:\s+[1-9])?)$")
+    forbidden_tags = []
+    english_tags = []
+    for t in tags:
+        norm_t = re.sub(r"\s+", " ", t.strip("[]").strip()).lower()
+        if norm_t in commercial_forbidden:
+            forbidden_tags.append(t)
+        elif re.search(r"[A-Za-z]", t) and not canonical_en_rx.match(norm_t):
+            english_tags.append(t)
     text_without_tags = re.sub(r"\[[^\]]+\]", " ", text)
     latin_outside_tags = sorted(set(re.findall(r"[A-Za-z]+", text_without_tags)))
 
     inline_json = "{" in text or "}" in text
-    solo_estehlal_violation = not _check_collective_estehlal_lock(text)
     iso_report = validate_stage1_iso_syllabic_lock(text)
-    repaired_lyrics = enforce_collective_estehlal_parentheses(dialect_report["shaped_lyrics"])
+    repaired_lyrics = format_clean_lyrics_for_lyria4(
+        dialect_report["shaped_lyrics"], strip_chorus_parentheses=True
+    )["clean_lyria4_lyrics"]
 
     orphan_single_word_lines = []
     estehlal_over_4_lines = False
+    nc63_chorus_paren_violation = False
     non_header_lines = []
     blocks_lint = re.split(r"(\[[^\]]+\])", text)
     cur_tag_lint = ""
@@ -3565,8 +3437,13 @@ def lint_poem(text, stage=1):
             cur_tag_lint = chunk_l
             continue
         lines_in_block = [ln.strip() for ln in chunk_l.splitlines() if ln.strip()]
-        if _is_pure_estehlal_tag(cur_tag_lint) and len(lines_in_block) > 4:
-            estehlal_over_4_lines = True
+        if _is_pure_estehlal_tag(cur_tag_lint):
+            if len(lines_in_block) > 4:
+                estehlal_over_4_lines = True
+            for ln_item in lines_in_block:
+                core_ln = ln_item[:-2].strip() if ln_item.endswith("..") else ln_item
+                if core_ln.startswith("(") and core_ln.endswith(")"):
+                    nc63_chorus_paren_violation = True
         for ln_item in lines_in_block:
             if not ln_item.startswith("["):
                 non_header_lines.append(ln_item)
@@ -3592,7 +3469,7 @@ def lint_poem(text, stage=1):
         and not english_tags
         and not latin_outside_tags
         and not inline_json
-        and not solo_estehlal_violation
+        and not nc63_chorus_paren_violation
         and not orphan_single_word_lines
         and not estehlal_over_4_lines
         and not extend_couplet_budget_violation
@@ -3616,7 +3493,7 @@ def lint_poem(text, stage=1):
         "english_section_tags_detected": english_tags,
         "latin_chars_outside_tags_detected": latin_outside_tags,
         "inline_json_in_lyrics": inline_json,
-        "solo_estehlal_violation": solo_estehlal_violation,
+        "nc63_chorus_parentheses_echo_violation": nc63_chorus_paren_violation,
         "orphan_single_word_lines_detected": orphan_single_word_lines,
         "estehlal_over_4_lines_violation": estehlal_over_4_lines,
         "extend_couplet_budget_violation": extend_couplet_budget_violation,
@@ -4984,7 +4861,6 @@ __all__ = [
     "audit_fusha_shadda_wasl_and_makharij",
     "audit_iraqi_latmiya_preflight",
     "audit_iraqi_makharij_and_dialect",
-    "audit_legendary_latmiya_pillars",
     "audit_single_pass_poem_overload",
     "audit_syllable_density",
     "classify_section_tag",
@@ -4992,7 +4868,6 @@ __all__ = [
     "count_arabic_syllables",
     "de_cliticize_and_separate_words",
     "detect_and_shape_dialect",
-    "enforce_collective_estehlal_parentheses",
     "export_timed_lyrics_manifest",
     "format_ashouri_interactive_ahaat",
     "format_bahrani_antiphonal_faujain",

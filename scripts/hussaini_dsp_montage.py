@@ -23,10 +23,10 @@ from scripts.arabic_makharij import (
     QATIFI_WORD_SHAPING_MAP, WORD_INITIAL_SUKUN_REPAIR_MAP, WORD_SEPARATION_MAP,
     audit_arabic_singing_phonotactics, audit_fusha_shadda_wasl_and_makharij,
     audit_iraqi_latmiya_preflight, audit_iraqi_makharij_and_dialect,
-    audit_legendary_latmiya_pillars, audit_single_pass_poem_overload,
+    audit_single_pass_poem_overload,
     audit_syllable_density, classify_section_tag, compute_strict_production_score,
     count_arabic_syllables, de_cliticize_and_separate_words, detect_and_shape_dialect,
-    enforce_collective_estehlal_parentheses, export_timed_lyrics_manifest,
+    export_timed_lyrics_manifest,
     format_ashouri_interactive_ahaat, format_bahrani_antiphonal_faujain,
     format_clean_lyrics_for_lyria4, format_kasra_three_vertical_lines,
     heal_nc21_short_clause_pauses, lint_poem, normalize_daad_dhaa_homographs,
@@ -88,7 +88,7 @@ from scripts.sacred_genres import (
     SACRED_AND_CELEBRATORY_ARTS_TAXONOMY, WAQAR_AND_MODERNIZATION_LAWS,
     analyze_multi_meter_muwashah_structure, build_four_stage_latmiya_plan,
     build_lyria4_5min_full_song_plan, build_lyria4_arabic_positive_prompts,
-    build_lyria4_genre_prompt, build_lyria4_song_plan, build_multi_tor_melodic_bridge,
+    build_lyria4_song_plan, build_multi_tor_melodic_bridge,
     build_omni_sacred_vocal_package, build_sacred_package, build_session_bootstrap,
     build_session_bootstrap_json, get_flowmusic_custom_instructions,
     load_constitution, log_generation_session, plan_poem_extend_stages,
@@ -152,7 +152,6 @@ def parse_args(argv=None):
     parser.add_argument("--compile-lyrics", default=None, help="Compile natural clean Arabic lyrics for Lyria 4 & Makharij")
     parser.add_argument("--lint-poem", default=None, help="Run QC linter on poem text")
     parser.add_argument("--verify-history", default=None, help="Verify poem against Ahl al-Bayt historical narratives")
-    parser.add_argument("--enforce-estehlal", default=None, help="Wrap [المستهل] lines in '(...)' for unison choir")
     parser.add_argument("--list-fingerprints", action="store_true", help="List all 19 Multi-Maqam Melodic Fingerprints")
     parser.add_argument("--select-fingerprint", default=None, help="Select melodic fingerprint key (or 'auto:<poem>')")
     parser.add_argument("--detect-artifacts", default=None, help="Run calibrated Piano & Pop-Snare forensic audit")
@@ -607,15 +606,12 @@ def main(argv=None):
     args = parse_args(argv)
     eff_bpm = _resolved_int_bpm(args.bpm)
 
-    if args.enforce_estehlal is not None:
-        print(enforce_collective_estehlal_parentheses(args.enforce_estehlal.replace("\\n", "\n")))
-    else:
-        payload = _dispatch_simple_payload(args, eff_bpm)
-        if payload is None:
-            payload = _dispatch_poetry_and_package(args, eff_bpm)
-        if payload is None:
-            payload = _dispatch_audio_and_dsp(args, eff_bpm)
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    payload = _dispatch_simple_payload(args, eff_bpm)
+    if payload is None:
+        payload = _dispatch_poetry_and_package(args, eff_bpm)
+    if payload is None:
+        payload = _dispatch_audio_and_dsp(args, eff_bpm)
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -650,10 +646,10 @@ __all__ = [
     "apply_noise_print_restoration", "apply_optical_vocal_compressor", "apply_track01_dammam_eq",
     "apply_vintage_telephone_intro_fx", "apply_vocal_eq", "audit_arabic_singing_phonotactics",
     "audit_fusha_shadda_wasl_and_makharij", "audit_iraqi_latmiya_preflight", "audit_iraqi_makharij_and_dialect",
-    "audit_latmiya_audio_ground_truth", "audit_legendary_latmiya_pillars", "audit_rendered_audio",
+    "audit_latmiya_audio_ground_truth", "audit_rendered_audio",
     "audit_single_pass_poem_overload", "audit_syllable_density", "build_four_stage_latmiya_plan",
     "build_lyria4_5min_full_song_plan", "build_lyria4_arabic_positive_prompts", "build_lyria4_dual_api_payloads",
-    "build_lyria4_genre_prompt", "build_lyria4_song_plan", "build_mashup_transition_automation",
+    "build_lyria4_song_plan", "build_mashup_transition_automation",
     "build_multi_tor_melodic_bridge",
     "build_omni_sacred_vocal_package", "build_rhythm_bed", "build_sacred_package",
     "build_session_bootstrap", "build_session_bootstrap_json", "build_soundcraft_bus_automation",
@@ -663,7 +659,7 @@ __all__ = [
     "compute_tempo_synced_delay_ms", "count_arabic_syllables", "de_cliticize_and_separate_words",
     "derive_auto_healing_plan_from_audit", "detect_and_shape_dialect",
     "detect_extend_restart_loop", "detect_piano_and_pop_snare_transients", "detect_sustained_synth_pad_and_rush",
-    "detect_vocal_onset_offset_samples", "diagnose_lyria_api_response", "enforce_collective_estehlal_parentheses",
+    "detect_vocal_onset_offset_samples", "diagnose_lyria_api_response",
     "estimate_lyria4_production_cost", "estimate_singer_tonic_root_hz", "evaluate_six_pillars_hussaini_work",
     "execute_lyria4_end_to_end_pipeline", "export_lyria4_instrumental_guide_stem",
     "export_mashup_soundcraft_session", "export_soundcraft_session", "export_timed_lyrics_manifest", "extract_24edo_maqam_pitch_contour",
