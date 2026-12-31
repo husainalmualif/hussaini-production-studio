@@ -560,7 +560,7 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
         six_rep = None
         if os.path.isfile(args.route_surgical_rescue):
             if args.route_surgical_rescue.lower().endswith(".json"):
-                six_rep = json.loads(Path(args.route_surgical_rescue).read_text(encoding="utf-8"))
+                six_rep = json.loads(Path(args.route_surgical_rescue).read_text(encoding="utf-8-sig"))
             else:
                 six_rep = evaluate_six_pillars_hussaini_work(
                     args.route_surgical_rescue,
@@ -575,9 +575,9 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
         ear_list = []
         if args.ear_defects_json:
             ear_list = (
-                json.loads(Path(args.ear_defects_json).read_text(encoding="utf-8"))
+                json.loads(Path(args.ear_defects_json).read_text(encoding="utf-8-sig"))
                 if os.path.isfile(args.ear_defects_json)
-                else json.loads(args.ear_defects_json)
+                else json.loads(args.ear_defects_json.lstrip("\ufeff"))
             )
         out = route_surgical_rescue_plan(
             six_pillar_report=six_rep,

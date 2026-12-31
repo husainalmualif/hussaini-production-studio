@@ -2110,12 +2110,13 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
     assert att_lo > raw_lo * 0.75  # < 180 Hz chest-latm preserved intact!
     assert len(list(ro_dir.iterdir())) == 2  # Read-only folder untouched
 
-    # 4. CLI smoke for --route-surgical-rescue, --surgical-chorus-transplant & --surgical-interlude-attenuator
-    assert hds.main([
-        "--route-surgical-rescue",
-        "--ear-defects-json",
-        json.dumps([{"type": "mispronounced_word", "start_sec": 30, "end_sec": 42}, {"type": "leaked_snare_backbeat"}]),
-    ]) == 0
+    # 4. CLI smoke for --route-surgical-rescue (including UTF-8 BOM file), --surgical-chorus-transplant & --surgical-interlude-attenuator
+    bom_defects = tmp_path / "bom_defects.json"
+    bom_defects.write_bytes(
+        b"\xef\xbb\xbf"
+        + json.dumps([{"type": "mispronounced_word", "start_sec": 30, "end_sec": 42}, {"type": "leaked_snare_backbeat"}]).encode("utf-8")
+    )
+    assert hds.main(["--route-surgical-rescue", "--ear-defects-json", str(bom_defects)]) == 0
     assert json.loads(capsys.readouterr().out)["flowmusic_paid_turns_required"] == 1
 
     cli_tr = tmp_path / "surgical_out" / "cli_tr_32f.wav"

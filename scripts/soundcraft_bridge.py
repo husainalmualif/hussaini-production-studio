@@ -383,8 +383,8 @@ def _build_real_soundcraft_batch(
             }
         )
 
-    calls.append({"command": "track.new", "params": {"name": "Master", "kind": "master", "format": "stereo"}})
-    calls.append({"command": "mix.insert", "params": {"track": "Master", "slot": 0, "plugin": "maximizer"}})
+    calls.append({"command": "track.new", "params": {"kind": "master", "format": "stereo"}})
+    calls.append({"command": "mix.insert", "params": {"slot": 0, "plugin": "maximizer"}})
     calls.append({"command": "session.save", "params": {"path": str(scraft_out), "replace": True}})
     calls.append(
         {
