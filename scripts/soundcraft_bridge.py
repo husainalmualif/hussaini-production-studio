@@ -337,19 +337,22 @@ def _build_real_soundcraft_batch(
     bounce_out: Path,
     eff_bit: str,
     clap_vst3_plugins: list = None,
+    ceiling_dbtp: float = -1.0,
 ) -> list:
-    """Compile real SoundCraft v0.21.0 engine commands (session.new -> 32f setup -> buses -> plugins -> bounce)."""
+    """Compile real SoundCraft v0.21.0 8-Stage LRA-safe commands (32f -> gain staging -> EQ/Comp/DeEss -> aux reverb -> transparent ceiling)."""
     calls = [
         {"command": "session.new", "params": {"name": f"{stem_name}_{genre}", "sample_rate": 48000, "bit_depth": 24}},
         {"command": "setup.session", "params": {"bit_depth": eff_bit}},
     ]
     for bus_id in buses:
         calls.append({"command": "mix.new_bus", "params": {"name": bus_id, "format": "stereo"}})
+    calls.append({"command": "mix.new_bus", "params": {"name": "bus_shrine_reverb", "format": "stereo"}})
 
+    active_tracks = [t for t in tracks if t.get("audio_source_path")]
+    is_single_full_mix = len(active_tracks) == 1
     ext_plugins = [str(p).strip() for p in (clap_vst3_plugins or []) if str(p).strip()]
-    for trk in tracks:
-        if not trk.get("audio_source_path"):
-            continue
+
+    for trk in active_tracks:
         t_name = trk["label_ar"]
         calls.append({"command": "track.new", "params": {"name": t_name, "kind": "audio", "format": "stereo"}})
         calls.append(
@@ -358,22 +361,112 @@ def _build_real_soundcraft_batch(
                 "params": {"path": trk["audio_source_path"], "track": t_name, "at": 0, "new_tracks": False},
             }
         )
+        # Stage 1: Gain Staging Input Trim (prevents hot limiting & preserves 6.0-11.5 LU natural LRA)
+        trim_db = -1.5 if is_single_full_mix else -3.5
+        calls.append({"command": "mix.trim", "params": {"tracks": [t_name], "db": trim_db}})
+
         slot_idx = 0
         if trk["target_bus"] == "bus_radood_lead":
-            for plug_id in ("de_esser", "eq_7band"):
-                calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": plug_id}})
-                slot_idx += 1
+            # Stage 2: Subtractive + Velvet Tonal EQ (45 Hz HPF if full mix else 85 Hz, -1.8 dB @ 290 Hz mud, -1.6 dB @ 3.1 kHz glare)
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "eq_7band",
+                        "params": {
+                            "hpf_on": 1.0,
+                            "hpf_freq": 45.0 if is_single_full_mix else 85.0,
+                            "hpf_slope": 1.0,
+                            "low_mid_freq": 290.0,
+                            "low_mid_gain": -1.8,
+                            "low_mid_q": 1.8,
+                            "mid_freq": 1400.0,
+                            "mid_gain": 0.9,
+                            "mid_q": 1.2,
+                            "high_mid_freq": 3100.0,
+                            "high_mid_gain": -1.6,
+                            "high_mid_q": 2.2,
+                            "high_shelf_freq": 9500.0,
+                            "high_shelf_gain": 0.5,
+                        },
+                    },
+                }
+            )
+            slot_idx += 1
+            # Stage 3: Transparent Parallel Glue Compression (preserves natural dynamic LRA >= 6 LU)
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "compressor",
+                        "params": {
+                            "threshold": -18.0,
+                            "ratio": 1.8,
+                            "attack": 18.0,
+                            "release": 140.0,
+                            "knee": 10.0,
+                            "sc_hpf_on": 1.0,
+                            "sc_hpf_freq": 110.0,
+                            "mix": 55.0,
+                        },
+                    },
+                }
+            )
+            slot_idx += 1
+            # Stage 4: Gentle Arabic Sibilance De-Esser (6.8 kHz, max 3.5 dB range)
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "de_esser",
+                        "params": {"freq": 6800.0, "threshold": -24.0, "range": 3.5},
+                    },
+                }
+            )
+            slot_idx += 1
         elif trk["target_bus"] == "bus_latm_percussion":
-            calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": "eq_7band"}})
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "eq_7band",
+                        "params": {
+                            "hpf_on": 1.0,
+                            "hpf_freq": 38.0,
+                            "lpf_on": 1.0,
+                            "lpf_freq": 1000.0,
+                            "low_mid_freq": 280.0,
+                            "low_mid_gain": -2.5,
+                        },
+                    },
+                }
+            )
             slot_idx += 1
         for ext_id in ext_plugins:
             if slot_idx <= 9:
                 calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": ext_id}})
                 slot_idx += 1
+
+        # Stage 6: Aux Shrine Reverb Send ONLY (never double-sum dry signal at 0.0 dB onto parallel bus!)
+        if not is_single_full_mix:
+            calls.append(
+                {
+                    "command": "mix.send",
+                    "params": {"track": t_name, "slot": 0, "bus": trk["target_bus"], "level_db": -6.0},
+                }
+            )
         calls.append(
             {
                 "command": "mix.send",
-                "params": {"track": t_name, "slot": 0, "bus": trk["target_bus"], "level_db": 0.0},
+                "params": {"track": t_name, "slot": 1, "bus": "bus_shrine_reverb", "level_db": -20.0},
             }
         )
         calls.append(
@@ -383,8 +476,18 @@ def _build_real_soundcraft_batch(
             }
         )
 
+    # Stage 8: Master Bus Transparent True-Peak Safety Limiter (threshold=0.0 dB, ceiling=-1.0 dBTP -> zero LRA crush!)
     calls.append({"command": "track.new", "params": {"kind": "master", "format": "stereo"}})
-    calls.append({"command": "mix.insert", "params": {"slot": 0, "plugin": "maximizer"}})
+    calls.append(
+        {
+            "command": "mix.insert",
+            "params": {
+                "slot": 0,
+                "plugin": "maximizer",
+                "params": {"threshold": 0.0, "ceiling": round(float(ceiling_dbtp), 2), "release": 120.0},
+            },
+        }
+    )
     calls.append({"command": "session.save", "params": {"path": str(scraft_out), "replace": True}})
     calls.append(
         {
@@ -473,6 +576,7 @@ def export_soundcraft_session(
         bounce_out=bounce_out,
         eff_bit=eff_bit,
         clap_vst3_plugins=clap_vst3_plugins,
+        ceiling_dbtp=ceiling_dbtp,
     )
 
     scscript_lines = [
@@ -513,8 +617,18 @@ def export_soundcraft_session(
             "target_lufs": target_lufs,
             "true_peak_ceiling_dbtp": ceiling_dbtp,
             "limiter_enabled": True,
+            "lra_preserving_transparent_limiting": True,
+            "target_lra_lu_range": [6.0, 11.5],
             "ebu_r128_meter_enabled": True,
             "bounce_output_path": str(bounce_out),
+        },
+        "eight_stage_mix_metadata": {
+            "stage_1_gain_staging_trim_db": -1.5 if len([t for t in tracks if t.get("audio_source_path")]) == 1 else -3.5,
+            "stage_2_subtractive_eq": "eq_7band (HPF + -1.8 dB @ 290 Hz mud + -1.6 dB @ 3.1 kHz glare)",
+            "stage_3_parallel_comp": "compressor (ratio 1.8:1, threshold -18 dB, mix 55%, sc_hpf 110 Hz)",
+            "stage_4_arabic_deesser": "de_esser (6.8 kHz, threshold -24 dB, range 3.5 dB)",
+            "stage_6_shrine_reverb_aux": "bus_shrine_reverb (-20 dB aux send, zero dry double-summing)",
+            "stage_8_transparent_ceiling": f"maximizer (threshold 0.0 dB, ceiling {ceiling_dbtp:.1f} dBTP, release 120 ms)",
         },
         "artcraft_mcp_batch_payload": {
             "app": "soundcraft",

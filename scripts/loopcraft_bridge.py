@@ -10,7 +10,7 @@ import numpy as np
 from scipy.io import wavfile
 
 from scripts import SKILL_VERSION
-from scripts.dsp_mastering import _write_wav_pcm16, butter_filter
+from scripts.dsp_mastering import _write_wav_pcm16, butter_filter, read_wav_any_depth
 from scripts.soundcraft_bridge import discover_artcraft_cli_binary
 
 LOOPCRAFT_PPQ = 96
@@ -126,7 +126,61 @@ HUSSAINI_LOOPCRAFT_PATTERNS = {
             {"name": "Daf_Tak_Soft", "kind": "daf_tak", "steps": [4, 12, 14], "vel": [0.68, 0.70, 0.56], "pan": 0.08},
         ],
     },
+    "faizi_3_4": {
+        "label_ar": "الطور الفائزي الثلاثي (Faizi 3/4 Elegy)",
+        "default_bpm": 66.0,
+        "beats_per_bar": 3,
+        "beat_unit": 4,
+        "steps_per_bar": 12,
+        "swing": 0.07,
+        "is_chest_latm": True,
+        "channels": [
+            {"name": "Sub_Chest_Thud", "kind": "sub_chest", "steps": [0, 4, 8], "vel": [0.98, 0.82, 0.88], "pan": 0.0},
+            {"name": "Bare_Palm_Body", "kind": "palm_thud", "steps": [0, 4, 8, 11], "vel": [0.80, 0.68, 0.74, 0.52], "pan": 0.0},
+            {"name": "Majlis_Hall_Air", "kind": "body_room", "steps": [0], "vel": [0.56], "pan": 0.0},
+        ],
+    },
+    "muwashah_4_4": {
+        "label_ar": "موشح وتوشيح تراثي (Muwashah 4/4 Frame Pulse)",
+        "default_bpm": 74.0,
+        "beats_per_bar": 4,
+        "beat_unit": 4,
+        "steps_per_bar": 16,
+        "swing": 0.04,
+        "is_chest_latm": False,
+        "channels": [
+            {"name": "Daf_Doum", "kind": "daf_doum", "steps": [0, 8], "vel": [0.90, 0.82], "pan": -0.04},
+            {"name": "Daf_Tak_Soft", "kind": "daf_tak", "steps": [4, 12], "vel": [0.64, 0.66], "pan": 0.06},
+            {"name": "Muted_Frame_Accent", "kind": "frame_soft", "steps": [14], "vel": [0.42], "pan": 0.08},
+        ],
+    },
 }
+
+
+def _load_organic_sample_hit(samples_dir: str, kind: str, sr: int, variant_idx: int = 0) -> np.ndarray | None:
+    """Load an organic GPU-harvested WAV one-shot from samples_dir (round-robin or canonical alias)."""
+    if not samples_dir:
+        return None
+    s_root = Path(samples_dir)
+    if not s_root.is_dir():
+        return None
+    candidates = [
+        s_root / f"{kind}_{variant_idx + 1:02d}.wav",
+        s_root / f"{kind}.wav",
+        s_root / f"organic_hit_{(variant_idx % 4) + 1:02d}.wav",
+        s_root / "latm.wav",
+    ]
+    chosen = next((c for c in candidates if c.is_file()), None)
+    if chosen is None:
+        return None
+    sr_in, mono, _, _ = read_wav_any_depth(str(chosen), return_stereo=False, target_sr=sr)
+    if mono.size < 32:
+        return None
+    if sr_in != sr:
+        n_new = max(32, int(round(len(mono) * (float(sr) / float(sr_in)))))
+        mono = np.interp(np.linspace(0.0, 1.0, n_new), np.linspace(0.0, 1.0, len(mono)), mono)
+    pk = float(np.max(np.abs(mono))) + 1e-12
+    return mono / pk
 
 
 def discover_loopcraft_cli(cli_path: str = None) -> str | None:
@@ -135,7 +189,8 @@ def discover_loopcraft_cli(cli_path: str = None) -> str | None:
 
 
 def _synth_loopcraft_hit(kind: str, sr: int, variant_idx: int = 0) -> np.ndarray:
-    """Synthesize a clean non-lahwi 48 kHz one-shot hit (< 320 Hz for chest-latm, frame resonance for Daf)."""
+    """Physically-modeled multi-layer membrane + cavity + palm-noise hit (10-13 dB organic crest factor)."""
+    rng = np.random.default_rng(8300 + int(variant_idx) * 31)
     jitter = 1.0 + (0.018 * ((variant_idx % 5) - 2))
     dur_map = {
         "sub_chest": 0.24,
@@ -149,30 +204,40 @@ def _synth_loopcraft_hit(kind: str, sr: int, variant_idx: int = 0) -> np.ndarray
     dur = dur_map.get(kind, 0.20)
     n_s = max(64, int(round(dur * sr)))
     t_ax = np.arange(n_s, dtype=np.float64) / float(sr)
+    noise = rng.normal(0.0, 1.0, n_s)
 
     if kind == "sub_chest":
-        f_env = (78.0 * jitter) * np.exp(-t_ax * 19.0) + (52.0 * jitter)
-        sig = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 150.0)) * np.exp(-t_ax * 14.5)
-        return butter_filter(sig, min(180.0, 0.4 * sr), sr, btype="low", order=3)
+        f_env = (84.0 * jitter) * np.exp(-t_ax * 30.0) + (52.0 * jitter)
+        body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 210.0)) * np.exp(-t_ax * 17.0)
+        palm = butter_filter(noise * np.exp(-t_ax * 48.0), [85.0, 210.0], sr, btype="band", order=2)
+        sig = 0.80 * body + 0.34 * palm
+        return butter_filter(sig, min(200.0, 0.4 * sr), sr, btype="low", order=3)
     if kind == "palm_thud":
-        f_env = (168.0 * jitter) * np.exp(-t_ax * 32.0) + (112.0 * jitter)
-        sig = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 220.0)) * np.exp(-t_ax * 22.0)
-        return butter_filter(sig, min(260.0, 0.4 * sr), sr, btype="low", order=3)
+        f_env = (172.0 * jitter) * np.exp(-t_ax * 40.0) + (110.0 * jitter)
+        body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 260.0)) * np.exp(-t_ax * 25.0)
+        skin = butter_filter(noise * np.exp(-t_ax * 58.0), [140.0, 320.0], sr, btype="band", order=2)
+        sig = 0.72 * body + 0.42 * skin
+        return butter_filter(sig, min(290.0, 0.4 * sr), sr, btype="low", order=3)
     if kind == "dammam_low":
-        f_env = (104.0 * jitter) * np.exp(-t_ax * 15.0) + (68.0 * jitter)
-        sig = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 180.0)) * np.exp(-t_ax * 11.0)
-        return butter_filter(sig, min(240.0, 0.4 * sr), sr, btype="low", order=3)
+        f_env = (112.0 * jitter) * np.exp(-t_ax * 22.0) + (66.0 * jitter)
+        body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 200.0)) * np.exp(-t_ax * 14.0)
+        mallet = butter_filter(noise * np.exp(-t_ax * 52.0), [110.0, 280.0], sr, btype="band", order=2)
+        sig = 0.78 * body + 0.36 * mallet
+        return butter_filter(sig, min(260.0, 0.4 * sr), sr, btype="low", order=3)
     if kind == "body_room":
-        sig = np.sin(2.0 * math.pi * (92.0 * jitter) * t_ax) * (1.0 - np.exp(-t_ax * 70.0)) * np.exp(-t_ax * 9.5)
-        return butter_filter(sig, min(220.0, 0.4 * sr), sr, btype="low", order=2)
+        body = np.sin(2.0 * math.pi * (90.0 * jitter) * t_ax) * (1.0 - np.exp(-t_ax * 95.0)) * np.exp(-t_ax * 12.5)
+        hall = butter_filter(noise * np.exp(-t_ax * 16.0), [60.0, 195.0], sr, btype="band", order=2)
+        return butter_filter(0.68 * body + 0.32 * hall, min(230.0, 0.4 * sr), sr, btype="low", order=2)
     if kind == "daf_doum":
-        f_env = (138.0 * jitter) * np.exp(-t_ax * 20.0) + (108.0 * jitter)
-        sig = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 240.0)) * np.exp(-t_ax * 14.0)
-        return butter_filter(sig, min(320.0, 0.4 * sr), sr, btype="low", order=3)
+        f_env = (144.0 * jitter) * np.exp(-t_ax * 26.0) + (106.0 * jitter)
+        body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 250.0)) * np.exp(-t_ax * 16.0)
+        head = butter_filter(noise * np.exp(-t_ax * 50.0), [160.0, 380.0], sr, btype="band", order=2)
+        return butter_filter(0.76 * body + 0.32 * head, min(360.0, 0.4 * sr), sr, btype="low", order=3)
     # daf_tak / frame_soft
-    f_env = (265.0 * jitter) * np.exp(-t_ax * 38.0) + (195.0 * jitter)
-    sig = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 300.0)) * np.exp(-t_ax * 28.0)
-    return butter_filter(sig, min(420.0, 0.4 * sr), sr, btype="low", order=2)
+    f_env = (275.0 * jitter) * np.exp(-t_ax * 42.0) + (192.0 * jitter)
+    body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 320.0)) * np.exp(-t_ax * 32.0)
+    rim = butter_filter(noise * np.exp(-t_ax * 65.0), [240.0, 620.0], sr, btype="band", order=2)
+    return butter_filter(0.68 * body + 0.38 * rim, min(520.0, 0.4 * sr), sr, btype="low", order=2)
 
 
 def _write_wav_float32_or_pcm16(path: Path, sr: int, stereo: np.ndarray, bit_depth: str) -> None:
@@ -199,6 +264,7 @@ def build_hussaini_loopcraft_project(
     bit_depth: str = "32f",
     execute_cli: bool = True,
     cli_path: str = None,
+    samples_dir: str = None,
 ) -> dict:
     """Generate a real LoopCraft .loopscript, .loopproj JSON & 48 kHz 32-bit float Husseini/Nasheed rhythm WAV."""
     style_key = (pattern_style or "traditional_majlis").strip().lower()
@@ -352,11 +418,19 @@ def build_hussaini_loopcraft_project(
     step_dur_sec = (60.0 / eff_bpm) * (4.0 / float(spec["beat_unit"])) / (float(steps_per_bar) / float(spec["beats_per_bar"]))
     total_dur_sec = eff_bars * steps_per_bar * step_dur_sec
     total_hits = 0
+    organic_samples_bound = 0
     if render_engine != "loopcraft-cli":
         n_total = max(sr, int(round((total_dur_sec + 0.35) * sr)))
         mix = np.zeros((n_total, 2), dtype=np.float64)
         for ch in spec["channels"]:
-            bank = [_synth_loopcraft_hit(ch["kind"], sr, v) for v in range(5)]
+            bank = []
+            for v_idx in range(5):
+                org_hit = _load_organic_sample_hit(samples_dir, ch["kind"], sr, v_idx)
+                if org_hit is not None:
+                    bank.append(org_hit)
+                    organic_samples_bound += 1
+                else:
+                    bank.append(_synth_loopcraft_hit(ch["kind"], sr, v_idx))
             pan = float(ch["pan"])
             g_l = math.cos(0.25 * math.pi * (pan + 1.0))
             g_r = math.sin(0.25 * math.pi * (pan + 1.0))
@@ -372,6 +446,8 @@ def build_hussaini_loopcraft_project(
                         mix[i0:i1, 0] += hit_sig[: i1 - i0] * g_l
                         mix[i0:i1, 1] += hit_sig[: i1 - i0] * g_r
                         total_hits += 1
+        if organic_samples_bound > 0:
+            render_engine = "organic_harvested_kit_48k_32f"
         _write_wav_float32_or_pcm16(wav_path, sr, mix, bit_depth="32f" if eff_bits_int == 32 else "16")
     else:
         total_hits = eff_bars * sum(len(c["steps"]) for c in spec["channels"])
@@ -389,6 +465,7 @@ def build_hussaini_loopcraft_project(
         "bit_depth": "32-bit float" if eff_bits_int == 32 else "16-bit PCM",
         "duration_sec": round(total_dur_sec, 3),
         "total_hits_sequenced": int(total_hits),
+        "organic_samples_bound": int(organic_samples_bound),
         "render_engine": render_engine,
         "loopcraft_cli_found": lc_bin is not None,
         "loopcraft_cli_returncode": cli_returncode,

@@ -35,6 +35,7 @@ from scripts.dsp_mastering import (
     compute_tempo_synced_delay_ms,
 )
 from scripts.lyria4_contracts import (
+    BANNED_POP_LAHWI_TOKENS,
     FLOWMUSIC_CUSTOM_INSTRUCTIONS_CELEBRATORY,
     FLOWMUSIC_CUSTOM_INSTRUCTIONS_MODERN_STUDIO,
     FLOWMUSIC_CUSTOM_INSTRUCTIONS_NAI_RUBATO,
@@ -44,7 +45,6 @@ from scripts.lyria4_contracts import (
     FLOWMUSIC_CUSTOM_INSTRUCTIONS_TAWASHIH_FUSHA,
     LYRIA4_MODEL_ID,
     build_lyria4_dual_api_payloads,
-    estimate_lyria4_production_cost,
     find_banned_lyria_instrument_keywords,
     plan_lyria4_coproduction_edit,
 )
@@ -92,6 +92,267 @@ ORCHESTRAL_SIX_FAMILIES_WAQAR = {
         "waqar_rule": "Bendir for heritage Madih/Tawashih; Dammam, Tasa, Timpani & solemn cinematic drums for Mawkib/operetta gravitas; strictly zero club/dance beats.",
     },
 }
+
+MAQAM_AJNAS_AND_MODULATION_GRAPH = {
+    "saba": {
+        "arabic_name": "الصبا",
+        "tonic": "D4",
+        "lower_jins": "Jins Saba on D4 (D-E-half-flat-F-Gb)",
+        "ghammaz": "F4 (overlapping Jins Hijaz on F4) & Bb4 (secondary Ghammaz: Jins Ajam or Nikriz)",
+        "upper_jins": "Jins Hijaz on F4 -> Jins Ajam/Nikriz on Bb4",
+        "quarter_tone_native": True,
+        "verified_modulations": ["hijaz", "ajam", "bayati", "saba_zamzam"],
+        "husseini_affect": "Deepest existential heartbreak, Masra' tragedy, and Minbar Na'i weeping.",
+        "lyria4_modal_cue": "مقام الصبا بأرباع تون أصيلة مع تدرج مقامي عابر على جنس الحجاز في درجة الفا ثم العجم في الجواب والعودة إلى قرار الصبا",
+    },
+    "saba_zamzam": {
+        "arabic_name": "صبا زمزم",
+        "tonic": "D4",
+        "lower_jins": "Jins Saba Zamzam on D4 (D-Eb-F-Gb)",
+        "ghammaz": "F4 (overlapping Jins Hijaz on F4) & Bb4 (Jins Ajam)",
+        "upper_jins": "Jins Hijaz on F4 -> Jins Ajam on Bb4",
+        "quarter_tone_native": False,
+        "verified_modulations": ["lami", "kurd", "hijaz", "saba"],
+        "husseini_affect": "Diminished-4th Karbalaei tragic lament compatible with both pure acapella and solemn bowed studio beds.",
+        "lyria4_modal_cue": "مقام صبا زمزم الحزين بربع منقوص كربلائي ينتقل بسلاسة عبر جنس الحجاز واللامي ثم يرجع لقرار الصبا زمزم",
+    },
+    "bayati": {
+        "arabic_name": "البياتي",
+        "tonic": "D4",
+        "lower_jins": "Jins Bayati on D4 (D-E-half-flat-F-G)",
+        "ghammaz": "G4 (4th degree)",
+        "upper_jins": "Jins Nahawand or Jins Rast on G4",
+        "quarter_tone_native": True,
+        "verified_modulations": ["husseini", "nahawand", "rast", "hijaz", "saba"],
+        "husseini_affect": "Intimate solemn devotion, Faizi elegy, Muthakkal majlis, and spiritual yearning.",
+        "lyria4_modal_cue": "مقام البياتي بأرباع تون شرقية أصيلة يتدرج عبر غماز الصول إلى النهاوند أو الراست ثم يختم بقرار البياتي الدافئ",
+    },
+    "bayati_shuri": {
+        "arabic_name": "البياتي الشوري",
+        "tonic": "D4",
+        "lower_jins": "Jins Bayati on D4 (D-E-half-flat-F-G)",
+        "ghammaz": "G4 (4th degree)",
+        "upper_jins": "Jins Hijaz on G4",
+        "quarter_tone_native": True,
+        "verified_modulations": ["hijaz", "bayati", "kurd", "saba"],
+        "husseini_affect": "Dramatic sorrowful intensity suited to Iraqi Shoor, Bahrani Thulathi, and poignant Nazla.",
+        "lyria4_modal_cue": "مقام البياتي الشوري بجنس بياتي في القرار وجنس حجاز مؤثر على غماز الصول",
+    },
+    "husseini": {
+        "arabic_name": "الحسيني",
+        "tonic": "D4",
+        "lower_jins": "Jins Bayati on D4 (D-E-half-flat-F-G)",
+        "ghammaz": "A4 (5th degree emphasized as melodic focal center)",
+        "upper_jins": "Semi-Jins Husseini on G4 stressing A4 -> Jins Rast on G4",
+        "quarter_tone_native": True,
+        "verified_modulations": ["bayati", "saba", "rast", "suznak"],
+        "husseini_affect": "Noble grieving tension on the 5th degree; flagship for Qatifi Faizi, Dashti, and Ibtihalat.",
+        "lyria4_modal_cue": "مقام الحسيني بإبراز شجن الدرجة الخامسة الروحاني ثم الانحدار الخاشع نحو قرار البياتي",
+    },
+    "lami": {
+        "arabic_name": "اللامي العراقي",
+        "tonic": "D4",
+        "lower_jins": "Jins Lami on D4 (D-Eb-F-G)",
+        "ghammaz": "G4 (4th degree)",
+        "upper_jins": "Jins Kurd on G4 (G-Ab-Bb-C)",
+        "quarter_tone_native": False,
+        "verified_modulations": ["kurd", "saba_zamzam", "bayati", "nahawand"],
+        "husseini_affect": "Signature Southern Iraqi Euphrates & Karbalaei sorrow (zero quarter-tone in primary scale, deep flat-5th Ab gravity).",
+        "lyria4_modal_cue": "مقام اللامي العراقي الجنوبي الأصيل بجنس لامي في القرار وجنس كرد شجي على غماز الصول دون انزلاق غربي",
+    },
+    "kurd": {
+        "arabic_name": "الكرد",
+        "tonic": "D4",
+        "lower_jins": "Jins Kurd on D4 (D-Eb-F-G)",
+        "ghammaz": "G4 (4th degree)",
+        "upper_jins": "Jins Nahawand on G4 (G-A-Bb-C-D)",
+        "quarter_tone_native": False,
+        "verified_modulations": ["nahawand", "hijaz", "ajam", "lami"],
+        "husseini_affect": "Contemporary Modern Studio elegy, warm reflective grief, and orchestral 12-TET compatibility.",
+        "lyria4_modal_cue": "مقام الكرد الرثائي الوجداني يتنقل عبر غماز الصول إلى النهاوند والعجم العاطفي بوقار عميق",
+    },
+    "nahawand": {
+        "arabic_name": "النهاوند",
+        "tonic": "C4",
+        "lower_jins": "Jins Nahawand on C4 (C-D-Eb-F-G)",
+        "ghammaz": "G4 (5th degree)",
+        "upper_jins": "Jins Hijaz or Jins Kurd on G4",
+        "quarter_tone_native": False,
+        "verified_modulations": ["hijaz", "kurd", "ajam", "nawa_athar"],
+        "husseini_affect": "Epic cinematic grief, stately Mahdawi Nasheed, and modern studio bowed-string elegance.",
+        "lyria4_modal_cue": "مقام النهاوند الجليل ينتقل عبر غماز الصول إلى جنس الحجاز أو الكرد بوقار سينمائي دافئ",
+    },
+    "hijaz": {
+        "arabic_name": "الحجاز",
+        "tonic": "D4",
+        "lower_jins": "Jins Hijaz on D4 (D-Eb-F#-G)",
+        "ghammaz": "G4 (4th degree)",
+        "upper_jins": "Jins Nahawand or Jins Rast on G4",
+        "quarter_tone_native": False,
+        "verified_modulations": ["nahawand", "rast", "kurd", "bayati_shuri"],
+        "husseini_affect": "Majestic desert grandeur, Qazwini epics, spiritual Tawashih, and heroic Mawkib openings.",
+        "lyria4_modal_cue": "مقام الحجاز المهيب يتصاعد عبر غماز الصول إلى النهاوند أو الراست التراثي بوقار روحاني",
+    },
+    "hijaz_kar": {
+        "arabic_name": "حجاز كار",
+        "tonic": "C4",
+        "lower_jins": "Jins Hijaz on C4 (C-Db-E-F)",
+        "ghammaz": "G4 (5th degree)",
+        "upper_jins": "Jins Hijaz on G4 (G-Ab-B-C)",
+        "quarter_tone_native": False,
+        "verified_modulations": ["hijaz", "nawa_athar", "nahawand", "kurd"],
+        "husseini_affect": "Heroic Karbala epic, solemn Fusha Mawkib, and dramatic theatrical operetta.",
+        "lyria4_modal_cue": "مقام حجاز كار الملحمي المتماثل بين القرار والجواب بوقار خطابي رصين",
+    },
+    "nawa_athar": {
+        "arabic_name": "نوى أثر",
+        "tonic": "C4",
+        "lower_jins": "Jins Nikriz on C4 (C-D-Eb-F#-G)",
+        "ghammaz": "G4 (5th degree)",
+        "upper_jins": "Jins Hijaz on G4",
+        "quarter_tone_native": False,
+        "verified_modulations": ["nahawand", "hijaz_kar", "hijaz", "kurd"],
+        "husseini_affect": "Poignant Ahsa/Qatif caravan elegy and dramatic nocturnal contemplation.",
+        "lyria4_modal_cue": "مقام نوى أثر الدرامي الشجي بجنس النكريز في القرار وجنس الحجاز في الجواب",
+    },
+    "rast": {
+        "arabic_name": "الراست",
+        "tonic": "C4",
+        "lower_jins": "Jins Rast on C4 (C-D-E-half-flat-F-G)",
+        "ghammaz": "G4 (5th degree)",
+        "upper_jins": "Jins Upper Rast (ascending B-half-flat) or Jins Nahawand (descending Bb) on G4",
+        "quarter_tone_native": True,
+        "verified_modulations": ["suznak", "sikah", "nahawand", "ajam"],
+        "husseini_affect": "Dignified nobility, heritage Tawashih, caravan Hadi, and reverent Mawlid/Zafah.",
+        "lyria4_modal_cue": "مقام الراست الوقور بأرباع التون الشرقية في الدرجة الثالثة والسابعة الصاعدة مع غماز الصول المهيب",
+    },
+    "suznak": {
+        "arabic_name": "السوزناك",
+        "tonic": "C4",
+        "lower_jins": "Jins Rast on C4 (C-D-E-half-flat-F-G)",
+        "ghammaz": "G4 (5th degree)",
+        "upper_jins": "Jins Hijaz on G4 (G-Ab-B-C)",
+        "quarter_tone_native": True,
+        "verified_modulations": ["rast", "hijaz", "husseini", "nahawand"],
+        "husseini_affect": "Classical spiritual Muwashah & Bitanah antiphonal ecstasy.",
+        "lyria4_modal_cue": "مقام السوزناك التراثي بجنس راست في القرار وجنس حجاز روحاني على غماز الصول",
+    },
+    "sikah": {
+        "arabic_name": "السيكاه",
+        "tonic": "E-half-flat4",
+        "lower_jins": "Jins Sikah on E-half-flat4 (E-half-flat-F-G)",
+        "ghammaz": "G4 (3rd degree) & C5 (6th degree)",
+        "upper_jins": "Jins Upper Rast on G4 -> Jins Rast on C5",
+        "quarter_tone_native": True,
+        "verified_modulations": ["rast", "bayati", "saba", "hijaz"],
+        "husseini_affect": "Caravan Hadi, Rukbani captives' march, Abudhiyah pulpit lament, and Qatifi Jalwat.",
+        "lyria4_modal_cue": "مقام السيكاه الأصيل المرتكز على درجة المي نصف بيمول مع انتقالات على غماز الصول والدو",
+    },
+    "ajam": {
+        "arabic_name": "العجم",
+        "tonic": "Bb3 / C4",
+        "lower_jins": "Jins Ajam on tonic (12-TET major tetrachord)",
+        "ghammaz": "5th degree (G4 on C4)",
+        "upper_jins": "Jins Upper Ajam or Jins Nahawand on 5th degree",
+        "quarter_tone_native": False,
+        "verified_modulations": ["nahawand", "rast", "kurd", "sikah"],
+        "husseini_affect": "Noble Mahdawi hopeful Nasheed, dignified Mawlid joy, and brief heroic emotional contrast.",
+        "lyria4_modal_cue": "مقام العجم المهيب الرصين بوقار إنشادي متزن بعيد عن الصخب والابتذال",
+    },
+}
+
+HUSSEINI_PROSODIC_RHYTHM_MATRIX = {
+    "ramal_muthakkal": {
+        "meter_ar": "بحر الرمل / المثقّل الكربلائي",
+        "bpm_range": [54, 66],
+        "time_signature": "4/4",
+        "loopcraft_pattern": "traditional_majlis",
+        "register_arc": "Qarar intimate verse -> Wasat build -> Jawab unison Mustahal -> Qarar Qafla",
+    },
+    "kamil_mawkib": {
+        "meter_ar": "بحر الكامل / الفزاعية والموكب",
+        "bpm_range": [74, 92],
+        "time_signature": "4/4",
+        "loopcraft_pattern": "mawkib_fazzaiya",
+        "register_arc": "Strong Wasat narrative -> commanding Jawab choral refrain",
+    },
+    "rajaz_hamasi_shoor": {
+        "meter_ar": "بحر الرجز / الحماسي والشور",
+        "bpm_range": [112, 138],
+        "time_signature": "4/4",
+        "loopcraft_pattern": "shoor",
+        "register_arc": "High-energy declamatory unison drive with controlled Qa'da breath drops",
+    },
+    "faizi_thulathi": {
+        "meter_ar": "الطور الفائزي / الثلاثي البحراني والقطيفي",
+        "bpm_range": [62, 74],
+        "time_signature": "3/4",
+        "loopcraft_pattern": "faizi_3_4",
+        "register_arc": "Triple-cadence swaying lament on Bayati/Husseini with resonant choral lift",
+    },
+    "zanjeel_processional": {
+        "meter_ar": "الزنجيل العراقي والمشاية",
+        "bpm_range": [70, 82],
+        "time_signature": "4/4",
+        "loopcraft_pattern": "zanjeel",
+        "register_arc": "Steady Dammam-anchored processional stride with solemn narrative clarity",
+    },
+    "bandari_mawkib_6_8": {
+        "meter_ar": "الدرج الموكبي 6/8 الوقور",
+        "bpm_range": [82, 96],
+        "time_signature": "6/8",
+        "loopcraft_pattern": "bandari_6_8",
+        "register_arc": "Rolling compound-duple processional cadence with zero dance-pop styling",
+    },
+    "muwashah_tawashih": {
+        "meter_ar": "الموشح والتوشيح الفصيح",
+        "bpm_range": [68, 84],
+        "time_signature": "4/4",
+        "loopcraft_pattern": "muwashah_4_4",
+        "register_arc": "Antiphonal Solo Munshid (pure Fusha [q]) answered by synchronized Bitanah choir",
+    },
+    "rubato_minbar_nai": {
+        "meter_ar": "النعي المنبري المرسل (أبوذية / دارمي / ميمر / زهيري)",
+        "bpm_range": None,
+        "time_signature": "free_rubato",
+        "loopcraft_pattern": None,
+        "register_arc": "Unmeasured solo vocal arc: 6s closed-mouth Wannah -> Qarar -> Jawab climax -> Qarar decay",
+    },
+}
+
+HUSSEINI_4LAYER_ONTOLOGY = {
+    "layer_1_radood_solo": {
+        "role": "Sovereign Center Foreground Lead Vocal (Mono-Locked)",
+        "spatial_position": "Center (pan 0.0), upfront clarity (+3.5 to +6.5 dB over accompaniment)",
+        "spectral_focus": "85 Hz HPF, warm 120-200 Hz chest body, cut 220-380 Hz mud, tame 2.2-3.8 kHz glare, De-Ess 5.5-8.5 kHz",
+    },
+    "layer_2_raddada_choir": {
+        "role": "100% Time-Aligned Unison Male Congregation / Bitanah Choir",
+        "spatial_position": "Balanced stereo image (width 0.35-0.55, Mawkib mono-safe correlation >= +0.35)",
+        "spectral_focus": "90-120 Hz HPF, zero delayed canon echo, sidechain-ducked -2.5 to -3.5 dB beneath solo lead",
+    },
+    "layer_3_rhythmic_pulse": {
+        "role": "Organic Bare-Palm Chest-Latm / Dammam (< 360 Hz) or Traditional Frame Daf",
+        "spatial_position": "Mono sub-anchor (< 180 Hz strictly centered, organic crest factor 10-13 dB)",
+        "spectral_focus": "50-180 Hz resonant thud body, sidechain-carving bass/bed at 4:1-6:1, zero pop backbeat snares",
+    },
+    "layer_4_atmospheric_modal_bed": {
+        "role": "Human Ahaat/Zannah Drone (Pure Majlis) or Solemn Non-Lahwi Bowed/Ney Accompaniment (Modern Studio / Nasheed)",
+        "spatial_position": "Wide lush hall depth with Mid-Side Reverb EQ (100-400 Hz Side HPF, 28-36 ms Pre-delay)",
+        "spectral_focus": "Subservient emotional cushion preserving full-track dynamic breathing (LRA 6.0-11.5 LU)",
+    },
+}
+
+
+def get_maqam_modulation_blueprint(maqam: str = "saba") -> dict:
+    """Return MaqamWorld-verified Jins, Ghammaz pivot, quarter-tone status, and valid modulations."""
+    key = (maqam or "saba").strip().lower()
+    if key not in MAQAM_AJNAS_AND_MODULATION_GRAPH:
+        key = "saba"
+    info = dict(MAQAM_AJNAS_AND_MODULATION_GRAPH[key])
+    info["maqam_key"] = key
+    info["is_12tet_orchestral_safe"] = key in ORCHESTRAL_12TET_SAFE_MAQAMS
+    return info
 
 QARID_AND_POPULAR_ATWAR = {
     "qarid_classical_fusha": {
@@ -766,7 +1027,7 @@ MAQAM_LYRIA4_ADHERENCE_MATRIX = {
         "audio_reference_policy": "recommended_48khz_guide_stem",
         "atwar": ["النعي الحسيني", "المصرع", "الدشتي الباكي"],
         "modulation_targets": ["hijaz", "ajam", "bayati"],
-        "guidance": "Attach a 0-credit 48 kHz vocal-free 24-EDO Saba guide stem (--export-lyria4-guide-stem) to lock authentic quarter-tone pitch centers in Lyria 4.",
+        "guidance": "Attach a clean 48 kHz vocal-free 24-EDO Saba guide stem (--export-lyria4-guide-stem) to lock authentic quarter-tone pitch centers in Lyria 4.",
     },
     "sikah": {
         "quarter_tone": True,
@@ -926,30 +1187,15 @@ def build_lyria4_arabic_positive_prompts(
     structure_outline: str = "[Intro] -> [Chorus] -> [Verse 1] -> [Bridge] -> [Chorus] -> [Outro]",
     target_duration_str: str = "02:50",
 ) -> dict:
-    """Build NC96-clean Arabic-first Lyria 4 Sound prompts across all 5 sacred genres (rubato free of numeric zero-BPM, zero banned instrument nouns)."""
+    """Build Arabic-first Lyria 4 Sound prompts across all 5 sacred genres with MaqamWorld Ghammaz arcs & scoped NC96."""
     g_key = (genre or "latmiya").strip().lower()
     d_key = (dialect or "iraqi").strip().lower()
     st_key = (latmiya_style or "traditional_majlis").strip().lower()
     ns_key = (nasheed_style or "accompanied").strip().lower()
-    mq_map_ar = {
-        "saba": "الصبا",
-        "saba_zamzam": "صبا زمزم",
-        "lami": "اللامي العراقي",
-        "bayati": "البياتي",
-        "bayati_shuri": "البياتي الشوري",
-        "husseini": "الحسيني",
-        "hijaz": "الحجاز",
-        "hijaz_kar": "حجاز كار",
-        "kurd": "الكرد",
-        "nahawand": "النهاوند",
-        "nawa_athar": "نوى أثر",
-        "sikah": "السيكاه",
-        "rast": "الراست",
-        "suznak": "السوزناك",
-        "ajam": "العجم",
-    }
     mq_key = (maqam or "saba_zamzam").strip().lower()
-    mq_ar = mq_map_ar.get(mq_key, mq_key.replace("_", " "))
+    mq_bp = get_maqam_modulation_blueprint(mq_key)
+    mq_ar = mq_bp["arabic_name"]
+    mq_cue = mq_bp["lyria4_modal_cue"]
     dialect_ar = (
         "باللهجة العراقية الكربلائية الجنوبية الأصيلة"
         if d_key in ("iraqi", "iraqi_bahrani")
@@ -990,28 +1236,33 @@ def build_lyria4_arabic_positive_prompts(
             ),
         }
 
+    allow_orch = (
+        (g_key == "latmiya" and st_key == "modern_studio")
+        or (g_key == "nasheed" and ns_key == "accompanied")
+        or g_key == "operetta"
+    )
+
     if g_key == "latmiya" and st_key == "modern_studio":
         bpm_val = max(56, eff_bpm or 60)
         base_ar = (
             f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين نبض لطم الصدر البشري العميق وخلفية موسيقية حزينة وقورة — "
-            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية ونطق عراقي دقيق، بأداء رثائي كربلائي خاشع على مقام "
-            f"{mq_ar} والنهاوند والبياتي يتدرج بوقار من سرد حزين دافئ في طبقة القرار خلال النزلات إلى انكسار نعي هامس دامع "
-            f"في الكسرة وذروة وجدانية جماعية في المستهل، مع مرافقة موسيقية حزينة وقورة (warm low bowed orchestral "
-            "accompaniment, mournful reed ney, subtle atmospheric dark harmonic bed, deep bare-palm chest-latm thud) "
-            f"بسرعة {bpm_val} BPM، بصوت رادود عراقي باريتون دافئ جهوري مهيمن بوضوح في المقدمة (Male Baritone lead vocal) "
-            "بثبات طبقة راسخ وبلا صراخ حاد، مع ترديد جماعي رجالي متزامن 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع "
-            "المستهل بما فيها المستهل الختامي دون أي صيحات إيكو متأخرة، وصدى قبة استوديوية حسينية واسعة، وتنتهي بهمهمة "
-            f"شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام؛ avoid upbeat dance grooves, fast club tempo, commercial pop "
-            f"styling, bright celebratory rhythms, or autotune pop phrasing. المدة المستهدفة: {target_duration_str}. "
-            f"Structure: {structure_outline}"
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية ونطق دقيق، تبدأ بهدوء خاشع مع تنفّس قصير ثم تتدرج بوقار "
+            f"عبر {mq_cue} من قرار دافئ حميمي في النزلات إلى انكسار نعي هامس دامع في الكسرة وذروة وجدانية جماعية في الجواب خلال "
+            f"المستهل، مع مرافقة موسيقية حزينة وقورة (legato cello and low bowed strings, mournful breathy ney, subtle atmospheric "
+            f"dark harmonic bed, organic deep bare-palm chest-latm thud) بسرعة {bpm_val} BPM، بصوت رادود باريتون دافئ جهوري مهيمن "
+            "بوضوح في المقدمة المركزية (Male Baritone lead vocal) بثبات طبقة راسخ وتنفس حجابي متزن وبلا صراخ حاد، مع ترديد ردّادة "
+            "رجالية متزامنة 100% بصوت واحد في جميع مقاطع المستهل بما فيها المستهل الختامي دون أي صيحات إيكو متأخرة، وصدى قبة حسينية "
+            "متسعة بمدى ديناميكي حي يتنفس (6-10 LU) وتنتهي بهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام؛ avoid upbeat "
+            f"dance grooves, fast club tempo, commercial pop backbeats, commercial pop styling, or autotune phrasing. المدة المستهدفة: "
+            f"{target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
             f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين نبض لطم الصدر البشري العميق بسرعة {bpm_val} BPM "
             f"وخلفية موسيقية حزينة وقورة على قرار مقام {mq_ar} في هذا المرجع الصوتي — تُؤدَّى {dialect_ar} بمخارج حروف "
-            "عربية صافية (warm low bowed orchestral accompaniment, mournful reed ney, subtle atmospheric dark harmonic bed, "
-            "deep bare-palm chest-latm thud) بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) "
-            "مع ترديد ردّادة رجالية متزامنة 100% بصوت واحد في جميع مقاطع المستهل دون أي صيحات إيكو متأخرة، وختام همهمة "
-            "شفاه مطبقة مغلقة الفم تتلاشى للصمت التام؛ avoid upbeat dance grooves, fast club tempo, or commercial pop "
+            f"عربية صافية عبر {mq_cue} (legato cello and low bowed strings, mournful breathy ney, subtle atmospheric dark "
+            "harmonic bed, organic deep bare-palm chest-latm thud) بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone "
+            "lead vocal) مع ترديد ردّادة رجالية متزامنة 100% بصوت واحد في جميع مقاطع المستهل دون أي صيحات إيكو متأخرة، وختام همهمة "
+            "شفاه مطبقة مغلقة الفم تتلاشى للصمت التام؛ avoid upbeat dance grooves, commercial pop backbeats, or commercial pop "
             f"styling. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key == "latmiya":
@@ -1019,22 +1270,22 @@ def build_lyria4_arabic_positive_prompts(
         base_ar = (
             f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
             f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع تقتصر كلياً على الحناجر البشرية ونبض لطم الصدور باليد حصراً، "
-            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية واضحة ونطق عراقي أصيل متقن، بطور رثائي كربلائي شجي على مقام {mq_ar} "
-            "ومقام اللامي العراقي الحزين بأرباع تون صوتية بشرية أصيلة تتدرج بخشوع من طبقة القرار الدافئة في النزلات إلى مستهل جماعي "
-            f"مهيب وانكسار نعي هامس باكي النبرة في الكسرة، على نبض لطم صدر بشري عميق ومكتوم باليد منخفض التردد بلا تصفيق كفوف حاد وبلا نقرات عالية التردد فقط بسرعة {bpm_val} BPM، بصوت رادود "
-            "باريتون دافئ جهوري راسخ الطبقة في المقدمة (Male Baritone lead vocal) بلا صراخ حاد، مع ردّادة رجالية جماعية "
-            "متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع المستهل بما فيها المستهل الختامي دون أي صيحات إيكو متأخرة "
-            "أو تداخل خلفي، وزَنّة قرار بشرية هادئة بالحناجر فقط، وصدى قبة حسينية كربلائية واسعة مهيبة، وتنتهي بهمهمة شفاه مطبقة "
-            f"مغلقة الفم (ممم) تتلاشى للصمت التام بلا مدّ مفتوح الفم وبلا أي كلمات مضافة. المدة المستهدفة: {target_duration_str}. "
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية واضحة ونطق أصيل متقن، تبدأ بتمهيد هادئ وزنة بشرية خاشعة ثم تتدرج "
+            f"عبر {mq_cue} من طبقة القرار الدافئة في النزلات إلى وقفة تنفّس قصيرة فمستهل جماعي مهيب في الجواب وانكسار نعي هامس "
+            f"في الكسرة، على نبض لطم صدر بشري عميق ومكتوم باليد منخفض التردد بلا تصفيق كفوف حاد وبلا نقرات عالية التردد فقط "
+            f"بسرعة {bpm_val} BPM، بصوت رادود باريتون دافئ جهوري راسخ الطبقة في المقدمة المركزية (Male Baritone lead vocal) بلا صراخ حاد، "
+            "مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع المستهل بما فيها المستهل الختامي دون "
+            "أي صيحات إيكو متأخرة أو تداخل خلفي، وزَنّة قرار بشرية هادئة بالحناجر فقط، وصدى قبة حسينية كربلائية واسعة بمدى ديناميكي "
+            f"طبيعي رحب، وتنتهي بهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام بلا كلمات مضافة. المدة المستهدفة: {target_duration_str}. "
             f"Structure: {structure_outline}"
         )
         ref_ar = (
             f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
-            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ونبض لطم الصدر البشري المكتوم باليد منخفض التردد بلا تصفيق كفوف حاد وبلا نقرات عالية التردد بسرعة {bpm_val} BPM في هذا المرجع الصوتي، "
-            f"أدِّ لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بالحناجر البشرية وحدها {dialect_ar} ومخارج حروف عربية واضحة، "
-            "بصوت رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد في جميع "
-            "مقاطع المستهل دون أي صيحات إيكو متأخرة، وانكسار نعي لامي هامس في الكسرة، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام. "
-            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ونبض لطم الصدر البشري المكتوم باليد منخفض التردد بسرعة {bpm_val} BPM "
+            f"في هذا المرجع الصوتي، أدِّ لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بالحناجر البشرية وحدها {dialect_ar} "
+            f"عبر {mq_cue} بصوت رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% "
+            "بصوت واحد في جميع مقاطع المستهل دون أي صيحات إيكو متأخرة، وانكسار نعي هامس في الكسرة، وختام همهمة شفاه مطبقة مغلقة الفم "
+            f"تتلاشى للصمت التام. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key in ("nai", "ibtihalat"):
         is_ibt = g_key == "ibtihalat"
@@ -1051,7 +1302,7 @@ def build_lyria4_arabic_positive_prompts(
         base_ar = (
             f"أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied solo human vocal a cappella) — "
             f"{title_kind} يُؤدَّى بالحنجرة البشرية المنفردة وحدها {dialect_ar} ومخارج حروف عربية واضحة متقنة "
-            f"على مقام {mq_ar} بأرباع تون صوتية حزينة، يبدأ بتمهيد ونّة همهمة شفاه مطبقة مغلقة الفم لمدة 6 ثوانٍ بلا كلمات، ثم أداء "
+            f"عبر {mq_cue}، يبدأ بتمهيد ونّة همهمة شفاه مطبقة مغلقة الفم لمدة 6 ثوانٍ بلا كلمات، ثم أداء "
             "فردي منبري مرسل حرّ الوزن بدون إيقاع منتظم (free-meter unmeasured rubato recitative without steady rhythmic pulse) "
             "بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) يتدرج من القرار إلى الجواب ثم يعود للقرار وينتهي بتلاشٍ همهمي "
             "مغلق الفم (ممم) لمدة 10 ثوانٍ إلى الصمت التام بلا أي كلمات مضافة، مع صدى قبة روحانية خاشعة"
@@ -1060,8 +1311,8 @@ def build_lyria4_arabic_positive_prompts(
         ref_ar = (
             f"أكابيلا صوتية بشرية فردية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied solo human vocal a cappella) — "
             f"اعتماداً على قرار مقام {mq_ar} الحرّ في هذا المرجع الصوتي الخالي من الإيقاع، قدّم {title_kind} بالحنجرة البشرية المنفردة "
-            f"وحدها {dialect_ar} ومخارج حروف عربية ناصعة بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) بأداء مرسل حرّ الوزن "
-            f"بدون إيقاع منتظم (free-meter rubato recitative){fusha_neg}، وينتهي بتلاشٍ همهمي مغلق الفم إلى الصمت التام. "
+            f"وحدها {dialect_ar} ومخارج حروف عربية ناصعة عبر {mq_cue} بصوت باريتون دافئ شجي في المقدمة (Male Baritone solo vocal) "
+            f"بأداء مرسل حرّ الوزن بدون إيقاع منتظم (free-meter rubato recitative){fusha_neg}، وينتهي بتلاشٍ همهمي مغلق الفم إلى الصمت التام. "
             f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key in ("tawashih", "muwashah"):
@@ -1069,7 +1320,7 @@ def build_lyria4_arabic_positive_prompts(
         base_ar = (
             f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
             f"توشيح وموشح ديني إسلامي تراثي أصيل باللغة العربية الفصحى يقتصر كلياً على الحناجر البشرية وحدها، يُؤدَّى بمخارج تجويد "
-            f"عربية فصيحة ناصعة وقاف فصيحة صافية [q] على مقام {mq_ar} الأصيل بسرعة {bpm_val} BPM، بصوت منشد باريتون "
+            f"عربية فصيحة ناصعة وقاف فصيحة صافية [q] عبر {mq_cue} بسرعة {bpm_val} BPM، بصوت منشد باريتون "
             "جهوري دافئ في المقدمة (Male Baritone lead vocal) مع تجاوب بطانة رجالية متزامنة 100% بصوت واحد في المطلع والقفلة دون "
             "تداخل أو صدى متأخر، وصدى قبة مسجد تراثية واسعة بوقار روحاني خاشع، وينتهي بتلاشٍ همهمي مغلق الفم هادئ نظيف؛ "
             "avoid modern commercial pop phrasing, upbeat dance rhythms, or colloquial dialect drift. "
@@ -1087,7 +1338,7 @@ def build_lyria4_arabic_positive_prompts(
         if ns_key == "acapella":
             base_ar = (
                 f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف وبدون إيقاع (Pure unaccompanied human vocal harmonies a cappella) — نشيد إسلامي وقور "
-                f"يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة على مقام {mq_ar} الأصيل بسرعة {bpm_val} BPM، "
+                f"يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة عبر {mq_cue} بسرعة {bpm_val} BPM، "
                 "بصوت منشد باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) مع هارموني كورال رجالي متزن "
                 "وطبقات صوتية بشرية خالصة في اللازمة، وصدى قاعة روحانية رحبة، وينتهي بتلاشٍ هادئ متقن؛ "
                 "avoid upbeat dance grooves, fast club tempo, commercial pop styling, or autotune pop phrasing. "
@@ -1102,18 +1353,18 @@ def build_lyria4_arabic_positive_prompts(
         else:
             base_ar = (
                 f"نشيد إسلامي وقور وملهم بأداء منشد باريتون متصدر وكورال متزن مع مرافقة موسيقية وقورة وإيقاع دف إطاري — "
-                f"يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة على مقام {mq_ar} الأصيل بسرعة {bpm_val} BPM، "
+                f"يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة متقنة عبر {mq_cue} بسرعة {bpm_val} BPM، "
                 "بصوت منشد باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) وهارموني كورال رجالي متزن "
-                "مع مرافقة موسيقية وقورة (warm low bowed orchestral accompaniment, subtle atmospheric harmonic bed, "
-                "traditional Daf frame pulse) وصدى قاعة روحانية رحبة، وينتهي بتلاشٍ هادئ متقن؛ "
-                "avoid upbeat dance grooves, fast club tempo, commercial pop styling, bright celebratory rhythms, or "
+                "مع مرافقة موسيقية وقورة (legato bowed strings accompaniment, warm breathy ney, subtle atmospheric harmonic bed, "
+                "traditional Daf frame pulse) وصدى قاعة روحانية رحبة بمدى ديناميكي حي، وينتهي بتلاشٍ هادئ متقن؛ "
+                "avoid upbeat dance grooves, fast club tempo, commercial pop backbeats, commercial pop styling, or "
                 f"autotune pop phrasing. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
             )
             ref_ar = (
                 f"اعتماداً على مقام {mq_ar} ونبض {bpm_val} BPM في هذا المرجع الصوتي، ألّف نشيداً إسلامياً وقوراً وملهمًا "
                 f"{dialect_ar} بصوت منشد باريتون دافئ متصدر في المقدمة (Male Baritone lead vocal) وكورال رجالي متزن "
-                "مع مرافقة موسيقية وقورة وإيقاع دف إطاري (warm low bowed orchestral accompaniment, traditional Daf frame pulse)؛ "
-                f"avoid upbeat dance grooves, fast club tempo, or commercial pop styling. المدة المستهدفة: {target_duration_str}. "
+                "مع مرافقة موسيقية وقورة وإيقاع دف إطاري (legato bowed strings accompaniment, traditional Daf frame pulse)؛ "
+                f"avoid upbeat dance grooves, commercial pop backbeats, or commercial pop styling. المدة المستهدفة: {target_duration_str}. "
                 f"Structure: {structure_outline}"
             )
     elif g_key in ("mawlid", "jalwat", "zafah"):
@@ -1124,7 +1375,7 @@ def build_lyria4_arabic_positive_prompts(
             else "أداء إنشادي احتفالي إسلامي وقور ومبهج مع كورال جماعي وإيقاع دف إطاري تراثي"
         )
         base_ar = (
-            f"{pure_note} — يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة على مقام {mq_ar} الأصيل بسرعة {bpm_val} BPM، "
+            f"{pure_note} — يُؤدَّى {dialect_ar} ومخارج حروف عربية واضحة عبر {mq_cue} بسرعة {bpm_val} BPM، "
             "بصوت منشد باريتون جهوري متصدر في المقدمة (Male Baritone lead vocal) وكورال رجالي مبتهج متزن مع traditional Daf "
             "frame pulse وصدى قاعة رحبة؛ avoid upbeat dance grooves, fast club tempo, commercial pop styling, or "
             f"autotune pop phrasing. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
@@ -1137,10 +1388,10 @@ def build_lyria4_arabic_positive_prompts(
     else:
         bpm_val = max(72, eff_bpm or 78)
         base_ar = (
-            f"أوبريت تاريخي إسلامي وقور وملهم باللغة العربية على مقام {mq_ar} بسرعة {bpm_val} BPM — بصوت منشد باريتون "
+            f"أوبريت تاريخي إسلامي وقور وملهم باللغة العربية عبر {mq_cue} بسرعة {bpm_val} BPM — بصوت منشد باريتون "
             "جهوري متصدر في المقدمة (Male Baritone lead vocal) وكورال ملحمي متزن مع مرافقة موسيقية وقورة "
-            "(warm low bowed orchestral accompaniment, subtle atmospheric harmonic bed, stately frame pulse)؛ "
-            "avoid upbeat dance grooves, fast club tempo, commercial pop styling, or autotune pop phrasing. "
+            "(legato orchestral strings, solemn timpani, subtle atmospheric harmonic bed, stately frame pulse)؛ "
+            "avoid upbeat dance grooves, fast club tempo, commercial pop backbeats, commercial pop styling, or autotune pop phrasing. "
             f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
@@ -1152,10 +1403,13 @@ def build_lyria4_arabic_positive_prompts(
     return {
         "sound_arabic_positive": base_ar,
         "sound_with_48khz_guide_stem_ref": ref_ar,
+        "maqam_modulation_blueprint": mq_bp,
+        "dignified_orchestration_authorized": allow_orch,
         "nc96_banned_tokens_found": (
-            find_banned_lyria_instrument_keywords(base_ar)
-            + find_banned_lyria_instrument_keywords(ref_ar)
+            find_banned_lyria_instrument_keywords(base_ar, allow_dignified_orchestration=allow_orch)
+            + find_banned_lyria_instrument_keywords(ref_ar, allow_dignified_orchestration=allow_orch)
         ),
+        "banned_pop_lahwi_tokens_checked": list(BANNED_POP_LAHWI_TOKENS),
     }
 
 
@@ -1203,7 +1457,7 @@ def build_session_bootstrap_json(
     genre: str = "latmiya",
     nasheed_style: str = "accompanied",
 ) -> dict:
-    """Build Mandatory Step-0 Gemini Producer MASTER_STATE Pre-Conditioning JSON (0 Credits, Lyria 4)."""
+    """Build Mandatory Step-0 Gemini Producer MASTER_STATE Pre-Conditioning JSON (Lyria 4 Quality Lock)."""
     g_key = (genre or "latmiya").strip().lower()
     st_key = (latmiya_style or "traditional_majlis").strip().lower()
     ns_key = (nasheed_style or "accompanied").strip().lower()
@@ -1320,7 +1574,7 @@ def build_session_bootstrap_json(
     return {
         "session_bootstrap": {
             "action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE",
-            "credit_cost": "0_CREDITS_STATE_LOCK_ONLY",
+            "stage_purpose": "STATE_LOCK_ONLY_PRECONDITIONING",
             "confirmation_required": "Confirm locked MASTER_STATE rules in 3 concise bullet points and wait for Stage 1 input (DO NOT generate audio yet).",
             "architecture_layer": (
                 "Layer 1 (Gemini Producer MASTER_STATE Context Lock) -> Layer 2 (Lyria 4 Pre-Generation Timestamped Song Plan & 48 kHz Co-Production)"
@@ -1330,15 +1584,17 @@ def build_session_bootstrap_json(
             "genre": g_key,
             "latmiya_style": st_key,
             "nasheed_style": ns_key,
+            "husseini_4layer_ontology": HUSSEINI_4LAYER_ONTOLOGY,
+            "maqam_modulation_blueprint": get_maqam_modulation_blueprint(maqam),
             "custom_instructions_profile": get_flowmusic_custom_instructions(g_key, st_key, ns_key),
             "session_ui_checklist": {
                 "1_new_session": "Open a fresh session on flowmusic.google / flowmusic.app (select Model = Lyria 4)",
                 "2_memories_off": "Set Memories = OFF (NC64 — block cross-session genre/pop bleed)",
                 "3_instrumental_off": "Verify Instrumental = OFF",
                 "4_optional_guide_stem": (
-                    "Optional (NC90, 0 credits): Attach 48 kHz vocal-free 24-EDO Maqam guide WAV (--export-lyria4-guide-stem) to lock quarter-tones & tempo"
+                    "Optional (NC90): Attach clean 48 kHz vocal-free 24-EDO Maqam guide WAV (--export-lyria4-guide-stem) to lock quarter-tones & tempo"
                 ),
-                "5_send_step0_first": "Paste this JSON in Producer Chat FIRST (0 credits) -> wait for 3-bullet confirmation -> then run Compose > Lyrics (Primary NC84)",
+                "5_send_step0_first": "Paste this JSON in Producer Chat FIRST -> wait for 3-bullet confirmation -> then run Compose > Lyrics (Primary NC84)",
             },
             "master_state": {
                 "target_total_duration": target_duration,
@@ -1373,15 +1629,15 @@ def build_session_bootstrap_json(
                 },
                 "five_band_positive_occupancy": spec["bands"],
                 "stage_roadmap": [
-                    "Step 0 (0 credits): INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE — Lock MASTER_STATE in Producer Chat",
-                    "Stage 1 (~45s to 05:00 / 307s Song Plan): GENERATE_INITIAL (<=28 lines in one coherent 48 kHz pass) via Compose > Lyrics (Primary NC84) or Stage-1 JSON using NC96-clean Arabic-first Sound prompt",
-                    "Post-Stage-1 Gate: Full-track 1.0x + 0.65x Ear + --audit-six-pillars -> Lyria 4 Single-Stem Surgery (1 stem/turn NC91) or Back-to-Front >=10s Melody-Preserving Lyric Inpaint (NC42/NC92)",
+                    "Step 0 (Pre-Conditioning Lock): INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE — Lock MASTER_STATE in Producer Chat",
+                    "Stage 1 (~45s to 05:00 / 307s Song Plan): GENERATE_INITIAL (<=28 lines in one coherent 48 kHz pass) via Compose > Lyrics (Primary NC84) or Stage-1 JSON using Arabic-first Sound prompt",
+                    "Post-Stage-1 Gate: Full-track 1.0x + 0.65x Ear + --audit-six-pillars -> Quality-First Routing (Flow Music Inpaint/Stems, GPU Demucs, SoundCraft 32-bit float 8-Stage Mix, or LoopCraft Organic Kit)",
                     "Outpainting (>28-Line Long Poems Only): Prepend intro before 0:00, Insert breakdown, or isolated <=3-line Extend up to 307s (NC17 Lyrics Clear)",
                 ],
             },
             "customize_producer_tips": {
                 "instructions": "Save the genre-appropriate Custom Instructions profile under Flow Music > Customize Producer > Instructions.",
-                "flows": "Save this Step-0 JSON as a reusable /flow shortcut to bootstrap every new session in 0 credits.",
+                "flows": "Save this Step-0 JSON as a reusable /flow shortcut to initialize every new session with consistent acoustic quality.",
                 "memories": "Set Memories = OFF when starting new poems or switching genres/styles to prevent cross-session bleed (NC64).",
             },
         }
@@ -2520,7 +2776,7 @@ def build_lyria4_5min_full_song_plan(
         "target_sample_rate_hz": 48000,
         "inherit_master_state": True,
         "requires_step_0_preconditioning": (
-            "MUST send step_0_preconditioning_prompt_ready in Producer Chat FIRST (0 credits) "
+            "MUST send step_0_preconditioning_prompt_ready in Producer Chat FIRST "
             "and wait for 3-bullet confirmation before sending this Song Plan JSON (NC85)."
         ),
         "verbatim_rewrite_ban": "STRICT_100_PERCENT_VERBATIM_DO_NOT_PARAPHRASE_OR_INVENT_INTRO_OUTRO_WORDS",
@@ -2732,7 +2988,10 @@ def build_omni_sacred_vocal_package(
             auto_heal=False,
         )
         custom_instr = get_flowmusic_custom_instructions("latmiya", st_key, ns_key)
-        nc96_hits = find_banned_lyria_instrument_keywords(song_plan_5min["flow_music_compose_sound"])
+        nc96_hits = find_banned_lyria_instrument_keywords(
+            song_plan_5min["flow_music_compose_sound"],
+            allow_dignified_orchestration=(st_key == "modern_studio"),
+        )
         out_l4 = {
             "skill_version": SKILL_VERSION,
             "lyria_model": LYRIA4_MODEL_ID,
@@ -2744,19 +3003,19 @@ def build_omni_sacred_vocal_package(
             "sacred_wing": "1_elegiac_and_hussaini_arts",
             "dialect": eff_dialect,
             "maqam": eff_maqam,
+            "maqam_modulation_blueprint": get_maqam_modulation_blueprint(eff_maqam),
+            "husseini_4layer_ontology_lock": HUSSEINI_4LAYER_ONTOLOGY,
             "bpm": eff_bpm,
             "tempo_mode": "metered",
             "target_duration": song_plan_5min["estimated_duration"],
             "fits_single_5min_lyria4_pass": song_plan_5min["fits_single_5min_lyria4_pass"],
             "overload_audit": song_plan_5min["overload_audit"],
-            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0),
             "lyria4_guide_stem_cli": (
                 f"python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_{eff_bpm}bpm_48k.wav "
                 f"--genre latmiya --latmiya-style {st_key} --maqam-drone {eff_maqam} --bpm {eff_bpm} --guide-duration 24 --guide-mode style_ref"
             ),
             "step_0_preconditioning_prompt_ready": {
-                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
-                "credit_cost": 0,
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat وانتظر تأكيد الـ 3 نقاط لقفل الجودة)",
                 "lyria_model": LYRIA4_MODEL_ID,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "flow_music_custom_instructions_lock": custom_instr,
@@ -2886,14 +3145,13 @@ def build_omni_sacred_vocal_package(
             "bpm": None,
             "tempo_mode": "free_rubato",
             "target_duration": dur_str,
-            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0),
+            "maqam_modulation_blueprint": get_maqam_modulation_blueprint(eff_maqam),
             "lyria4_guide_stem_cli": (
                 f"python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_rubato_48k.wav "
                 f"--genre nai --maqam-drone {eff_maqam} --guide-duration 24 --guide-mode style_ref"
             ),
             "step_0_preconditioning_prompt_ready": {
-                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
-                "credit_cost": 0,
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat وانتظر تأكيد الـ 3 نقاط لقفل الجودة)",
                 "lyria_model": LYRIA4_MODEL_ID,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "flow_music_custom_instructions_lock": get_flowmusic_custom_instructions("nai"),
@@ -3041,14 +3299,13 @@ def build_omni_sacred_vocal_package(
             "target_duration": dur_str,
             "nc66_fusha_qaf_firewall_active": True,
             "fusha_orthoepy_audit": fusha_audit,
-            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0),
+            "maqam_modulation_blueprint": get_maqam_modulation_blueprint(eff_maqam),
             "lyria4_guide_stem_cli": (
                 f"python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_48k.wav "
                 f"--genre {g_key} --maqam-drone {eff_maqam} {guide_cli_bpm}--guide-duration 24 --guide-mode style_ref"
             ),
             "step_0_preconditioning_prompt_ready": {
-                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
-                "credit_cost": 0,
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat وانتظر تأكيد الـ 3 نقاط لقفل الجودة)",
                 "lyria_model": LYRIA4_MODEL_ID,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "flow_music_custom_instructions_lock": get_flowmusic_custom_instructions(g_key),
@@ -3174,14 +3431,13 @@ def build_omni_sacred_vocal_package(
             "target_duration": dur_str,
             "nc66_fusha_qaf_firewall_active": eff_dialect == "fusha",
             "waqar_laws_enforced": WAQAR_AND_MODERNIZATION_LAWS,
-            "cost_governance_gate2": estimate_lyria4_production_cost(initial_generations=1, edit_turns=0),
+            "maqam_modulation_blueprint": get_maqam_modulation_blueprint(eff_maqam),
             "lyria4_guide_stem_cli": (
                 f"python scripts/hussaini_dsp_montage.py --export-lyria4-guide-stem guide_{eff_maqam}_{eff_bpm}bpm_48k.wav "
                 f"--genre {g_key} --nasheed-style {ns_key} --maqam-drone {eff_maqam} --bpm {eff_bpm} --guide-duration 24 --guide-mode style_ref"
             ),
             "step_0_preconditioning_prompt_ready": {
-                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat بـ 0 رصيد وانتظر تأكيد الـ 3 نقاط)",
-                "credit_cost": 0,
+                "step": "Step 0 — برومت التهيئة المسبقة الإلزامي (الصقه أولاً في Producer Chat وانتظر تأكيد الـ 3 نقاط لقفل الجودة)",
                 "lyria_model": LYRIA4_MODEL_ID,
                 "session_rules": {"new_session": True, "memories": "OFF", "instrumental": "OFF"},
                 "flow_music_custom_instructions_lock": get_flowmusic_custom_instructions(g_key, st_key, ns_key),
@@ -3231,6 +3487,9 @@ build_sacred_package = build_omni_sacred_vocal_package
 __all__ = [
     "COMMON_JINS_GRAPH",
     "FIVE_BAND_SPECTRAL_OCCUPANCY",
+    "HUSSEINI_4LAYER_ONTOLOGY",
+    "HUSSEINI_PROSODIC_RHYTHM_MATRIX",
+    "MAQAM_AJNAS_AND_MODULATION_GRAPH",
     "MAQAM_LYRIA4_ADHERENCE_MATRIX",
     "MASTERWORK_DIRECTION_BLUEPRINTS",
     "MODERN_LATMIYA_FOUR_AXES",
@@ -3255,6 +3514,7 @@ __all__ = [
     "build_session_bootstrap",
     "build_session_bootstrap_json",
     "get_flowmusic_custom_instructions",
+    "get_maqam_modulation_blueprint",
     "load_constitution",
     "log_generation_session",
     "plan_poem_extend_stages",

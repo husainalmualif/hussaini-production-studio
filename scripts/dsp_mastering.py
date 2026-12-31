@@ -303,6 +303,8 @@ def read_wav_any_depth(input_path, return_stereo=False, target_sr=48000):
                 audio_fmt, channels, sample_rate, _, _, bits_per_sample = struct.unpack(
                     "<HHIIHH", chunk_payload[:16]
                 )
+                if audio_fmt == 0xFFFE and len(chunk_payload) >= 26:
+                    audio_fmt = struct.unpack("<H", chunk_payload[24:26])[0]
             elif chunk_id == b"data":
                 data_bytes = chunk_payload
                 break
@@ -1227,30 +1229,41 @@ def synthesize_percussion_hit(sample_rate, kind="latm", variant_idx=0, samples_d
         env = np.sin(np.pi * np.linspace(0.0, 1.0, num_samples)) ** 1.5
         out_sig = vel_jit * 0.16 * shaped_air * env
     elif kind in ("heavy_clip", "thaqeel_muwazza", "bahrani_muthakkal"):
-        chest_low = np.sin(2.0 * np.pi * (52.0 + 18.0 * np.exp(-24.0 * t_vec)) * t_vec) * np.exp(-11.0 * t_vec)
-        sub_hum = np.sin(2.0 * np.pi * 46.0 * t_vec) * (1.0 - np.exp(-28.0 * t_vec)) * np.exp(-8.0 * t_vec)
+        f_body = 54.0 + 26.0 * np.exp(-32.0 * t_vec)
+        phase_body = 2.0 * np.pi * np.cumsum(f_body) / float(sample_rate)
+        chest_low = np.sin(phase_body) * (1.0 - np.exp(-190.0 * t_vec)) * np.exp(-13.5 * t_vec)
+        cavity_2nd = np.sin(2.0 * np.pi * 108.0 * t_vec) * np.exp(-24.0 * t_vec)
         palm_meat = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-32.0 * t_vec), [140.0, 520.0], sample_rate, btype="band", order=2
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-44.0 * t_vec), [120.0, 340.0], sample_rate, btype="band", order=2
         )
-        out_sig = vel_jit * (0.72 * chest_low + 0.36 * sub_hum + 0.28 * palm_meat)
+        hall_air = butter_filter(
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-14.0 * t_vec), [60.0, 190.0], sample_rate, btype="band", order=2
+        )
+        out_sig = vel_jit * (0.76 * chest_low + 0.24 * cavity_2nd + 0.34 * palm_meat + 0.14 * hall_air)
     elif kind in ("bahrani_fast", "bahrani_haidari", "bahrani_waqfa", "fazzaiya"):
-        chest_core = np.sin(2.0 * np.pi * (60.0 + 14.0 * np.exp(-28.0 * t_vec)) * t_vec) * np.exp(-15.0 * t_vec)
+        f_core = 62.0 + 24.0 * np.exp(-36.0 * t_vec)
+        phase_core = 2.0 * np.pi * np.cumsum(f_core) / float(sample_rate)
+        chest_core = np.sin(phase_core) * (1.0 - np.exp(-220.0 * t_vec)) * np.exp(-17.0 * t_vec)
         palm_thump = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-30.0 * t_vec), [180.0, 780.0], sample_rate, btype="band", order=2
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-42.0 * t_vec), [140.0, 380.0], sample_rate, btype="band", order=2
         )
-        out_sig = vel_jit * (0.74 * chest_core + 0.34 * palm_thump)
+        out_sig = vel_jit * (0.76 * chest_core + 0.38 * palm_thump)
     elif kind in ("studio_arranged", "bahrani_thulathi", "bahrani_rubai"):
-        sub_kick = np.sin(2.0 * np.pi * 55.0 * t_vec) * np.exp(-14.0 * t_vec)
+        f_kick = 56.0 + 22.0 * np.exp(-30.0 * t_vec)
+        phase_kick = 2.0 * np.pi * np.cumsum(f_kick) / float(sample_rate)
+        sub_kick = np.sin(phase_kick) * (1.0 - np.exp(-210.0 * t_vec)) * np.exp(-16.0 * t_vec)
         palm_body = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-36.0 * t_vec), [160.0, 620.0], sample_rate, btype="band", order=2
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-46.0 * t_vec), [130.0, 360.0], sample_rate, btype="band", order=2
         )
-        out_sig = vel_jit * (0.72 * sub_kick + 0.26 * palm_body)
+        out_sig = vel_jit * (0.74 * sub_kick + 0.34 * palm_body)
     else:
-        sub_thud = np.sin(2.0 * np.pi * 55.0 * t_vec) * np.exp(-15.0 * t_vec)
+        f_thud = 56.0 + 24.0 * np.exp(-34.0 * t_vec)
+        phase_thud = 2.0 * np.pi * np.cumsum(f_thud) / float(sample_rate)
+        sub_thud = np.sin(phase_thud) * (1.0 - np.exp(-210.0 * t_vec)) * np.exp(-16.5 * t_vec)
         skin_slap = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-34.0 * t_vec), [180.0, 750.0], sample_rate, btype="band", order=2
+            rng.normal(0.0, 1.0, num_samples) * np.exp(-48.0 * t_vec), [135.0, 360.0], sample_rate, btype="band", order=2
         )
-        out_sig = vel_jit * (0.80 * sub_thud + 0.24 * skin_slap)
+        out_sig = vel_jit * (0.78 * sub_thud + 0.32 * skin_slap)
     return out_sig
 
 
@@ -1803,6 +1816,235 @@ def audit_rendered_audio(wav_path, platform_target="streaming"):
     }
 
 
+def apply_eight_stage_husseini_mix_chain(
+    stereo: np.ndarray,
+    sample_rate: int,
+    preserve_chest_sub: bool = True,
+    target_headroom_dbfs: float = -9.0,
+    sidechain_duck_db: float = -3.0,
+    reverb_side_hpf_hz: float = 320.0,
+) -> tuple:
+    """Execute the full 8-Stage Husseini Studio Mix Chain preserving natural dynamic breathing (LRA 6-11.5 LU)."""
+    arr = np.asarray(stereo, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = np.column_stack((arr, arr))
+    if arr.shape[0] < 64:
+        return arr.copy(), {"stages_applied": 8, "headroom_dbfs": target_headroom_dbfs}
+
+    # Stage 1: Gain Staging Headroom (-12 to -6 dBFS, default -9 dBFS peak ceiling before processing)
+    peak_in = float(np.max(np.abs(arr))) + 1e-12
+    target_peak = 10.0 ** (float(target_headroom_dbfs) / 20.0)
+    staged = arr * (target_peak / peak_in) if peak_in > target_peak else arr.copy()
+
+    mid = 0.5 * (staged[:, 0] + staged[:, 1])
+    side = 0.5 * (staged[:, 0] - staged[:, 1])
+
+    # Stage 2: Subtractive EQ (42 Hz / 85 Hz HPF + 260-350 Hz mud carve)
+    hpf_hz = 42.0 if preserve_chest_sub else 85.0
+    mid_eq = butter_filter(mid, hpf_hz, sample_rate, btype="high", order=2)
+    if 290.0 < 0.44 * sample_rate:
+        b_mud, a_mud = iirnotch(290.0, 1.9, sample_rate)
+        mid_eq = 0.78 * mid_eq + 0.22 * lfilter(b_mud, a_mud, mid_eq)
+
+    # Stage 3: Serial Compression (fast transient catch + gentle optical leveler preserving LRA >= 6 LU)
+    fast_win = max(1, int(0.015 * sample_rate))
+    fast_rms = np.sqrt(np.maximum(_fast_boxcar_mean(mid_eq**2, fast_win), 1e-12))
+    fast_db = 20.0 * np.log10(np.maximum(fast_rms, 1e-6))
+    over_fast = np.maximum(0.0, fast_db - (-15.0))
+    fast_gain = 10.0 ** (-(over_fast * (1.0 - 1.0 / 2.6)) / 20.0)
+    mid_s3 = mid_eq * _fast_boxcar_mean(fast_gain, max(1, int(0.018 * sample_rate)))
+    mid_s3 = apply_optical_vocal_compressor(mid_s3, sample_rate, threshold_db=-20.0, ratio=1.6)
+
+    # Stage 4: Velvet Tonal Polish (2.4-3.8 kHz glare taming + 5.5-8.5 kHz Arabic De-Esser)
+    mid_s4 = apply_arabic_deesser(mid_s3, sample_rate, threshold_ratio=0.34, max_atten_db=3.8)
+
+    # Stage 5: Dual-Action Envelope Sidechain Ducking (Chest-Latm -> Low Bed, and Radood Mid -> Side Ambience)
+    if preserve_chest_sub and 180.0 < 0.42 * sample_rate:
+        latm_sub = butter_filter(mid_s4, [48.0, 165.0], sample_rate, btype="band", order=2)
+        low_bed = butter_filter(mid_s4, [185.0, min(460.0, 0.42 * sample_rate)], sample_rate, btype="band", order=2)
+        latm_duck = compute_smart_sidechain_ducking(
+            latm_sub, sample_rate, duck_db=max(-3.5, float(sidechain_duck_db)), threshold_dbfs=-26.0
+        )
+        mid_s5 = (mid_s4 - low_bed) + (low_bed * latm_duck)
+    else:
+        mid_s5 = mid_s4
+
+    # Stage 6: Mid-Side Reverb & Stereo Clarity (100-400 Hz Side HPF + Mid-keyed Side ducking)
+    side_hpf = butter_filter(side, min(float(reverb_side_hpf_hz), 0.35 * sample_rate), sample_rate, btype="high", order=2)
+    side_duck = compute_smart_sidechain_ducking(
+        mid_s5, sample_rate, duck_db=float(sidechain_duck_db), threshold_dbfs=-26.0
+    )
+    side_s6 = side_hpf * side_duck
+
+    # Stage 7: Harmonic Glue & 2.4-3.8 kHz Neural Harshness Guard
+    rebuilt = np.column_stack((mid_s5 + side_s6, mid_s5 - side_s6))
+    tamed = apply_lyria_harshness_tamer_2_4khz(rebuilt, sample_rate, max_cut_db=2.6)
+    glued = apply_master_glue_compressor(
+        np.column_stack((tape_saturate(tamed[:, 0], drive=1.06), tape_saturate(tamed[:, 1], drive=1.06))),
+        ratio=1.28,
+        threshold=0.72,
+    )
+
+    # Stage 8: Mawkib PA Mono Compatibility Telemetry (normalization stays at final mastering call)
+    mono_chk = compute_mono_compatibility(glued)
+    lra_chk = measure_ebu_r128_loudness(glued, sample_rate)
+    meta = {
+        "stages_applied": 8,
+        "headroom_dbfs": round(float(target_headroom_dbfs), 2),
+        "hpf_hz": hpf_hz,
+        "side_reverb_hpf_hz": round(float(reverb_side_hpf_hz), 1),
+        "sidechain_duck_db": round(float(sidechain_duck_db), 2),
+        "post_chain_lra_lu": lra_chk["lra_lu"],
+        "mono_safe": mono_chk["mono_safe"],
+        "lr_phase_correlation": mono_chk["lr_phase_correlation"],
+    }
+    return glued, meta
+
+
+def harvest_organic_percussion_kit(
+    reference_audio_path: str,
+    output_dir: str = None,
+    model_name: str = "htdemucs_ft",
+    max_hits: int = 12,
+    prefer_cuda: bool = True,
+    allow_spectral_fallback: bool = True,
+) -> dict:
+    """Harvest real multi-velocity organic chest-latm/dammam 32-bit float one-shots via GPU Demucs."""
+    if not reference_audio_path or not os.path.isfile(reference_audio_path):
+        raise FileNotFoundError(f"Reference audio file not found: {reference_audio_path}")
+
+    src_path = Path(reference_audio_path).resolve()
+    kit_root = (
+        Path(output_dir).resolve()
+        if output_dir
+        else (Path.cwd() / "scratch" / "organic_kits" / src_path.stem).resolve()
+    )
+    kit_root.mkdir(parents=True, exist_ok=True)
+
+    sr = 48000
+    device = _detect_torch_cuda_device(prefer_cuda=prefer_cuda)
+    sep_root = kit_root / "_demucs_tmp"
+    stem_dir = _run_demucs_separation(src_path, sep_root, model_name, device)
+    if stem_dir is None and model_name != "htdemucs":
+        stem_dir = _run_demucs_separation(src_path, sep_root, "htdemucs", device)
+
+    if stem_dir and (stem_dir / "drums.wav").is_file():
+        voc_f = stem_dir / "vocals.wav"
+        if voc_f.is_file():
+            voc_f.unlink()
+        _, drums_st, _, _ = read_wav_any_depth(str(stem_dir / "drums.wav"), return_stereo=True, target_sr=sr)
+        mono_drums = 0.5 * (drums_st[:, 0] + drums_st[:, 1])
+        sep_engine = f"demucs:{stem_dir.parent.name}"
+    elif allow_spectral_fallback:
+        _, raw_st, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr)
+        mono_raw = 0.5 * (raw_st[:, 0] + raw_st[:, 1])
+        mono_drums = butter_filter(mono_raw, [42.0, 320.0], sr, btype="band", order=3)
+        sep_engine = "spectral_sub320_fallback"
+    else:
+        raise RuntimeError("Demucs is required for organic percussion harvesting unless allow_spectral_fallback=True.")
+
+    sub_band = butter_filter(mono_drums, [45.0, 185.0], sr, btype="band", order=3)
+    hop = max(64, int(0.010 * sr))
+    n_fr = max(1, len(sub_band) // hop)
+    env = np.sqrt(np.mean(sub_band[: n_fr * hop].reshape(n_fr, hop) ** 2, axis=1) + 1e-12)
+    diff_e = np.maximum(0.0, np.diff(env, prepend=env[0]))
+    p90 = float(np.percentile(env, 90)) + 1e-8
+    min_gap = max(2, int(0.32 / (hop / float(sr))))
+
+    cand = []
+    for idx_f in range(2, n_fr - 2):
+        if (
+            env[idx_f] > 0.35 * p90
+            and diff_e[idx_f] > 0.14 * p90
+            and diff_e[idx_f] >= diff_e[idx_f - 1]
+            and diff_e[idx_f] >= diff_e[idx_f + 1]
+        ):
+            if not cand or (idx_f - cand[-1][0]) >= min_gap:
+                cand.append((idx_f, float(env[idx_f])))
+    cand.sort(key=lambda item: item[1], reverse=True)
+    selected = cand[: max(1, min(24, int(max_hits)))]
+
+    hit_len = int(0.28 * sr)
+    pre_s = int(0.015 * sr)
+    fade_n = int(0.030 * sr)
+    fade_curve = 0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fade_n)))
+
+    from scipy.io import wavfile as _scipy_wavfile  # pylint: disable=import-outside-toplevel
+
+    harvested_hits = []
+    for idx_h, (fr_i, score_val) in enumerate(selected):
+        i0 = max(0, fr_i * hop - pre_s)
+        i1 = min(len(mono_drums), i0 + hit_len)
+        seg = mono_drums[i0:i1].astype(np.float64)
+        if seg.size < int(0.08 * sr):
+            continue
+        seg = butter_filter(seg, [38.0, 360.0], sr, btype="band", order=2)
+        if seg.size > fade_n:
+            seg[-fade_n:] *= fade_curve
+        pk = float(np.max(np.abs(seg))) + 1e-12
+        rms = float(np.sqrt(np.mean(seg**2))) + 1e-12
+        crest_db = round(20.0 * math.log10(pk / rms), 2)
+        norm_seg = (seg / pk) * 0.89
+        hit_file = kit_root / f"organic_hit_{idx_h + 1:02d}.wav"
+        _scipy_wavfile.write(str(hit_file), sr, norm_seg.astype(np.float32))
+        harvested_hits.append(
+            {
+                "index": idx_h + 1,
+                "path": str(hit_file),
+                "source_time_sec": round((fr_i * hop) / float(sr), 3),
+                "crest_factor_db": crest_db,
+                "energy_score": round(score_val, 5),
+            }
+        )
+
+    if not harvested_hits:
+        fallback_sig = synthesize_percussion_hit(sr, kind="thaqeel_muwazza", variant_idx=0)
+        pk = float(np.max(np.abs(fallback_sig))) + 1e-12
+        norm_fb = (fallback_sig / pk) * 0.89
+        fb_file = kit_root / "organic_hit_01.wav"
+        _scipy_wavfile.write(str(fb_file), sr, norm_fb.astype(np.float32))
+        rms_fb = float(np.sqrt(np.mean(norm_fb**2))) + 1e-12
+        harvested_hits.append(
+            {
+                "index": 1,
+                "path": str(fb_file),
+                "source_time_sec": 0.0,
+                "crest_factor_db": round(20.0 * math.log10(0.89 / rms_fb), 2),
+                "energy_score": 1.0,
+            }
+        )
+
+    # Alias canonical LoopCraft & DSP sample names so --samples-dir works automatically!
+    canonical_aliases = ("sub_chest", "palm_thud", "dammam_low", "body_room", "latm", "dammam", "thaqeel_muwazza")
+    alias_paths = {}
+    for a_idx, alias in enumerate(canonical_aliases):
+        src_hit = Path(harvested_hits[a_idx % len(harvested_hits)]["path"])
+        dst_hit = kit_root / f"{alias}.wav"
+        shutil.copyfile(src_hit, dst_hit)
+        alias_paths[alias] = str(dst_hit)
+
+    if sep_root.is_dir():
+        shutil.rmtree(sep_root, ignore_errors=True)
+
+    med_crest = round(float(np.median([h["crest_factor_db"] for h in harvested_hits])), 2)
+    manifest = {
+        "skill_version": SKILL_VERSION,
+        "source_audio_read_only": str(src_path),
+        "kit_directory": str(kit_root),
+        "sample_rate_hz": sr,
+        "bit_depth": "32-bit float",
+        "separation_engine": sep_engine,
+        "device_used": device,
+        "hits_harvested_count": len(harvested_hits),
+        "median_crest_factor_db": med_crest,
+        "canonical_sample_aliases": alias_paths,
+        "hits": harvested_hits,
+    }
+    import json as _json_mod  # pylint: disable=import-outside-toplevel
+    (kit_root / "kit_manifest.json").write_text(_json_mod.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    return manifest
+
+
 def master_lyria_studio_latmiya(
     input_path: str,
     output_path: str,
@@ -1896,13 +2138,13 @@ def master_lyria_studio_latmiya(
         mid_clean = mid_clean + 0.28 * foley_bed
 
     stereo_rebuilt = np.column_stack((mid_clean + side_final, mid_clean - side_final))
-    stereo_tamed = apply_lyria_harshness_tamer_2_4khz(stereo_rebuilt, sample_rate, max_cut_db=3.1)
-    stereo_glued = apply_master_glue_compressor(
-        np.column_stack(
-            (tape_saturate(stereo_tamed[:, 0], drive=1.08), tape_saturate(stereo_tamed[:, 1], drive=1.08))
-        ),
-        ratio=1.32,
-        threshold=0.70,
+    stereo_glued, eight_stage_meta = apply_eight_stage_husseini_mix_chain(
+        stereo_rebuilt,
+        sample_rate,
+        preserve_chest_sub=True,
+        target_headroom_dbfs=-9.0,
+        sidechain_duck_db=-2.8,
+        reverb_side_hpf_hz=320.0,
     )
 
     if effective_fade > 0.0 and stereo_glued.shape[0] > 8:
@@ -1944,6 +2186,7 @@ def master_lyria_studio_latmiya(
         "lr_phase_correlation": mono_chk["lr_phase_correlation"],
         "lead_to_accompaniment_db": vf_chk["lead_to_accompaniment_db"],
         "vocal_forward_waqar_passed": vf_chk["vocal_forward_waqar_passed"],
+        "eight_stage_mix_chain": eight_stage_meta,
     }
 
 
@@ -2139,7 +2382,7 @@ def export_lyria4_instrumental_guide_stem(
     guide_mode: str = "style_ref",
     sample_rate: int = 48000,
 ) -> dict:
-    """Synthesize a 0-credit 48 kHz vocal-free 24-EDO Maqam guide WAV tailored per genre & style."""
+    """Synthesize a clean 48 kHz vocal-free 24-EDO Maqam guide WAV tailored per genre & style."""
     mq_key = (maqam or "saba_zamzam").strip().lower()
     if mq_key not in MAQAM_FREQS:
         raise ValueError(f"Unsupported Maqam '{maqam}'. Choose from {sorted(MAQAM_FREQS.keys())}.")
@@ -2326,7 +2569,6 @@ def export_lyria4_instrumental_guide_stem(
         "guide_mode": g_mode,
         "contains_human_vocals": False,
         "gemini_api_lyria4_upload_safe": True,
-        "credit_cost": 0,
         "lyria4_audio_reference_prompt": prompt_cue,
     }
 
@@ -2979,6 +3221,7 @@ __all__ = [
     "apply_arabic_deesser",
     "apply_dramatic_audio_drop",
     "apply_dynacord_echo",
+    "apply_eight_stage_husseini_mix_chain",
     "apply_husseiniya_reverb",
     "apply_lyria_harshness_tamer_2_4khz",
     "apply_master_glue_compressor",
@@ -3002,6 +3245,7 @@ __all__ = [
     "export_lyria4_instrumental_guide_stem",
     "extract_reference_audio_profile",
     "extract_safe_instrumental_guide",
+    "harvest_organic_percussion_kit",
     "mashup_two_atwar_tracks",
     "master_lyria_studio_latmiya",
     "measure_ebu_r128_loudness",

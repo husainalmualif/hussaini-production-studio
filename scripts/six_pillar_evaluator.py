@@ -943,6 +943,14 @@ def evaluate_six_pillars_hussaini_work(
     if cal_key == "traditional_majlis" and dur_sec >= 30.0 and lra < float(cal.get("min_lra_lu", 4.11)):
         p6_ceil = min(p6_ceil, 5.5)
         gate_findings.append(f"low_dynamic_range_in_traditional (LRA={lra:.2f} < {cal['min_lra_lu']})")
+    # Anti-Brickwall LRA Gate (NC109): full-length productions must breathe (6.0-11.5 LU target, >= 4.0 LU floor)
+    if dur_sec >= 30.0:
+        if lra < 2.5:
+            p6_ceil = min(p6_ceil, 5.5)
+            gate_findings.append(f"crushed_brickwall_lra (LRA={lra:.2f} LU < 2.50 LU)")
+        elif lra < 4.0:
+            p6_ceil = min(p6_ceil, 7.6)
+            gate_findings.append(f"low_dynamic_breathing_lra (LRA={lra:.2f} LU < 4.00 LU)")
     if lr_corr < min_lr or aud["mono_compatibility"]["mono_energy_retention_db"] < -5.0 or aud["true_peak_dbtp"] > 0.3:
         p6_ceil = min(p6_ceil, 5.5)
         gate_findings.append(f"mono_or_true_peak_issue (corr={lr_corr}, tp={aud['true_peak_dbtp']})")
@@ -995,7 +1003,13 @@ def evaluate_six_pillars_hussaini_work(
         "overall_six_pillar_score_10": overall, "release_ready_8_5_plus": release_ok,
         "veto_triggered": veto, "failed_pillars": failed_pillars,
         "gate_findings": sorted(set(gate_findings)),
-        "credit_gate_allow_extend_or_replace": (
+        "anti_brickwall_lra_gate": {
+            "measured_lra_lu": round(lra, 2),
+            "target_masterwork_lra_lu": [6.0, 11.5],
+            "passed": not (dur_sec >= 30.0 and lra < 2.5),
+            "breathing_healthy": not (dur_sec >= 30.0 and lra < 4.0),
+        },
+        "quality_gate_passed_for_next_stage": (
             not veto
             and final_pillars["pillar_2_melody_and_maqamat"]["score_10"] >= 8.0
             and final_pillars["pillar_3_radood_vocal_performance"]["score_10"] >= 8.0

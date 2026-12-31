@@ -6,7 +6,7 @@
 - **Native Output & Provenance:** `48 kHz` stereo `16-bit PCM WAV` (`audio/wav`) or `192 kbps` MP3 with embedded `SynthID` + `C2PA` provenance.
 - **Duration & Tempo Contract:** `~45s` minimum song floor up to `5:00` (`307s`) single-pass Song Plan ceiling (`<= 28` vertical lines, `~12–16s/bayt`). Never emit numeric zero-tempo tokens (`zero-BPM` / integer zero BPM) in prompts or JSON payloads (`tempo_mode: "free_rubato"`, `bpm: null`).
 - **Pricing & Timeout Governance (`GATE 2`):** Paid Tier flat `$0.10` per generation or edit turn (`--estimate-lyria4-cost`); blocked safety calls that return zero audio are unbilled (`$0.00`), and `total_output_tokens == 0` is normal flat billing. Pin HTTP `timeout >= 300_000` ms (`300s`).
-- **Audio Reference Window:** `1` **purely instrumental** WAV or MP3 (`>= 3s`, `<= 307s`; `~30s` style conditioning window or timeline-locked arrangement). Any vocals/humming uploaded to Gemini API trigger `400 prohibited_content` / `PROHIBITED_CONTENT`. Synthesize `0-credit` `48 kHz` vocal-free guide WAVs via `--export-lyria4-guide-stem`.
+- **Audio Reference Window:** `1` **purely instrumental** WAV or MP3 (`>= 3s`, `<= 307s`; `~30s` style conditioning window or timeline-locked arrangement). Any vocals/humming uploaded to Gemini API trigger `400 prohibited_content` / `PROHIBITED_CONTENT`. Prepare `48 kHz` vocal-free guide WAVs via `--export-lyria4-guide-stem` or GPU `Demucs` (`--extract-safe-guide`).
 
 ---
 
@@ -31,12 +31,12 @@ Never pass `system_instruction`, `image` / `image_inputs`, `audio/l16`, `thinkin
 
 ## 3. Mandatory 5-Step `Flow Music` & `Lyria 4` Production Pipeline
 
-1. **Step 0 — Mandatory Session Pre-Conditioning (`0` Credits, `NC85`):**
+1. **Step 0 — Mandatory Session Pre-Conditioning (`NC85`):**
    - Open a **New session** (`flowmusic.google` / `flowmusic.app`, Model = **`Lyria 4`**), set **`Memories = OFF`** (`NC64`), verify **`Instrumental = OFF`**, and load the **genre-matched Custom Instructions** (`get_flowmusic_custom_instructions(genre, latmiya_style, nasheed_style)` — NEVER force Pure A Cappella instructions onto `modern_studio` or `accompanied` Nasheed).
-   - Optionally synthesize & attach a `0-credit` `48 kHz` vocal-free `24-EDO Maqam` Guide Stem (`--export-lyria4-guide-stem`).
-   - Send `step_0_preconditioning_prompt_ready` (`"action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE"`) in **`Producer Chat` FIRST** (`0` credits) and wait for the 3-bullet confirmation.
-2. **Step 1 — Makharij, Dialect & Prosody Preflight (`0` Credits):**
-   - Run `--audit-makharij` / `--audit-iraqi-preflight` / `--audit-orthoepy` / `--verify-history` / `--check-orchestration` before spending paid turns.
+   - Optionally prepare & attach a `48 kHz` vocal-free `24-EDO Maqam` Guide Stem (`--export-lyria4-guide-stem` or GPU `Demucs` `--extract-safe-guide`).
+   - Send `step_0_preconditioning_prompt_ready` (`"action": "INITIALIZE_AND_LOCK_STATE_ONLY_DO_NOT_GENERATE"`) in **`Producer Chat` FIRST** and wait for the 3-bullet confirmation.
+2. **Step 1 — Makharij, Dialect, Maqam Modulation & Prosody Preflight:**
+   - Run `--audit-makharij` / `--audit-iraqi-preflight` / `--audit-orthoepy` / `--verify-history` / `--check-orchestration` / `--maqam-modulation-guide` before generation.
 3. **Step 2 — Single-Pass `Lyria 4` Song-Planned Generation (`NC84/NC89/NC95/NC96/NC99/NC100`):**
    - Author initial `Sound` prompts in **Arabic first** (`NC95`) containing **ZERO** `BANNED_LYRIA_INSTRUMENT_KEYWORDS` (`NC96`) so `Lyria 4` never token-primes unwanted pop/piano/strings. Use **style/groove/mood negatives** where instrumentation is intentional (`modern_studio`, `accompanied` Nasheed) and pure positive unaccompanied phrasing for `traditional_majlis`, `nai`, `tawashih`/`ibtihalat`, and `acapella` Nasheed.
    - Use canonical tags only (`[Intro]`, `[Chorus]`, `[Verse 1..N]`, `[Bridge]`, `[Outro]` — zero `[Bridge 2]`), **zero outer `(...)`** on unison `[Chorus]` (`(...)` denotes backing-vocal echoes/ad-libs `NC63-B/NC99`), `100%` simultaneous unison across all `[Chorus]` blocks including the climax `[Chorus]` (`NC78/NC103`), and closed-lip `[Outro]` hum (`ممم`).

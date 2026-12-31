@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines
-"""Refactored Unit, Integration & Privacy Test Suite for Hussaini Production Studio (V82.0 LYRIA4-SURGICAL-CRAFT)."""
+"""Refactored Unit, Integration, Quality Sovereignty & Privacy Test Suite for Hussaini Production Studio (V83.0 HUSSEINI-MASTERY-ARCHITECTURE)."""
 
 import base64
 import importlib
@@ -183,7 +183,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V82.0 LYRIA4-SURGICAL-CRAFT"
+    assert ver_text == "V83.0 HUSSEINI-MASTERY-ARCHITECTURE"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -236,6 +236,7 @@ def test_r1_skill_discovery_tree_and_constitution():
         "03_arabic_makharij_dialects_and_065x_locks.md",
         "04_atwar_maqamat_and_nai_rubato_forms.md",
         "05_dsp_48khz_mastering_and_6pillar_qa.md",
+        "06_husseini_4layer_ontology_and_8stage_mix.md",
     )
     for mod_name in expected_modules:
         assert (ROOT_DIR / "references" / "modules" / mod_name).is_file()
@@ -444,7 +445,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V82.0 LYRIA4-SURGICAL-CRAFT" in proc.stdout
+        assert "V83.0 HUSSEINI-MASTERY-ARCHITECTURE" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -974,6 +975,13 @@ def test_r4_expanded_ci_repo_and_docs_privacy_scan():
                 "audio__" + "render_edit",
                 "audio__" + "apply_effect",
                 "Module" + r"\s*(?:78|80|81)\b",
+                "0" + r"[-_ ]?credit",
+                "zero" + r"[-_ ]?credit",
+                "\u0635\u0641\u0631 " + "\u0631\u0635\u064a\u062f",
+                "0 " + "\u0631\u0635\u064a\u062f",
+                "\u062a\u0648\u0641\u064a\u0631 " + "\u0627\u0644\u0631\u0635\u064a\u062f",
+                "credit_" + "waste",
+                "0_" + "CREDITS",
             ]
         ),
         re.I,
@@ -1337,7 +1345,7 @@ def test_v81_execute_lyria4_pipeline_and_auto_healing_loop(tmp_path, monkeypatch
     assert "2:00 and 2:14" in inpaint_prompts[0]  # Later window first (Back-to-Front!)
     assert "0:30 and 0:40" in inpaint_prompts[1]  # Expanded to >= 10s window
 
-    # 1. Dry-run pipeline (0 credits, Step-0 locked)
+    # 1. Dry-run pipeline (offline validation, Step-0 locked)
     dry_scratch = tmp_path / "pipe_dry"
     dry_res = hds.execute_lyria4_end_to_end_pipeline(
         "[المستهل]\nيا حسين بضمايرنا",
@@ -2024,11 +2032,13 @@ def test_v82_soundcraft_32f_and_loopcraft_96ppq_bridges(tmp_path, monkeypatch, c
 
 
 def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
-    """V82 Surgical Router & Out-of-the-Box Tools: Verify 4-way routing, Chorus Transplant & Interlude Attenuator."""
-    # 1. 4-Way Decision Matrix routes words ONLY to Flow Music (Back-to-Front) and acoustic/rhythm/overlap to 0-credit tools
+    """V82/V83 Quality-Sovereign Router & Precision Splicing Tools: Verify 5-way quality routing & Chorus Transplant."""
+    # 1. Quality-Sovereign 5-Way Router routes words to Flow Music (Back-to-Front), leaked instruments to GPU Demucs,
+    #    8-stage mix & LRA to SoundCraft, organic percussion to LoopCraft, and clean chorus clones to precision splicer
     fake_six = {
         "artifact_telemetry": {"pop_snare_detected": True, "piano_leakage_detected": False, "max_snare_periodicity": 0.62, "snare_hits_per_min": 24.0},
         "ground_truth_telemetry": {"throat_harshness_vs_warmth_db": -3.1},
+        "synth_wall_telemetry": {"lra_lu": 1.8, "duration_sec": 120.0},
         "gate_findings": ["missing_chest_latm_pulse"],
     }
     ear_defects = [
@@ -2037,21 +2047,27 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
         {"type": "choir_canon_overlap_with_clean_anchor", "anchor_start_sec": 18.0, "anchor_end_sec": 51.5, "start_sec": 86.0, "end_sec": 120.0},
         {"type": "leaked_melodic_interlude", "start_sec": 113.0, "end_sec": 129.0},
     ]
-    plan = hds.route_surgical_rescue_plan(six_pillar_report=fake_six, ear_defects=ear_defects, interaction_or_song_id="song_99", maqam="lami", bpm=58)
-    assert plan["flowmusic_paid_turns_required"] == 2
-    assert plan["estimated_total_cost_usd"] == 0.20
-    assert plan["flowmusic_credit_waste_blocked"] is True
+    plan = hds.route_quality_first_studio_plan(six_pillar_report=fake_six, ear_defects=ear_defects, interaction_or_song_id="song_99", maqam="lami", bpm=58)
+    assert plan["quality_sovereignty_enforced"] is True
+    assert plan["lyria4_editor_actions"] == 2
+    assert plan["local_gpu_and_daw_actions"] >= 3
     routes_seen = {a["route"] for a in plan["actions"]}
-    assert routes_seen == {"flowmusic_lyric_inpaint", "soundcraft_daw", "loopcraft_rhythm", "out_of_the_box_tool"}
-    flow_acts = [a for a in plan["actions"] if a["route"] == "flowmusic_lyric_inpaint"]
+    assert routes_seen == {
+        "flowmusic_lyria4_editor",
+        "gpu_demucs_neural_separation",
+        "soundcraft_daw_8stage",
+        "loopcraft_organic_rhythm",
+        "precision_chorus_anchor_splice",
+    }
+    flow_acts = [a for a in plan["actions"] if a["route"] == "flowmusic_lyria4_editor"]
     assert flow_acts[0]["start_sec"] > flow_acts[1]["start_sec"]  # Back-to-Front descending!
 
-    # Acoustic-only defects spend $0.00 on flowmusic.app
-    zero_plan = srr.route_surgical_rescue_plan(six_pillar_report=fake_six, ear_defects=[])
-    assert zero_plan["flowmusic_paid_turns_required"] == 0
-    assert zero_plan["estimated_total_cost_usd"] == 0.0
+    # Acoustic-only defects route cleanly without unnecessary lyric inpaints
+    acoustic_plan = srr.route_surgical_rescue_plan(six_pillar_report=fake_six, ear_defects=[])
+    assert acoustic_plan["lyria4_editor_actions"] == 0
+    assert any(a["defect_type"] == "crushed_dynamic_lra" for a in acoustic_plan["actions"])
 
-    # 2. Out-of-the-Box Tool #1: transplant_clean_chorus_anchor (NCC beat-phase alignment + 32f + .scscript)
+    # 2. Precision Tool #1: transplant_clean_chorus_anchor (NCC beat-phase alignment + 32f + .scscript)
     sr = 48000
     n_12 = 12 * sr
     t_12 = np.arange(n_12, dtype=np.float64) / float(sr)
@@ -2074,7 +2090,6 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
         bit_depth="32f",
     )
     assert tr_out.is_file()
-    assert tr_res["credit_cost_usd"] == 0.0
     assert tr_res["transplants_applied"] == 1
     assert tr_res["bit_depth"] == "32-bit float"
     assert Path(tr_res["soundcraft_script_path"]).is_file()
@@ -2086,7 +2101,7 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
     res_950 = float(np.mean(dm.butter_filter(rescued_st[w_s:w_e, 0], [850.0, 1050.0], sr, btype="band", order=3) ** 2))
     assert res_950 < raw_950 * 0.15
 
-    # 3. Out-of-the-Box Tool #2: attenuate_unwanted_melodic_interlude (suppresses >210 Hz solo, preserves <210 Hz chest)
+    # 3. Tool #2: attenuate_unwanted_melodic_interlude (fallback sub-preserving suppressor)
     sax_solo = np.where((t_12 >= 4.0) & (t_12 <= 7.0), 0.35 * np.sin(2.0 * np.pi * 660.0 * t_12), 0.0)
     src_sax = ro_dir / "sax_interlude_12s.wav"
     _write_pcm16_wav(src_sax, sr, np.column_stack((chest + sax_solo, chest + sax_solo)))
@@ -2099,7 +2114,7 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
         preserve_low_hz=210.0,
         bit_depth="32f",
     )
-    assert att_out.is_file() and att_res["credit_cost_usd"] == 0.0
+    assert att_out.is_file() and len(att_res["windows_attenuated_sec"]) == 1
     _, att_st, _, _ = dm.read_wav_any_depth(str(att_out), return_stereo=True, target_sr=sr)
     i0, i1 = int(4.5 * sr), int(6.5 * sr)
     raw_hi = float(np.mean(dm.butter_filter((chest + sax_solo)[i0:i1], 400.0, sr, btype="high", order=3) ** 2))
@@ -2117,7 +2132,7 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
         + json.dumps([{"type": "mispronounced_word", "start_sec": 30, "end_sec": 42}, {"type": "leaked_snare_backbeat"}]).encode("utf-8")
     )
     assert hds.main(["--route-surgical-rescue", "--ear-defects-json", str(bom_defects)]) == 0
-    assert json.loads(capsys.readouterr().out)["flowmusic_paid_turns_required"] == 1
+    assert json.loads(capsys.readouterr().out)["lyria4_editor_actions"] == 1
 
     cli_tr = tmp_path / "surgical_out" / "cli_tr_32f.wav"
     assert hds.main([
@@ -2147,3 +2162,96 @@ def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
     ]) == 0
     assert cli_att.is_file()
     assert capsys.readouterr().out.strip()
+
+
+def test_v83_husseini_mastery_architecture_ontology_8stage_lra_and_organic_kits(tmp_path, monkeypatch, capsys):
+    """V83 Mastery: MaqamWorld graph, scoped NC96, 8-stage mix & LRA gate, extensible 32f WAV, organic kits & 24fps director."""
+    # 1. MaqamWorld Ajnas/Ghammaz graph, 4-Layer Ontology, Prosodic Matrix & Scoped NC96
+    assert len(hds.MAQAM_AJNAS_AND_MODULATION_GRAPH) == 15
+    assert len(hds.HUSSEINI_4LAYER_ONTOLOGY) == 4
+    assert len(hds.HUSSEINI_PROSODIC_RHYTHM_MATRIX) >= 8
+    saba_bp = hds.get_maqam_modulation_blueprint("saba")
+    assert saba_bp["quarter_tone_native"] is True and "F4" in saba_bp["ghammaz"]
+    lami_bp = hds.get_maqam_modulation_blueprint("lami")
+    assert lami_bp["quarter_tone_native"] is False and lami_bp["is_12tet_orchestral_safe"] is True
+
+    # Scoped NC96: solemn cello/ney allowed in modern_studio, blocked in traditional_majlis; pop snare blocked everywhere
+    assert hds.find_banned_lyria_instrument_keywords("legato cello and mournful ney", allow_dignified_orchestration=False)
+    assert not hds.find_banned_lyria_instrument_keywords("legato cello and mournful ney", allow_dignified_orchestration=True)
+    assert hds.find_banned_lyria_instrument_keywords("upbeat dance pop snare drum kit", allow_dignified_orchestration=True)
+
+    # 2. WAVE_FORMAT_EXTENSIBLE (0xFFFE) 32-bit IEEE Float WAV decoding fix
+    sr = 48000
+    t_2 = np.arange(2 * sr, dtype=np.float64) / float(sr)
+    sig_f = (0.35 * np.sin(2.0 * np.pi * 146.83 * t_2)).astype("<f4")
+    st_f = np.column_stack((sig_f, sig_f))
+    raw_f = st_f.tobytes()
+    ext_wav = tmp_path / "extensible_32f.wav"
+    subfmt_float = struct.pack("<H", 3) + b"\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71"
+    fmt_ext = struct.pack("<HHIIHHHHHI", 0xFFFE, 2, sr, sr * 8, 8, 32, 22, 32, 3, 0)[:24] + subfmt_float
+    # Exact 40-byte WAVEFORMATEXTENSIBLE fmt chunk
+    fmt_ext = (
+        struct.pack("<HHIIHH", 0xFFFE, 2, sr, sr * 8, 8, 32)
+        + struct.pack("<HHI", 22, 32, 3)
+        + subfmt_float
+    )
+    with open(ext_wav, "wb") as fh_ext:
+        fh_ext.write(b"RIFF" + struct.pack("<I", 4 + 8 + len(fmt_ext) + 8 + len(raw_f)) + b"WAVE")
+        fh_ext.write(b"fmt " + struct.pack("<I", len(fmt_ext)) + fmt_ext)
+        fh_ext.write(b"data" + struct.pack("<I", len(raw_f)) + raw_f)
+    sr_r, dec_st, ch_r, bd_r = dm.read_wav_any_depth(str(ext_wav), return_stereo=True)
+    assert sr_r == sr and ch_r == 2 and bd_r == "32-bit Float"
+    assert float(np.max(np.abs(dec_st[:, 0] - sig_f))) < 1e-5
+
+    # 3. 8-Stage Husseini Mix Chain + Anti-Brickwall LRA Gate
+    n_6 = 6 * sr
+    voc_6 = _synth_24edo_vocal(n_6, sr, with_qt=True)
+    chest_6 = _synth_chest_latm_bed(n_6, sr, bpm=60.0)
+    mix_in = np.column_stack((voc_6 + chest_6, voc_6 + chest_6))
+    mix_out, mix_meta = hds.apply_eight_stage_husseini_mix_chain(mix_in, sr)
+    assert mix_out.shape == mix_in.shape
+    assert mix_meta["stages_applied"] == 8 and mix_meta["mono_safe"] is True
+
+    wav_lra = tmp_path / "lra_gate_test.wav"
+    _write_pcm16_wav(wav_lra, sr, mix_in)
+    orig_aud = spe.audit_rendered_audio
+    monkeypatch.setattr(
+        spe,
+        "audit_rendered_audio",
+        lambda *a, **kw: {**orig_aud(*a, **kw), "duration_sec": 120.0, "lra_lu": 1.66},
+    )
+    res_crushed = spe.evaluate_six_pillars_hussaini_work(
+        str(wav_lra), genre="latmiya", style="modern_studio", expected_maqam="lami", target_bpm=60.0, auto_microscope_065x=False
+    )
+    assert res_crushed["anti_brickwall_lra_gate"]["passed"] is False
+    assert res_crushed["veto_triggered"] is True
+    assert any("crushed_brickwall_lra" in f for f in res_crushed["gate_findings"])
+    monkeypatch.undo()
+
+    # 4. Organic Percussion Kit Harvest + LoopCraft Binding (10 patterns incl. faizi_3_4 & muwashah_4_4)
+    assert len(hds.HUSSAINI_LOOPCRAFT_PATTERNS) >= 10
+    kit_dir = tmp_path / "organic_kit"
+    monkeypatch.setattr(dm, "_run_demucs_separation", lambda *_a, **_kw: None)
+    kit_res = hds.harvest_organic_percussion_kit(str(wav_lra), output_dir=str(kit_dir), allow_spectral_fallback=True)
+    monkeypatch.undo()
+    assert kit_res["hits_harvested_count"] >= 1
+    assert (kit_dir / "kit_manifest.json").is_file()
+    assert (kit_dir / "sub_chest.wav").is_file()
+    lc_org = hds.build_hussaini_loopcraft_project(
+        pattern_style="faizi_3_4", bpm=66.0, bars=2, output_dir=str(tmp_path / "lc_org"), samples_dir=str(kit_dir), execute_cli=False
+    )
+    assert lc_org["organic_samples_bound"] > 0
+    assert lc_org["render_engine"] == "organic_harvested_kit_48k_32f"
+
+    # 5. FilmCraft 24fps Visual Director metadata + CLI flags
+    vis_man = hds.export_timed_lyrics_manifest("[Chorus]\nيا حسين روحي فداك", str(wav_lra), output_dir=str(tmp_path / "vis_v83"))
+    v_dir = vis_man["stem_synced_visual_director"]
+    assert v_dir["global_visual_style_lock"]["fps"] == 24
+    assert "180-degree" in v_dir["global_visual_style_lock"]["shutter_rule"]
+    assert v_dir["beat_and_stem_sync_cues"]
+    assert hds.main(["--maqam-modulation-guide", "saba"]) == 0
+    assert json.loads(capsys.readouterr().out)["maqam_key"] == "saba"
+    monkeypatch.setattr(dm, "_run_demucs_separation", lambda *_a, **_kw: None)
+    assert hds.main(["--harvest-organic-percussion-kit", str(wav_lra), "--scratch-dir", str(tmp_path / "kit_cli")]) == 0
+    monkeypatch.undo()
+    assert json.loads(capsys.readouterr().out)["hits_harvested_count"] >= 1

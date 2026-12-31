@@ -4697,6 +4697,27 @@ def export_timed_lyrics_manifest(
         srt_blocks.append(f"{cue['index']}\n{ts_line}\n{body}\n")
     srt_path.write_text("\n".join(srt_blocks), encoding="utf-8")
 
+    beat_period_s = 60.0 / max(48.0, float(bpm or 58.0))
+    beat_sync_cues = []
+    for cue in cues:
+        sec_tag = cue["section"]
+        is_peak = sec_tag in ("[Chorus]", "[Bridge]")
+        beat_aligned_start = round(round(cue["start_sec"] / beat_period_s) * beat_period_s, 3)
+        beat_sync_cues.append(
+            {
+                "cue_index": cue["index"],
+                "section": sec_tag,
+                "beat_aligned_start_sec": beat_aligned_start,
+                "visual_shot_duration_sec": 4.5 if not is_peak else 3.8,
+                "lighting_cue": (
+                    "motivated_warm_amber_rim_swell_on_jawab"
+                    if is_peak
+                    else "deep_chiaroscuro_solemn_key_light_3200K"
+                ),
+                "typography_motion": "rtl_tashkeel_land_and_hold_fade" if not is_peak else "rtl_choral_calligraphy_rise_on_latm_downbeat",
+            }
+        )
+
     manifest = {
         "skill_version": SKILL_VERSION,
         "dialect": dialect,
@@ -4708,6 +4729,22 @@ def export_timed_lyrics_manifest(
         "cue_count": len(cues),
         "sections_present": sorted({c["section"] for c in cues}),
         "cues": cues,
+        "stem_synced_visual_director": {
+            "global_visual_style_lock": {
+                "fps": 24,
+                "shutter_rule": "180-degree (1/48s)",
+                "shot_duration_range_sec": [3.5, 6.0],
+                "lighting_temperature_kelvin": 3200,
+                "color_palette_max": ["#0B0D12", "#D8C5A0", "#8B1E24"],
+                "film_texture": "subtle_35mm_halation_and_grain",
+                "forbidden_visual_conflicts": [
+                    "high_paced_2s_reels_jump_cuts",
+                    "aggressive_whip_pans",
+                    "neon_pop_karaoke_bounce",
+                ],
+            },
+            "beat_and_stem_sync_cues": beat_sync_cues,
+        },
         "filmcraft_command_batch": {
             "app": "filmcraft",
             "tool": "command_batch",

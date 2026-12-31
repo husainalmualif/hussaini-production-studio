@@ -1,4 +1,4 @@
-name: Hussaini Production Studio CI (V82.0 LYRIA4-SURGICAL-CRAFT)
+name: Hussaini Production Studio CI (V83.0 HUSSEINI-MASTERY-ARCHITECTURE)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate-skill-and-dsp:
-    name: Validate V82.0 Docs, Pylint, Unit Tests & 7-Bridge Surgical DSP (Py ${{ matrix.python-version }})
+    name: Validate V83.0 Docs, Quality Sovereignty, Pylint, Unit Tests & 7-Bridge DSP (Py ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -35,7 +35,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Validate V82.0 Tree, SKILL.md Frontmatter, Constitution & Privacy Scan
+      - name: Validate V83.0 Tree, SKILL.md Frontmatter, Constitution, Quality Sovereignty & Privacy Scan
         run: |
           test -f VERSION
           test -f SKILL.md
@@ -52,6 +52,7 @@ jobs:
           test -f references/modules/03_arabic_makharij_dialects_and_065x_locks.md
           test -f references/modules/04_atwar_maqamat_and_nai_rubato_forms.md
           test -f references/modules/05_dsp_48khz_mastering_and_6pillar_qa.md
+          test -f references/modules/06_husseini_4layer_ontology_and_8stage_mix.md
           test -f scripts/__init__.py
           test -f scripts/lyria4_contracts.py
           test -f scripts/sacred_genres.py
@@ -71,7 +72,7 @@ jobs:
           from scripts.sacred_genres import load_constitution
 
           ver = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
-          assert ver == 'V82.0 LYRIA4-SURGICAL-CRAFT', f'Unexpected VERSION: {ver}'
+          assert ver == 'V83.0 HUSSEINI-MASTERY-ARCHITECTURE', f'Unexpected VERSION: {ver}'
 
           raw = pathlib.Path('SKILL.md').read_bytes()
           assert not raw.startswith(b'\xef\xbb\xbf'), 'SKILL.md must not have UTF-8 BOM'
@@ -118,6 +119,13 @@ jobs:
                   'audio__' + 'render_edit',
                   'audio__' + 'apply_effect',
                   'Module' + r'\s*(?:78|80|81)\b',
+                  '0' + r'[-_ ]?credit',
+                  'zero' + r'[-_ ]?credit',
+                  '\u0635\u0641\u0631 ' + '\u0631\u0635\u064a\u062f',
+                  '0 ' + '\u0631\u0635\u064a\u062f',
+                  '\u062a\u0648\u0641\u064a\u0631 ' + '\u0627\u0644\u0631\u0635\u064a\u062f',
+                  'credit_' + 'waste',
+                  '0_' + 'CREDITS',
               ]),
               re.I,
           )
@@ -231,8 +239,9 @@ jobs:
           python scripts/hussaini_dsp_montage.py --export-soundcraft-session /tmp/in_stereo.wav --genre latmiya --latmiya-style modern_studio --bit-depth 32f --soundcraft-output /tmp/sc_session.json
           test -s /tmp/sc_session.json
           python scripts/hussaini_dsp_montage.py --probe-audio-toolchain
-          python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm modern_studio --bpm 58 --bars 4 --bit-depth 32f --scratch-dir /tmp/lc_tmp
-          test -s /tmp/lc_tmp/loopcraft_modern_studio_58bpm_48k_32f.wav
+          python scripts/hussaini_dsp_montage.py --maqam-modulation-guide saba
+          python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm faizi_3_4 --bpm 66 --bars 4 --bit-depth 32f --scratch-dir /tmp/lc_tmp
+          test -s /tmp/lc_tmp/loopcraft_faizi_3_4_66bpm_48k_32f.wav
           python scripts/hussaini_dsp_montage.py --route-surgical-rescue --ear-defects-json '[{"type":"mispronounced_word","start_sec":150,"end_sec":164,"old_lyric":"قديما","new_lyric":"صحيحا"},{"type":"leaked_snare_backbeat"}]' --maqam-drone lami --bpm 58
           python scripts/hussaini_dsp_montage.py --execute-lyria4-pipeline "[المستهل]\nيا حسين بضمايرنا" --genre latmiya --scratch-dir /tmp/l4_pipe --pipeline-dry-run
           test -s /tmp/l4_pipe/session_state.json
@@ -241,6 +250,8 @@ jobs:
           python -c "import numpy as np; from scipy.io import wavfile; t=np.linspace(0, 4.0, 4*48000, endpoint=False); s=(0.35*np.sin(2*np.pi*146.83*t)*32767).astype(np.int16); wavfile.write('/tmp/ref_4s.wav', 48000, np.column_stack((s, s)))"
           python scripts/hussaini_dsp_montage.py --extract-safe-guide /tmp/ref_4s.wav --output /tmp/safe_guide.wav --scratch-dir /tmp/demucs_tmp --allow-guide-fallback
           test -s /tmp/safe_guide.wav
+          python scripts/hussaini_dsp_montage.py --harvest-organic-percussion-kit /tmp/ref_4s.wav --scratch-dir /tmp/org_kit
+          test -s /tmp/org_kit/kit_manifest.json
           python scripts/hussaini_dsp_montage.py --export-timed-lyrics "[المستهل]\nيا حسين .. بضمايرنا" --input /tmp/ref_4s.wav --scratch-dir /tmp/vis_tmp
           python scripts/hussaini_dsp_montage.py --render-lyric-preview /tmp/ref_4s.wav --poem-text "[المستهل]\nيا حسين .. بضمايرنا" --preview-output /tmp/vis_tmp/preview.mp4
           test -s /tmp/vis_tmp/preview.mp4

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""4-Way Intelligent Surgical Rescue Router & Out-of-the-Box Reusable Audio Micro-Tools (V82.0)."""
+"""Quality-Sovereign Studio Decision Router & Precision Audio Tools (V83.0 HUSSEINI-MASTERY-ARCHITECTURE)."""
 
 import importlib
 import importlib.util
@@ -15,60 +15,82 @@ from scripts import SKILL_VERSION
 from scripts.dsp_mastering import _write_wav_pcm16, audit_rendered_audio, butter_filter, read_wav_any_depth
 
 SURGICAL_RESCUE_DECISION_MATRIX = {
-    "flowmusic_lyric_inpaint": {
-        "domain_ar": "إنقاذ الكلمات ومخارج الحروف والأداء المغنّى فقط",
-        "primary_engine": "Google Flow Music (Lyria 4 — Open in editor Beta / Add comment / Back-to-Front lyric_inpaint)",
-        "credit_cost_usd": 0.10,
+    "flowmusic_lyria4_editor": {
+        "domain_ar": "إنقاذ الكلمات ومخارج الحروف والأداء المغنّى وجراحة المسارات داخل النموذج",
+        "primary_engine": "Google Flow Music (Lyria 4 — Open in editor Beta / Split stems / single-stem stem_remove / Back-to-Front lyric_inpaint)",
+        "quality_priority": "flagship_vocal_and_melodic_coherence",
         "defect_types": (
             "mispronounced_word",
             "makharij_error",
             "dropped_line",
             "unanchored_choir_overlap",
             "dialect_slip",
+            "leaked_melodic_instrument",
         ),
-        "rationale": "Only Lyria 4 holds the latent singer vocal timbre and continuous 24-EDO melody; reserve paid turns strictly for sung Arabic lyrics and Makharij.",
+        "rationale": (
+            "Lyria 4 preserves the singer's continuous 24-EDO vocal timbre, room acoustics, and harmonic phrasing; "
+            "always use native Lyria 4 stem surgery or Back-to-Front lyric_inpaint whenever sung Arabic or embedded instruments require flagship perfection."
+        ),
     },
-    "soundcraft_daw": {
-        "domain_ar": "عزل السنيير والآلات والمكساج متعدد المسارات وأتمتة الباصات و32-bit float / LUFS",
-        "primary_engine": "SoundCraft v0.21.0+ (soundcraft-cli / artcraft MCP soundcraft — 485 commands, CLAP/VST3/AU, 32-bit float)",
-        "credit_cost_usd": 0.0,
+    "gpu_demucs_neural_separation": {
+        "domain_ar": "العزل العصبي الدقيق بالـ GPU (Demucs htdemucs_ft) لإزالة السنيير والآلات المتسربة واستخلاص عينات عضوية",
+        "primary_engine": "Demucs Neural 4-Stem Separator (htdemucs_ft on CUDA GPU) + SoundCraft 32-bit float re-assembly",
+        "quality_priority": "artifact_free_stem_isolation",
         "defect_types": (
             "leaked_snare_backbeat",
-            "leaked_melodic_instrument",
+            "leaked_melodic_interlude",
+            "stem_isolation",
+        ),
+        "rationale": (
+            "Neural GPU 4-stem separation isolates vocals, drums, bass, and other cleanly without muffling full-mix frequencies, "
+            "enabling surgical mute/replacement of unwanted interludes or pop snares while preserving vocal air and chest-latm punch."
+        ),
+    },
+    "soundcraft_daw_8stage": {
+        "domain_ar": "السلسلة الهندسية الثمانية والمكساج متعدد المسارات وSidechain وMid-Side Reverb وتصدير 32-bit float بمدى ديناميكي حي",
+        "primary_engine": "SoundCraft v0.21.0+ (soundcraft-cli / artcraft MCP soundcraft — 485 commands, CLAP/VST3/AU, 32-bit float, LRA >= 6 LU)",
+        "quality_priority": "studio_mastering_and_dynamic_breathing",
+        "defect_types": (
             "harsh_2_4khz_vocals",
             "lufs_or_bus_automation",
-            "stem_isolation",
             "reverb_or_eq_balance",
+            "crushed_dynamic_lra",
         ),
-        "rationale": "Deterministic zero-credit multitrack DAW control without touching or re-synthesizing clean Radood vocals.",
+        "rationale": (
+            "Executes -12..-6 dBFS gain staging, HPF/Dynamic EQ, Serial Compression, De-Esser, Sidechain ducking, "
+            "Mid-Side Reverb EQ, Mono Mawkib check, and dynamic-preserving EBU R128 mastering."
+        ),
     },
-    "loopcraft_rhythm": {
-        "domain_ar": "صناعة واستبدال إيقاعات اللطم الصدري والدمام والمواكب ودف النشيد الوقور",
-        "primary_engine": "LoopCraft (storytold/loopcraft — 96 PPQ, .loopscript/.loopproj, CLAP/VST3, 32-bit float WAV)",
-        "credit_cost_usd": 0.0,
+    "loopcraft_organic_rhythm": {
+        "domain_ar": "توزيع إيقاعات اللطم الصدري والدمام والمواكب والفائزي والموشح ودف النشيد بعينات عضوية حقيقية",
+        "primary_engine": "LoopCraft (96 PPQ, .loopscript/.loopproj, 32-bit float WAV backed by GPU-harvested organic percussion kits)",
+        "quality_priority": "organic_high_crest_percussion_authenticity",
         "defect_types": (
             "weak_or_missing_latm",
             "replace_percussion_loop",
             "custom_mawkib_pattern",
             "nasheed_daf_arrangement",
         ),
-        "rationale": "FL-Studio-style step sequencer and pattern playlist generating ergonomic non-lahwi percussion stems ready for SoundCraft bus_latm_percussion.",
-    },
-    "out_of_the_box_tool": {
-        "domain_ar": "الخروج من الصندوق — ابتكار وبناء أدوات جراحية قابلة لإعادة الاستخدام عند غياب أداة جاهزة",
-        "primary_engine": "Hussaini Studio Out-of-the-Box Micro-Tools (--surgical-chorus-transplant, --surgical-interlude-attenuator)",
-        "credit_cost_usd": 0.0,
-        "defect_types": (
-            "choir_canon_overlap_with_clean_anchor",
-            "leaked_melodic_interlude",
+        "rationale": (
+            "Sequences authentic multi-velocity organic chest-latm, dammam, bandir, and timpani kits (10-13 dB crest factor) "
+            "into SoundCraft bus_latm_percussion without synthetic single-sine substitutes."
         ),
-        "rationale": "Synthesizes reusable deterministic DSP tools (NCC beat-phase chorus transplant, sub-preserving interlude attenuator) at zero credit cost.",
+    },
+    "precision_chorus_anchor_splice": {
+        "domain_ar": "استنساخ مستهل نظيف متطابق الطبقة والديناميكية عبر محاذاة الطور NCC",
+        "primary_engine": "Precision Beat-Phase Chorus Anchor Splicer (--surgical-chorus-transplant) -> SoundCraft 32-bit float master",
+        "quality_priority": "phase_locked_unison_perfection_when_anchor_identical",
+        "defect_types": ("choir_canon_overlap_with_clean_anchor",),
+        "rationale": (
+            "Used strictly when an already-recorded identical unison [Chorus] exists in the same key, tempo, and room; "
+            "otherwise prefer native Lyria 4 lyric_inpaint for natural dynamic build."
+        ),
     },
 }
 
 
 def probe_local_audio_toolchain() -> dict:
-    """Inspect installed local DAWs, GPU separation & analysis engines without leaking personal paths."""
+    """Inspect installed local DAWs, GPU neural separation & Praat analysis engines without exposing personal paths."""
     sc_mod = importlib.import_module("scripts.soundcraft_bridge")
     lc_mod = importlib.import_module("scripts.loopcraft_bridge")
 
@@ -91,29 +113,29 @@ def probe_local_audio_toolchain() -> dict:
     tools = {
         "soundcraft_cli": {
             "available": has_soundcraft,
-            "role": "DAW multitrack mixing, buses, automation, CLAP/VST3/AU, 32-bit float bounce & LUFS",
-            "fallback": "artcraft MCP soundcraft or .scscript export + built-in 48 kHz DSP",
+            "role": "8-stage multitrack DAW mixing, buses, Sidechain/automation, CLAP/VST3/AU, 32-bit float bounce & dynamic LUFS",
+            "fallback": "artcraft MCP soundcraft or .scscript export + built-in 8-stage 48 kHz DSP",
         },
         "loopcraft_cli": {
             "available": has_loopcraft,
-            "role": "96-PPQ step-sequencer & pattern arrangement (.loopscript/.loopproj) for Latm & Daf",
-            "fallback": "Built-in 48 kHz / 32-bit float LoopCraft pattern sequencer + .loopscript/.loopproj export",
+            "role": "96-PPQ step-sequencer & pattern arrangement (.loopscript/.loopproj) driven by organic percussion sample kits",
+            "fallback": "Built-in 48 kHz / 32-bit float organic multi-layer sample sequencer + .loopscript/.loopproj export",
         },
         "ffmpeg": {
             "available": has_ffmpeg and has_ffprobe,
-            "role": "0.65x phoneme microscope, 48 kHz decode & FilmCraft/FFmpeg lyric preview video",
+            "role": "0.65x phoneme microscope, 48 kHz decode & FilmCraft/FFmpeg stem-synced lyric preview video",
             "fallback": "NumPy/SciPy WAV I/O fallback",
         },
         "nvidia_gpu": {
             "available": has_nvidia_smi or cuda_available,
             "torch_cuda_ready": cuda_available,
-            "role": "GPU acceleration for Demucs vocal/stem separation",
-            "fallback": "CPU or Mid/Side spectral separation fallback",
+            "role": "CUDA GPU acceleration for Demucs htdemucs_ft 4-stem separation & organic percussion kit harvesting",
+            "fallback": "CPU Demucs separation",
         },
         "demucs": {
             "available": has_demucs,
-            "role": "Neural 4-stem vocal/drum/bass/other separation (0 credits)",
-            "fallback": "Flow Music Download -> As stems or --allow-guide-fallback spectral isolator",
+            "role": "Neural GPU 4-stem vocal/drum/bass/other separation & organic chest-latm/dammam kit harvesting",
+            "fallback": "Flow Music Download -> As stems / Lyria 4 Single-Stem Surgery",
         },
         "parselmouth": {
             "available": has_parselmouth,
@@ -122,7 +144,7 @@ def probe_local_audio_toolchain() -> dict:
         },
         "librosa": {
             "available": has_librosa,
-            "role": "BPM & onset tracking",
+            "role": "BPM, onset & stem-sync beat grid tracking",
             "fallback": "Built-in 48 kHz envelope autocorrelation",
         },
     }
@@ -131,42 +153,45 @@ def probe_local_audio_toolchain() -> dict:
         "skill_version": SKILL_VERSION,
         "tools": tools,
         "missing_optional_tools": missing,
-        "out_of_the_box_policy": (
-            "Reserve flowmusic.app strictly for Arabic word/Makharij lyric_inpaint; route stems/mix/32f to SoundCraft, "
-            "rhythm programming to LoopCraft, and synthesize reusable local micro-tools whenever no ready command exists."
+        "quality_sovereignty_policy": (
+            "Select every tool strictly by maximum vocal, acoustic, and emotional fidelity: flagship Lyria 4 Editor/Stems "
+            "for sung Arabic and phrasing, CUDA GPU Demucs htdemucs_ft for clean stem isolation, SoundCraft 32-bit float "
+            "for 8-stage dynamic-preserving mastering (LRA >= 6 LU), and LoopCraft with organic harvested percussion kits."
         ),
     }
 
 
 def _classify_defect_route(defect_type: str) -> str:
-    """Map a normalized defect type onto one of the 4 surgical rescue routes."""
+    """Map a normalized defect type onto the highest-fidelity studio engine route."""
     d_key = (defect_type or "").strip().lower()
     for route_key, spec in SURGICAL_RESCUE_DECISION_MATRIX.items():
         if d_key in spec["defect_types"]:
             return route_key
     if any(tok in d_key for tok in ("word", "lyric", "makhraj", "phoneme", "vowel", "shadda", "pronounc")):
-        return "flowmusic_lyric_inpaint"
+        return "flowmusic_lyria4_editor"
+    if any(tok in d_key for tok in ("snare", "interlude", "sax", "stem", "bleed")):
+        return "gpu_demucs_neural_separation"
     if any(tok in d_key for tok in ("latm", "rhythm", "loop", "daf", "beat", "mawkib")):
-        return "loopcraft_rhythm"
-    if any(tok in d_key for tok in ("transplant", "interlude", "chorus_clone")):
-        return "out_of_the_box_tool"
-    return "soundcraft_daw"
+        return "loopcraft_organic_rhythm"
+    if any(tok in d_key for tok in ("transplant", "chorus_clone", "canon")):
+        return "precision_chorus_anchor_splice"
+    return "soundcraft_daw_8stage"
 
 
-def route_surgical_rescue_plan(
+def route_quality_first_studio_plan(
     six_pillar_report: dict = None,
     ear_defects: list = None,
     interaction_or_song_id: str = "song_01",
     maqam: str = "lami",
     bpm: int = 58,
 ) -> dict:
-    """Decide the optimal tool (Flow Music vs SoundCraft vs LoopCraft vs Out-of-the-Box) for every defect."""
+    """Select the highest-fidelity studio engine (Lyria 4, GPU Demucs, SoundCraft 32f, LoopCraft) per defect."""
     defects = [dict(item) for item in (ear_defects or []) if isinstance(item, dict)]
 
-    # Auto-derive acoustic/mix defects from 6-Pillar report (always zero-credit local routes!)
     if isinstance(six_pillar_report, dict):
         art = six_pillar_report.get("artifact_telemetry", {}) or {}
         gt = six_pillar_report.get("ground_truth_telemetry", {}) or {}
+        sw = six_pillar_report.get("synth_wall_telemetry", {}) or {}
         findings = six_pillar_report.get("gate_findings", []) or []
         if art.get("pop_snare_detected") or any("snare" in f or "backbeat" in f for f in findings):
             defects.append(
@@ -178,14 +203,16 @@ def route_surgical_rescue_plan(
         if art.get("piano_leakage_detected"):
             defects.append({"type": "leaked_melodic_instrument", "detail": "Rigid-decay piano leakage detected"})
         if any("missing_chest_latm" in f for f in findings):
-            defects.append({"type": "weak_or_missing_latm", "detail": "Insufficient < 360 Hz chest-latm pulse"})
+            defects.append({"type": "weak_or_missing_latm", "detail": "Insufficient < 360 Hz organic chest-latm pulse"})
         if float(gt.get("throat_harshness_vs_warmth_db", -12.0)) > -5.0:
             defects.append({"type": "harsh_2_4khz_vocals", "detail": "Elevated 2.4-3.8 kHz vocal harshness"})
+        lra_val = sw.get("lra_lu")
+        if lra_val is not None and float(lra_val) < 4.0 and float(sw.get("duration_sec", 0.0)) >= 30.0:
+            defects.append({"type": "crushed_dynamic_lra", "detail": f"Dynamic range crushed to {lra_val} LU (< 4.0 LU floor)"})
 
     l4_mod = importlib.import_module("scripts.lyria4_contracts")
     routed_actions = []
-    flow_turns = 0
-    credit_waste_blocked = False
+    lyria4_turns = 0
 
     for raw_def in defects:
         d_type = str(raw_def.get("type") or "reverb_or_eq_balance").strip().lower()
@@ -195,85 +222,99 @@ def route_surgical_rescue_plan(
             "defect_type": d_type,
             "route": route,
             "primary_engine": spec["primary_engine"],
-            "estimated_cost_usd": spec["credit_cost_usd"],
+            "quality_priority": spec["quality_priority"],
             "start_sec": raw_def.get("start_sec"),
             "end_sec": raw_def.get("end_sec"),
             "detail": raw_def.get("detail", ""),
         }
-        if route == "flowmusic_lyric_inpaint":
-            flow_turns += 1
-            s_sec = float(raw_def.get("start_sec") or 0.0)
-            e_sec = float(raw_def.get("end_sec") or (s_sec + 12.0))
-            action_item["flowmusic_ui_path"] = "More options -> Open in editor (Beta) -> Add comment / 'Describe a change to the song'"
-            action_item["lyria4_edit_plan"] = l4_mod.plan_lyria4_coproduction_edit(
-                interaction_or_song_id,
-                action="lyric_inpaint",
-                start_sec=s_sec,
-                end_sec=max(e_sec, s_sec + 10.0),
-                section_name=raw_def.get("section_name"),
-                old_lyric=raw_def.get("old_lyric"),
-                new_lyric=raw_def.get("new_lyric"),
-                maqam=maqam,
-                bpm=bpm,
+        if route == "flowmusic_lyria4_editor":
+            lyria4_turns += 1
+            if d_type == "leaked_melodic_instrument":
+                action_item["flowmusic_ui_path"] = "More options -> Open in editor (Beta) / Single-Stem Remove"
+                action_item["lyria4_edit_plan"] = l4_mod.plan_lyria4_coproduction_edit(
+                    interaction_or_song_id,
+                    action="stem_remove",
+                    target_stem=raw_def.get("target_stem") or "piano, keyboard, and unwanted melodic solo instruments",
+                    maqam=maqam,
+                    bpm=bpm,
+                )
+            else:
+                s_sec = float(raw_def.get("start_sec") or 0.0)
+                e_sec = float(raw_def.get("end_sec") or (s_sec + 12.0))
+                action_item["flowmusic_ui_path"] = "More options -> Open in editor (Beta) -> Add comment / Back-to-Front lyric_inpaint"
+                action_item["lyria4_edit_plan"] = l4_mod.plan_lyria4_coproduction_edit(
+                    interaction_or_song_id,
+                    action="lyric_inpaint",
+                    start_sec=s_sec,
+                    end_sec=max(e_sec, s_sec + 10.0),
+                    section_name=raw_def.get("section_name"),
+                    old_lyric=raw_def.get("old_lyric"),
+                    new_lyric=raw_def.get("new_lyric"),
+                    maqam=maqam,
+                    bpm=bpm,
+                )
+        elif route == "gpu_demucs_neural_separation":
+            action_item["recommended_cli"] = (
+                "python -m demucs.separate -n htdemucs_ft -d cuda <master_48k.wav> "
+                "-> mute/clean 'other' or 'drums' stem window -> re-assemble via SoundCraft 32-bit float"
             )
-        elif route == "soundcraft_daw":
-            credit_waste_blocked = True
+            action_item["flagship_alternative"] = "Flow Music -> More options -> Split stems / Open in editor (Beta) stem_remove"
+        elif route == "soundcraft_daw_8stage":
             action_item["recommended_cli"] = (
                 "python scripts/hussaini_dsp_montage.py --execute-soundcraft <master_48k.wav> "
                 "--bit-depth 32f --platform-target streaming"
             )
-            action_item["soundcraft_plugins"] = ["eq_7band", "de_esser", "compressor", "maximizer"]
-        elif route == "loopcraft_rhythm":
-            credit_waste_blocked = True
+            action_item["soundcraft_plugins"] = ["eq_7band", "de_esser", "compressor", "room_reverb", "maximizer"]
+            action_item["dynamic_lra_target_lu"] = [6.0, 11.5]
+        elif route == "loopcraft_organic_rhythm":
             action_item["recommended_cli"] = (
-                f"python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm modern_studio --bpm {int(bpm)} --bit-depth 32f"
+                "python scripts/hussaini_dsp_montage.py --harvest-organic-percussion-kit <reference_audio> --scratch-dir scratch/organic_kit && "
+                f"python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm modern_studio --bpm {int(bpm)} --samples-dir scratch/organic_kit --bit-depth 32f"
             )
-        else:  # out_of_the_box_tool
-            credit_waste_blocked = True
-            if d_type == "choir_canon_overlap_with_clean_anchor":
-                a0 = raw_def.get("anchor_start_sec", 18.0)
-                a1 = raw_def.get("anchor_end_sec", 51.5)
-                t0 = raw_def.get("start_sec", 86.0)
-                t1 = raw_def.get("end_sec", 120.0)
-                action_item["recommended_cli"] = (
-                    f"python scripts/hussaini_dsp_montage.py --surgical-chorus-transplant <master_48k.wav> "
-                    f"--anchor-window {a0} {a1} --target-windows {t0}:{t1} --output <rescued_32f.wav>"
-                )
-                action_item["fallback_if_seam_unsuitable"] = "flowmusic_lyric_inpaint"
-            else:
-                t0 = raw_def.get("start_sec", 113.0)
-                t1 = raw_def.get("end_sec", 129.0)
-                action_item["recommended_cli"] = (
-                    f"python scripts/hussaini_dsp_montage.py --surgical-interlude-attenuator <master_48k.wav> "
-                    f"--interlude-windows {t0}:{t1} --attenuation-db -18.0 --output <rescued_32f.wav>"
-                )
+        else:  # precision_chorus_anchor_splice
+            a0 = raw_def.get("anchor_start_sec", 18.0)
+            a1 = raw_def.get("anchor_end_sec", 51.5)
+            t0 = raw_def.get("start_sec", 85.0)
+            t1 = raw_def.get("end_sec", 121.0)
+            action_item["recommended_cli"] = (
+                f"python scripts/hussaini_dsp_montage.py --surgical-chorus-transplant <master_48k.wav> "
+                f"--anchor-window {a0} {a1} --target-windows {t0}:{t1} --output <rescued_32f.wav>"
+            )
+            action_item["flagship_alternative_if_dynamic_differs"] = "flowmusic_lyria4_editor (Back-to-Front lyric_inpaint)"
         routed_actions.append(action_item)
 
-    # Sort flowmusic_lyric_inpaint entries strictly Back-to-Front (descending timestamp NC42)
-    flow_actions = sorted(
-        [a for a in routed_actions if a["route"] == "flowmusic_lyric_inpaint"],
+    # Execute Lyria 4 vocal/lyric edits Back-to-Front (descending timestamp NC42) before stem separation & 8-stage mastering
+    lyria_actions = sorted(
+        [a for a in routed_actions if a["route"] == "flowmusic_lyria4_editor"],
         key=lambda x: float(x.get("start_sec") or 0.0),
         reverse=True,
     )
-    local_actions = [a for a in routed_actions if a["route"] != "flowmusic_lyric_inpaint"]
-    ordered_actions = flow_actions + local_actions
+    studio_actions = [a for a in routed_actions if a["route"] != "flowmusic_lyria4_editor"]
+    ordered_actions = lyria_actions + studio_actions
 
     return {
         "skill_version": SKILL_VERSION,
         "interaction_or_song_id": interaction_or_song_id,
+        "quality_sovereignty_enforced": True,
         "total_defects_routed": len(ordered_actions),
-        "flowmusic_paid_turns_required": flow_turns,
-        "local_zero_credit_actions": len(local_actions),
-        "estimated_total_cost_usd": round(flow_turns * 0.10, 2),
-        "flowmusic_credit_waste_blocked": credit_waste_blocked,
-        "execution_order_rule": "Run Back-to-Front flowmusic.app lyric_inpaint ONLY for words/Makharij first, then apply 0-credit SoundCraft/LoopCraft/Out-of-the-Box tools locally.",
+        "lyria4_editor_actions": lyria4_turns,
+        "local_gpu_and_daw_actions": len(studio_actions),
+        "execution_order_rule": (
+            "1) Execute Lyria 4 Back-to-Front vocal/Makharij/stem edits first for native vocal coherence, "
+            "2) Apply GPU Demucs htdemucs_ft stem isolation & organic LoopCraft rhythm layering, "
+            "3) Finish with SoundCraft v0.21.0+ 8-stage 32-bit float mastering preserving LRA >= 6.0 LU."
+        ),
         "actions": ordered_actions,
         "toolchain_snapshot": probe_local_audio_toolchain(),
     }
 
 
+route_surgical_rescue_plan = route_quality_first_studio_plan
+QUALITY_FIRST_STUDIO_DECISION_MATRIX = SURGICAL_RESCUE_DECISION_MATRIX
+
+
 def _beat_envelope_200hz(stereo: np.ndarray, sr: int) -> tuple:
-    """Compute a 200 Hz low-band beat-energy envelope for fast sub-beat NCC alignment."""
+    """Compute a 200 Hz low-band beat-energy envelope for sub-beat NCC alignment."""
     mono = 0.5 * (stereo[:, 0] + stereo[:, 1]) if stereo.ndim == 2 else stereo.astype(np.float64)
     low = butter_filter(mono, [45.0, min(240.0, 0.42 * sr)], sr, btype="band", order=3)
     hop = max(1, int(round(sr / 200.0)))
@@ -339,7 +380,7 @@ def transplant_clean_chorus_anchor(
     bit_depth: str = "32f",
     export_scscript: bool = True,
 ) -> dict:
-    """Out-of-the-Box Tool #1: Zero-credit NCC beat-phase splicer cloning a clean Chorus anchor over messy repeats."""
+    """Precision beat-phase NCC splicer cloning a verified unison Chorus anchor over canon-overlapping repeats."""
     if not wav_path or not os.path.isfile(wav_path):
         raise FileNotFoundError(f"Audio file not found: {wav_path}")
     if float(anchor_end_sec) <= float(anchor_start_sec) + 0.5:
@@ -358,7 +399,6 @@ def transplant_clean_chorus_anchor(
     tail_tpl = anchor_env[-min(len(anchor_env), max(8, int(3.0 * 200))) :]
 
     xf_samp = max(16, int(round((float(crossfade_ms) / 1000.0) * sr)))
-    # Process strictly Back-to-Front (descending start_sec) so earlier timestamps stay valid
     ordered_targets = sorted(
         [(float(w[0]), float(w[1])) for w in target_windows],
         key=lambda x: x[0],
@@ -380,7 +420,6 @@ def transplant_clean_chorus_anchor(
         if aligned_e <= aligned_s + int(0.5 * sr):
             aligned_e = approx_e
 
-        # RMS match anchor smoothly to target local energy (clamped to +/- 2.5 dB)
         tgt_rms = float(np.sqrt(np.mean(work[aligned_s:aligned_e] ** 2)) + 1e-9)
         anc_rms = float(np.sqrt(np.mean(anchor**2)) + 1e-9)
         gain_match = float(np.clip(tgt_rms / anc_rms, 0.75, 1.33))
@@ -430,7 +469,6 @@ def transplant_clean_chorus_anchor(
     return {
         "skill_version": SKILL_VERSION,
         "tool_name": "transplant_clean_chorus_anchor",
-        "credit_cost_usd": 0.0,
         "source_path_read_only": str(Path(wav_path).resolve()),
         "output_wav_path": str(out_path),
         "soundcraft_script_path": scscript_path,
@@ -442,6 +480,7 @@ def transplant_clean_chorus_anchor(
         "original_duration_sec": round(n_orig / float(sr), 3),
         "output_duration_sec": aud_out["duration_sec"],
         "integrated_lufs": aud_out["integrated_lufs"],
+        "lra_lu": aud_out["lra_lu"],
         "true_peak_dbtp": aud_out["true_peak_dbtp"],
     }
 
@@ -455,7 +494,7 @@ def attenuate_unwanted_melodic_interlude(
     fade_ms: float = 120.0,
     bit_depth: str = "32f",
 ) -> dict:
-    """Out-of-the-Box Tool #2: Suppress leaked melodic solos in non-vocal windows while preserving <210 Hz chest-latm."""
+    """Emergency non-vocal window attenuator (prefer GPU Demucs neural stem isolation or Lyria 4 stem_remove first)."""
     if not wav_path or not os.path.isfile(wav_path):
         raise FileNotFoundError(f"Audio file not found: {wav_path}")
     if not windows:
@@ -506,7 +545,7 @@ def attenuate_unwanted_melodic_interlude(
     return {
         "skill_version": SKILL_VERSION,
         "tool_name": "attenuate_unwanted_melodic_interlude",
-        "credit_cost_usd": 0.0,
+        "fidelity_advisory": "Prefer GPU Demucs htdemucs_ft stem isolation or Lyria 4 stem_remove for zero-collateral removal.",
         "source_path_read_only": str(Path(wav_path).resolve()),
         "output_wav_path": str(out_path),
         "sample_rate_hz": sr,
@@ -516,14 +555,17 @@ def attenuate_unwanted_melodic_interlude(
         "windows_attenuated_sec": applied_wins,
         "duration_sec": aud_out["duration_sec"],
         "integrated_lufs": aud_out["integrated_lufs"],
+        "lra_lu": aud_out["lra_lu"],
         "true_peak_dbtp": aud_out["true_peak_dbtp"],
     }
 
 
 __all__ = [
+    "QUALITY_FIRST_STUDIO_DECISION_MATRIX",
     "SURGICAL_RESCUE_DECISION_MATRIX",
     "attenuate_unwanted_melodic_interlude",
     "probe_local_audio_toolchain",
+    "route_quality_first_studio_plan",
     "route_surgical_rescue_plan",
     "transplant_clean_chorus_anchor",
 ]

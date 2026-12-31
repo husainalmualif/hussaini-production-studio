@@ -44,7 +44,7 @@
     }
   },
   "_template_docs": {
-    "skill_version": "V82.0 LYRIA4-SURGICAL-CRAFT",
+    "skill_version": "V83.0 HUSSEINI-MASTERY-ARCHITECTURE",
     "soundcraft_min_version": "0.21.0",
     "antigravity_registration_hint": "Copy desired server entries from mcpServers into your local Antigravity mcp_config.json without hardcoding machine paths or secrets.",
     "supported_tools": [

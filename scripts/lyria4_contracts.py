@@ -83,20 +83,42 @@ FORBIDDEN_LYRIA4_API_PARAMS = frozenset(
     )
 )
 
+BANNED_POP_LAHWI_TOKENS = (
+    "drum kit",
+    "kick drum",
+    "snare",
+    "rimshot",
+    "hi-hats",
+    "hi-hat",
+    "clap",
+    "claps",
+    "shaker",
+    "synth",
+    "synths",
+    "synthesizer",
+    "808",
+    "tr-909",
+    "beat drop",
+)
+
 FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK = (
     "أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (100% Pure Unaccompanied Human Vocal A Cappella): "
-    "اعتمد الحناجر البشرية وحدها ونبض لطم الصدر البشري المكتوم باليد حصراً منخفض التردد فقط بلا تصفيق كفوف حاد وبلا نقرات عالية التردد، "
+    "ابنِ كامل الطيف الصوتي من الطبقات البشرية الأربع (البيس البشري، الزنّة المقامية، الكوردات الميكروتونية 24-EDO، "
+    "والآهات العاطفية) مع نبض لطم الصدر البشري المكتوم باليد حصراً منخفض التردد بلا تصفيق كفوف حاد وبلا نقرات عالية، "
     "وأغلق جميع مسارات العزف الآلي تماماً. "
-    "التزم بالنص العربي حرفياً 100% دون تعديل أو تكرار للأسطر الفردية، وبمخارج حروف عربية عراقية/فصيحة ناصعة "
+    "ابدأ بخشوع واتزان في طبقة القرار الصدري وتدرّج طبيعياً نحو الجواب في الذروة مع قفلة نغمية واضحة للمستهل. "
+    "التزم بالنص العربي حرفياً 100% وبمخارج حروف عربية عراقية/فصيحة ناصعة "
     "(نطق گ بالجيم القاهرية المجهورة [g]، وقفل الفتحة على هالمَكان والضمة على دُخان ومنع التاء المربوطة قبل الـ)، "
-    "وترديد جماعي متزامن بصوت واحد في جميع مقاطع [Chorus] بلا صيحات إيكو متأخرة، وهمهمة شفاه مطبقة مغلقة الفم فقط في [Intro] و[Outro]."
+    "وترديد جماعي متزامن بصوت واحد في جميع مقاطع [Chorus] بلا تداخل كانون متأخر، وهمهمة شفاه مطبقة مغلقة الفم فقط في [Intro] و[Outro]."
 )
 
 FLOWMUSIC_CUSTOM_INSTRUCTIONS_MODERN_STUDIO = (
-    "لطمية حسينية استوديوية معاصرة وقورة ومؤثرة: اجمع بين نبض لطم الصدر البشري العميق باليد والخلفية الموسيقية "
-    "الوقورة الحزينة الدافئة، مع تغليب صوت الرادود الباريتون في المقدمة بوضوح (+3 dB فأعلى) والترديد الجماعي "
-    "المتزامن في [Chorus] فقط. التزم بالنص العربي حرفياً 100% وبمخارج الحروف العراقية والعربية الدقيقة، واجتنب "
-    "كلياً الإيقاعات الراقصة أو أسلوب البوب التجاري السريع."
+    "لطمية حسينية استوديوية معاصرة وقورة ومؤثرة (وفق ضابط الوقار في الأسلوب والتقنية غير اللهوية): "
+    "اجمع بين نبض لطم الصدر البشري والدمام الموكبي العميق ومرافقة أوركسترالية حزينة متصلة بطيئة "
+    "(slow sweeping legato cello and viola ensemble, mournful eastern reed nay, dark atmospheric pad) "
+    "مع تغليب صوت الرادود الباريتون في المقدمة بوضوح (+4 dB فأعلى) ومدى ديناميكي حي يتدرج من همس القرار "
+    "إلى وقفة تنفّس درامية ثم ذروة المستهل الجماعي المتزامن في [Chorus]. التزم بالنص العربي حرفياً 100% "
+    "وبمخارج الحروف العراقية والعربية الدقيقة، واجتنب كلياً الإيقاعات الراقصة أو البوب أو الجاز."
 )
 
 FLOWMUSIC_CUSTOM_INSTRUCTIONS_NASHEED_ACCOMPANIED = (
@@ -134,7 +156,7 @@ FLOWMUSIC_PLATFORM_MECHANICS = {
         "Gemini Producer + Lyria 4 (`lyria-4`, 48 kHz stereo PCM16 WAV/MP3, ~45s to 5:00 / 307s Song Plan)"
     ),
     "compose_vs_producer_chat": (
-        "Step-0 Producer Chat Pre-Conditioning (0 credits) + Compose > Lyrics (Primary NC84) delivers 100% verbatim adherence "
+        "Step-0 Producer Chat Pre-Conditioning + Compose > Lyrics (Primary NC84) delivers 100% verbatim adherence "
         "with zero intro/outro vocable hallucinations, while Lyria 4 maps a structured timestamped Song Plan before generating "
         "audio and preserves encrypted thought_signature / previous_interaction_id state across multi-turn edits."
     ),
@@ -158,8 +180,8 @@ FLOWMUSIC_PLATFORM_MECHANICS = {
         ),
         "audio_references_nc90": (
             "Style Conditioning (~30s window) vs Timeline-Locked Direct Arrangement (3s-307s). Raw Gemini API uploads MUST "
-            "be purely instrumental (vocal uploads trigger HTTP 400 prohibited_content); synthesize 0-credit 48 kHz "
-            "vocal-free 24-EDO Maqam guide WAVs via --export-lyria4-guide-stem."
+            "be purely instrumental (vocal uploads trigger HTTP 400 prohibited_content); prepare 48 kHz vocal-free 24-EDO "
+            "Maqam guide WAVs via --export-lyria4-guide-stem or GPU Demucs (--extract-safe-guide)."
         ),
         "single_stem_surgery_nc91": (
             "Isolate, Remove, Swap, or Add ONE stem per turn while locking vocal melody and Maqam (explicit instrument "
@@ -183,11 +205,11 @@ FLOWMUSIC_PLATFORM_MECHANICS = {
         ),
         "Live_Session_UI_and_Credits": (
             "In /session, click '+' -> Create -> Style (Lyria 4, BPM or free-meter rubato, Duration up to 5:00) + Create -> "
-            "Lyrics (0/3000) + optional Upload -> Audio (48 kHz vocal-free Guide Stem). Step 0 = 0 credits."
+            "Lyrics (0/3000) + optional Upload -> Audio (48 kHz vocal-free Guide Stem). Lock Step-0 state first."
         ),
         "Upload_Audio_Reference": (
-            "Attach 0-credit 48 kHz vocal-free 24-EDO Maqam guide WAV (--export-lyria4-guide-stem, NC90) in Flow Music or "
-            "Gemini API (3s-307s), or a 15-30s Majlis vocal clip inside Flow Music web UI only."
+            "Attach a 48 kHz vocal-free 24-EDO Maqam guide WAV (--export-lyria4-guide-stem or GPU Demucs --extract-safe-guide, NC90) "
+            "in Flow Music or Gemini API (3s-307s), or a 15-30s Majlis vocal clip inside Flow Music web UI only."
         ),
         "Remix_Replace_Trim_Extend_Cover": (
             "Never re-roll a 90% clean take from scratch: use >=10s Melody-Preserving Lyric Inpaint, Single-Stem Remove/Swap, "
@@ -266,11 +288,12 @@ LYRIA4_COPRODUCTION_ARCHITECTURE = {
 }
 
 
-def find_banned_lyria_instrument_keywords(text: str) -> list:
-    """Return any NC96-banned instrument keyword found as a whole token in initial Sound prompts."""
+def find_banned_lyria_instrument_keywords(text: str, allow_dignified_orchestration: bool = False) -> list:
+    """Return any NC96-banned token (all instruments in pure-vocal modes; pop/lahwi drums & synths in accompanied modes)."""
     lower = (text or "").lower()
+    vocab = BANNED_POP_LAHWI_TOKENS if allow_dignified_orchestration else BANNED_LYRIA_INSTRUMENT_KEYWORDS
     hits = []
-    for kw in BANNED_LYRIA_INSTRUMENT_KEYWORDS:
+    for kw in vocab:
         if re.search(rf"\b{re.escape(kw)}\b", lower):
             hits.append(kw)
     return hits
@@ -593,9 +616,9 @@ def estimate_lyria4_production_cost(
         "billable_edit_turns": edit_n,
         "total_billable_requests": total_calls,
         "estimated_total_usd": total_usd,
-        "zero_credit_prerequisites_completed_rule": (
-            "Complete 0-credit Step-0 Producer Pre-Conditioning, Makharij Preflight (--audit-makharij), "
-            "and optional 0-credit 48 kHz Guide Stem (--export-lyria4-guide-stem) BEFORE spending paid API requests."
+        "preflight_quality_prerequisites_rule": (
+            "Complete Step-0 Producer Pre-Conditioning, Makharij Preflight (--audit-makharij), "
+            "and optional 48 kHz Guide Stem (--export-lyria4-guide-stem / GPU Demucs --extract-safe-guide) BEFORE generation."
         ),
         "billing_notes": [
             "Every Lyria 4 generation and every edit/inpaint/outpaint/stem turn is billed flat at $0.10.",
@@ -1075,7 +1098,12 @@ def execute_lyria4_end_to_end_pipeline(
     sound_prompt = guide_sound if (guide_stem_wav_path and guide_sound) else compose_block["sound"]
     lyrics_text = compose_block["lyrics"]
 
-    nc96_hits = find_banned_lyria_instrument_keywords(sound_prompt)
+    allow_orch = (
+        (genre == "latmiya" and eff_style == "modern_studio")
+        or (genre == "nasheed" and nasheed_style == "accompanied")
+        or genre in ("operetta", "muwashah", "mawlid", "jalwat")
+    )
+    nc96_hits = find_banned_lyria_instrument_keywords(sound_prompt, allow_dignified_orchestration=allow_orch)
     if nc96_hits:
         raise ValueError(f"NC96 violation in initial Sound prompt: {nc96_hits}")
 
@@ -1256,6 +1284,7 @@ def execute_lyria4_end_to_end_pipeline(
 
 __all__ = [
     "BANNED_LYRIA_INSTRUMENT_KEYWORDS",
+    "BANNED_POP_LAHWI_TOKENS",
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_CELEBRATORY",
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_MODERN_STUDIO",
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_NAI_RUBATO",
