@@ -96,6 +96,10 @@ from scripts.sacred_genres import (
     select_melodic_fingerprint, validate_maqam_orchestration_compatibility,
     validate_spectral_occupancy,
 )
+from scripts.loopcraft_bridge import (
+    HUSSAINI_LOOPCRAFT_PATTERNS, LOOPCRAFT_PPQ, LOOPCRAFT_ROOT_KEY, LOOPCRAFT_STEP_TICKS,
+    build_hussaini_loopcraft_project, discover_loopcraft_cli,
+)
 from scripts.six_pillar_evaluator import (
     GENRE_DSP_CALIBRATION_PROFILES, SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC,
     audit_latmiya_audio_ground_truth, detect_piano_and_pop_snare_transients,
@@ -104,9 +108,14 @@ from scripts.six_pillar_evaluator import (
     render_phoneme_microscope_065x, resolve_genre_calibration_key,
 )
 from scripts.soundcraft_bridge import (
-    SOUNDCRAFT_DEFAULT_CONFIG_PATH, SOUNDCRAFT_FOUR_BUSES, SOUNDCRAFT_MIN_VERSION,
-    build_mashup_transition_automation, build_soundcraft_bus_automation,
-    export_mashup_soundcraft_session, export_soundcraft_session, load_soundcraft_mcp_config,
+    SOUNDCRAFT_BUILTIN_PLUGIN_MAP, SOUNDCRAFT_DEFAULT_CONFIG_PATH, SOUNDCRAFT_FOUR_BUSES,
+    SOUNDCRAFT_MIN_VERSION, build_mashup_transition_automation, build_soundcraft_bus_automation,
+    discover_soundcraft_cli, execute_soundcraft_session, export_mashup_soundcraft_session,
+    export_soundcraft_session, load_soundcraft_mcp_config,
+)
+from scripts.surgical_rescue_router import (
+    SURGICAL_RESCUE_DECISION_MATRIX, attenuate_unwanted_melodic_interlude,
+    probe_local_audio_toolchain, route_surgical_rescue_plan, transplant_clean_chorus_anchor,
 )
 # pylint: enable=wrong-import-position
 
@@ -257,6 +266,19 @@ def parse_args(argv=None):
     parser.add_argument("--auto-pitch-align", action="store_true", help="Apply subtle <= +/-1.0 semitone pitch alignment on Part 2 in --mashup-atwar")
     parser.add_argument("--restore-outdoor-majlis", default=None, help="Restore outdoor Husseini procession audio (80 Hz HPF, PA horn taming, Vocal Rider)")
     parser.add_argument("--procession-type", default="latmiya", choices=["latmiya", "zanjeel", "shor", "shoor"], help="Outdoor procession profile for --restore-outdoor-majlis")
+    parser.add_argument("--execute-soundcraft", default=None, help="Execute SoundCraft v0.21.0+ headless .scscript to save .scraft & bounce 32-bit float WAV")
+    parser.add_argument("--bit-depth", default="32f", choices=["16", "24", "32f"], help="Output WAV bit depth for SoundCraft/LoopCraft/Surgical tools (default: 32f)")
+    parser.add_argument("--build-loopcraft-rhythm", default=None, choices=sorted(HUSSAINI_LOOPCRAFT_PATTERNS.keys()), help="Build LoopCraft 96-PPQ .loopscript, .loopproj & 32-bit float rhythm WAV")
+    parser.add_argument("--bars", type=int, default=8, help="Bar count for --build-loopcraft-rhythm (default: 8)")
+    parser.add_argument("--probe-audio-toolchain", action="store_true", help="Probe local DAW, LoopCraft, GPU, Demucs & analysis toolchain readiness")
+    parser.add_argument("--route-surgical-rescue", nargs="?", const="", default=None, help="Route acoustic/vocal defects across Flow Music vs SoundCraft vs LoopCraft vs Out-of-the-Box tools")
+    parser.add_argument("--ear-defects-json", default=None, help="Optional JSON list (or path) of 0.65x ear defects for --route-surgical-rescue")
+    parser.add_argument("--surgical-chorus-transplant", default=None, help="Zero-credit NCC beat-phase splicer cloning clean Chorus anchor over canon-corrupted repeats")
+    parser.add_argument("--anchor-window", nargs=2, type=float, metavar=("START_SEC", "END_SEC"), default=None, help="Clean anchor [start end] seconds for --surgical-chorus-transplant")
+    parser.add_argument("--target-windows", default=None, help="Comma-separated START:END windows for --surgical-chorus-transplant (e.g. '86:120,191:228')")
+    parser.add_argument("--surgical-interlude-attenuator", default=None, help="Zero-credit sub-preserving attenuator suppressing leaked melodic solos in non-vocal windows")
+    parser.add_argument("--interlude-windows", default=None, help="Comma-separated START:END windows for --surgical-interlude-attenuator")
+    parser.add_argument("--attenuation-db", type=float, default=-18.0, help="Mid/high attenuation dB for --surgical-interlude-attenuator (default: -18.0)")
     return parser.parse_args(argv)
 
 
@@ -270,7 +292,18 @@ def _resolved_int_bpm(bpm_arg):
 def _dispatch_simple_payload(args, eff_bpm):
     """Dispatch stateless JSON/text inspection commands."""
     out = None
-    if args.estimate_lyria4_cost is not None:
+    if args.probe_audio_toolchain:
+        out = probe_local_audio_toolchain()
+    elif args.build_loopcraft_rhythm is not None:
+        out = build_hussaini_loopcraft_project(
+            pattern_style=args.build_loopcraft_rhythm,
+            bpm=args.bpm,
+            bars=args.bars,
+            swing=args.swing if args.swing > 0.0 else None,
+            output_dir=args.scratch_dir,
+            bit_depth=args.bit_depth,
+        )
+    elif args.estimate_lyria4_cost is not None:
         init_c, edit_c = args.estimate_lyria4_cost
         out = estimate_lyria4_production_cost(init_c, edit_c)
     elif args.diagnose_lyria_response is not None:
@@ -493,6 +526,7 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
             nasheed_style=args.nasheed_style,
             expected_maqam=args.maqam_drone,
             target_bpm=args.bpm,
+            microscope_output_dir=args.scratch_dir,
         )
     elif args.extract_profile is not None:
         out = extract_reference_audio_profile(args.extract_profile)
@@ -509,6 +543,78 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
             platform_target=args.platform_target,
             stems_dir=args.stems_dir,
             output_session_path=args.soundcraft_output,
+            bit_depth=args.bit_depth,
+        )
+    elif args.execute_soundcraft is not None:
+        out = execute_soundcraft_session(
+            mastered_wav_path=args.execute_soundcraft,
+            genre=args.genre or "latmiya",
+            latmiya_style=args.latmiya_style,
+            nasheed_style=args.nasheed_style,
+            platform_target=args.platform_target,
+            stems_dir=args.stems_dir,
+            output_dir=args.scratch_dir,
+            bit_depth=args.bit_depth,
+        )
+    elif args.route_surgical_rescue is not None:
+        six_rep = None
+        if os.path.isfile(args.route_surgical_rescue):
+            if args.route_surgical_rescue.lower().endswith(".json"):
+                six_rep = json.loads(Path(args.route_surgical_rescue).read_text(encoding="utf-8"))
+            else:
+                six_rep = evaluate_six_pillars_hussaini_work(
+                    args.route_surgical_rescue,
+                    poem_text=args.poem_text or "",
+                    genre=args.genre or "latmiya",
+                    style=args.latmiya_style if args.latmiya_style != "both" else "modern_studio",
+                    nasheed_style=args.nasheed_style,
+                    expected_maqam=args.maqam_drone,
+                    target_bpm=args.bpm,
+                    auto_microscope_065x=False,
+                )
+        ear_list = []
+        if args.ear_defects_json:
+            ear_list = (
+                json.loads(Path(args.ear_defects_json).read_text(encoding="utf-8"))
+                if os.path.isfile(args.ear_defects_json)
+                else json.loads(args.ear_defects_json)
+            )
+        out = route_surgical_rescue_plan(
+            six_pillar_report=six_rep,
+            ear_defects=ear_list,
+            maqam=args.maqam_drone,
+            bpm=eff_bpm or 58,
+        )
+    elif args.surgical_chorus_transplant is not None:
+        if not args.anchor_window or not args.target_windows or not args.output:
+            raise ValueError("--surgical-chorus-transplant requires --anchor-window START END, --target-windows, and --output.")
+        t_wins = [
+            (float(p.split(":", 1)[0]), float(p.split(":", 1)[1]))
+            for p in args.target_windows.split(",")
+            if ":" in p
+        ]
+        out = transplant_clean_chorus_anchor(
+            wav_path=args.surgical_chorus_transplant,
+            output_wav_path=args.output,
+            anchor_start_sec=args.anchor_window[0],
+            anchor_end_sec=args.anchor_window[1],
+            target_windows=t_wins,
+            bit_depth=args.bit_depth,
+        )
+    elif args.surgical_interlude_attenuator is not None:
+        if not args.interlude_windows or not args.output:
+            raise ValueError("--surgical-interlude-attenuator requires --interlude-windows and --output.")
+        i_wins = [
+            (float(p.split(":", 1)[0]), float(p.split(":", 1)[1]))
+            for p in args.interlude_windows.split(",")
+            if ":" in p
+        ]
+        out = attenuate_unwanted_melodic_interlude(
+            wav_path=args.surgical_interlude_attenuator,
+            output_wav_path=args.output,
+            windows=i_wins,
+            attenuation_db=args.attenuation_db,
+            bit_depth=args.bit_depth,
         )
     elif args.render_microscope_065x is not None:
         out = render_phoneme_microscope_065x(args.render_microscope_065x, output_dir=args.scratch_dir)
@@ -626,8 +732,10 @@ __all__ = [
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_TAWASHIH_FUSHA", "FLOWMUSIC_PLATFORM_MECHANICS",
     "FORBIDDEN_LYRIA4_API_PARAMS", "FUSHA_DIALECT_CLASH_TOKENS",
     "FUSHA_MARKERS", "FUSHA_MIDLINE_TANWEEN_MAP", "GENRE_DSP_CALIBRATION_PROFILES",
+    "HUSSAINI_LOOPCRAFT_PATTERNS",
     "HYBRID_WORD_SHAPING_MAP", "IRAQI_MARKERS", "IRAQI_WORD_SHAPING_MAP",
-    "KAF_FATHA_TO_GAF_LEXICON", "LYRIA4_API_REVISION", "LYRIA4_API_VERSION",
+    "KAF_FATHA_TO_GAF_LEXICON", "LOOPCRAFT_PPQ", "LOOPCRAFT_ROOT_KEY", "LOOPCRAFT_STEP_TICKS",
+    "LYRIA4_API_REVISION", "LYRIA4_API_VERSION",
     "LYRIA4_COPRODUCTION_ARCHITECTURE", "LYRIA4_GENERATE_CONTENT_ENDPOINT", "LYRIA4_INTERACTIONS_ENDPOINT",
     "LYRIA4_MAX_AUDIO_REF_SEC", "LYRIA4_MIN_AUDIO_REF_SEC", "LYRIA4_MIN_TIMEOUT_MS",
     "LYRIA4_MIN_TIMEOUT_SEC", "LYRIA4_MODEL_ID", "MAQAM_FREQS",
@@ -637,17 +745,19 @@ __all__ = [
     "QARID_AND_POPULAR_ATWAR", "QATIFI_MARKERS", "QATIFI_WORD_SHAPING_MAP",
     "QUARTER_TONE_EASTERN_MAQAMS", "SACRED_AND_CELEBRATORY_ARTS_TAXONOMY",
     "SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC", "SKILL_VERSION",
-    "SOUNDCRAFT_DEFAULT_CONFIG_PATH", "SOUNDCRAFT_FOUR_BUSES", "SOUNDCRAFT_MIN_VERSION",
-    "SUPPORTED_DSP_MODES",
+    "SOUNDCRAFT_BUILTIN_PLUGIN_MAP", "SOUNDCRAFT_DEFAULT_CONFIG_PATH", "SOUNDCRAFT_FOUR_BUSES",
+    "SOUNDCRAFT_MIN_VERSION", "SUPPORTED_DSP_MODES", "SURGICAL_RESCUE_DECISION_MATRIX",
     "WAQAR_AND_MODERNIZATION_LAWS", "WORD_INITIAL_SUKUN_REPAIR_MAP", "WORD_SEPARATION_MAP",
     "analyze_multi_meter_muwashah_structure", "apply_arabic_deesser", "apply_dramatic_audio_drop",
     "apply_dynacord_echo", "apply_husseiniya_reverb", "apply_lyria_harshness_tamer_2_4khz",
     "apply_master_glue_compressor", "apply_mid_side_reverb_clarity", "apply_mid_side_vocal_stacking_enhancer",
     "apply_noise_print_restoration", "apply_optical_vocal_compressor", "apply_track01_dammam_eq",
-    "apply_vintage_telephone_intro_fx", "apply_vocal_eq", "audit_arabic_singing_phonotactics",
+    "apply_vintage_telephone_intro_fx", "apply_vocal_eq", "attenuate_unwanted_melodic_interlude",
+    "audit_arabic_singing_phonotactics",
     "audit_fusha_shadda_wasl_and_makharij", "audit_iraqi_latmiya_preflight", "audit_iraqi_makharij_and_dialect",
     "audit_latmiya_audio_ground_truth", "audit_rendered_audio",
     "audit_single_pass_poem_overload", "audit_syllable_density", "build_four_stage_latmiya_plan",
+    "build_hussaini_loopcraft_project",
     "build_lyria4_5min_full_song_plan", "build_lyria4_arabic_positive_prompts", "build_lyria4_dual_api_payloads",
     "build_lyria4_song_plan", "build_mashup_transition_automation",
     "build_multi_tor_melodic_bridge",
@@ -660,8 +770,9 @@ __all__ = [
     "derive_auto_healing_plan_from_audit", "detect_and_shape_dialect",
     "detect_extend_restart_loop", "detect_piano_and_pop_snare_transients", "detect_sustained_synth_pad_and_rush",
     "detect_vocal_onset_offset_samples", "diagnose_lyria_api_response",
+    "discover_loopcraft_cli", "discover_soundcraft_cli",
     "estimate_lyria4_production_cost", "estimate_singer_tonic_root_hz", "evaluate_six_pillars_hussaini_work",
-    "execute_lyria4_end_to_end_pipeline", "export_lyria4_instrumental_guide_stem",
+    "execute_lyria4_end_to_end_pipeline", "execute_soundcraft_session", "export_lyria4_instrumental_guide_stem",
     "export_mashup_soundcraft_session", "export_soundcraft_session", "export_timed_lyrics_manifest", "extract_24edo_maqam_pitch_contour",
     "extract_reference_audio_profile", "extract_safe_instrumental_guide", "extract_wav_from_lyria4_response",
     "find_banned_lyria_instrument_keywords", "format_ashouri_interactive_ahaat", "format_bahrani_antiphonal_faujain",
@@ -673,17 +784,17 @@ __all__ = [
     "measure_vocal_stability_and_throat_quality", "normalize_daad_dhaa_homographs", "normalize_demonstrative_hal",
     "normalize_iraqi_orthographic_gaf", "normalize_lufs_and_true_peak", "parse_args",
     "plan_lyria4_coproduction_edit", "plan_lyria4_edit", "plan_poem_extend_stages",
-    "plan_staged_word_budget", "process_audio_file", "read_wav_any_depth",
+    "plan_staged_word_budget", "probe_local_audio_toolchain", "process_audio_file", "read_wav_any_depth",
     "recommend_tor_and_rhythm_for_poem", "reinforce_husseiniya_chest_latm",
     "remix_archive_radood_vocal", "render_lyric_preview_video",
     "render_phoneme_microscope_065x", "repair_word_initial_sukun_and_diphthongs",
     "resolve_dialectal_and_prosodic_tanween", "resolve_genre_calibration_key",
-    "restore_outdoor_majlis_recording", "sanitize_poem_decorations", "save_session_state",
+    "restore_outdoor_majlis_recording", "route_surgical_rescue_plan", "sanitize_poem_decorations", "save_session_state",
     "segment_arabic_prosodic_syllables", "select_melodic_fingerprint", "shape_token_morphologically",
     "shape_unseen_corpus_tokens", "shape_words_by_boundary", "split_long_lines_for_steady_pacing",
     "strip_ai_percussion_from_vocal", "suppress_whip_snap_transients", "synthesize_ahaat_drone",
     "synthesize_contextual_foley", "synthesize_percussion_hit", "synthesize_vocal_synth_strings_pad",
-    "tape_saturate", "validate_abudhiyah_jinas", "validate_darmi_couplet",
+    "tape_saturate", "transplant_clean_chorus_anchor", "validate_abudhiyah_jinas", "validate_darmi_couplet",
     "validate_faizi_stanza", "validate_instrumental_audio_reference", "validate_lyria4_request_payload",
     "validate_maqam_orchestration_compatibility", "validate_mimar_stanza", "validate_spectral_occupancy",
     "validate_stage1_iso_syllabic_lock", "validate_zuhayri_mawal", "verify_historical_narratives",

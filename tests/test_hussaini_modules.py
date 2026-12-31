@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # pylint: disable=too-many-lines
-"""Refactored Unit, Integration & Privacy Test Suite for Hussaini Production Studio (V81.0 LYRIA4-UNIFIED)."""
+"""Refactored Unit, Integration & Privacy Test Suite for Hussaini Production Studio (V82.0 LYRIA4-SURGICAL-CRAFT)."""
 
 import base64
 import importlib
@@ -27,10 +27,12 @@ if str(ROOT_DIR) not in sys.path:
 
 from scripts import dsp_mastering as dm  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import hussaini_dsp_montage as hds  # noqa: E402  pylint: disable=wrong-import-position
+from scripts import loopcraft_bridge as lcb  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import lyria4_contracts as l4c  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import sacred_genres as sg  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import six_pillar_evaluator as spe  # noqa: E402  pylint: disable=wrong-import-position
 from scripts import soundcraft_bridge as scb  # noqa: E402  pylint: disable=wrong-import-position
+from scripts import surgical_rescue_router as srr  # noqa: E402  pylint: disable=wrong-import-position
 
 
 def _write_pcm16_wav(path, sr, data):
@@ -181,7 +183,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V81.0 LYRIA4-UNIFIED"
+    assert ver_text == "V82.0 LYRIA4-SURGICAL-CRAFT"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -442,7 +444,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V81.0 LYRIA4-UNIFIED" in proc.stdout
+        assert "V82.0 LYRIA4-SURGICAL-CRAFT" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -1865,3 +1867,282 @@ def test_v81_addon_restore_outdoor_majlis(tmp_path, capsys):
     cli_data = json.loads(capsys.readouterr().out)
     assert cli_out.is_file()
     assert cli_data["procession_type"] == "zanjeel"
+
+
+def test_v82_live_trial_bugfixes_headers_2x_bpm_cwd_scratch_and_zero_drone_guide(tmp_path, monkeypatch):
+    """V82 Bugfixes: Preserve English headers, stop 2x-BPM LRA false veto, keep scratch in CWD & zero trad guide drone."""
+    # Bug 1: Canonical English [Chorus]/[Verse 1]/[Bridge] headers preserved cleanly in format_clean_lyrics & SRT
+    eng_poem = "[Chorus]\nيا حسين روحي فداك\n[Verse 1]\nجيتك بدمعي وحزني\n[Bridge]\nناديت يا بو الفضل\n[Outro]\nممم"
+    cleaned = hds.format_clean_lyrics_for_lyria4(eng_poem, dialect="iraqi")["clean_lyria4_lyrics"]
+    for tag in ("[Chorus]", "[Verse 1]", "[Bridge]", "[Outro]"):
+        assert tag in cleaned
+    assert "[المقطع]" not in cleaned
+
+    sr = 48000
+    wav_4s = tmp_path / "hdr_4s.wav"
+    t = np.arange(4 * sr, dtype=np.float64) / float(sr)
+    sig = 0.25 * np.sin(2.0 * np.pi * 146.83 * t)
+    _write_pcm16_wav(wav_4s, sr, np.column_stack((sig, sig)))
+    man = hds.export_timed_lyrics_manifest(eng_poem, str(wav_4s), output_dir=str(tmp_path / "vis_hdr"))
+    sections_seen = [c["section"] for c in man["cues"]]
+    assert "[Chorus]" in sections_seen and "[Verse 1]" in sections_seen and "[Bridge]" in sections_seen
+
+    # Bug 2: 2x-BPM harmonic doubling with clean LRA (5.22) & zero pop snare (0.309) must NOT trigger fast_pop_rush veto
+    n_16 = 16 * sr
+    voc_qt = _synth_24edo_vocal(n_16, sr, with_qt=True)
+    chest = _synth_chest_latm_bed(n_16, sr, bpm=58.0)
+    wav_2x = tmp_path / "clean_2x_bpm.wav"
+    _write_pcm16_wav(wav_2x, sr, np.column_stack((voc_qt + chest, voc_qt + chest)))
+    orig_gt = spe.audit_latmiya_audio_ground_truth
+    orig_aud = spe.audit_rendered_audio
+
+    def _mock_2x_gt(*args, **kwargs):
+        out = orig_gt(*args, **kwargs)
+        out["estimated_bpm"] = 117.0  # 2x harmonic doubling of 58 BPM!
+        return out
+
+    def _mock_lra_aud(*args, **kwargs):
+        out = orig_aud(*args, **kwargs)
+        out["duration_sec"] = 240.0
+        out["lra_lu"] = 5.22
+        return out
+
+    monkeypatch.setattr(spe, "audit_latmiya_audio_ground_truth", _mock_2x_gt)
+    monkeypatch.setattr(spe, "audit_rendered_audio", _mock_lra_aud)
+    res_2x = spe.evaluate_six_pillars_hussaini_work(
+        str(wav_2x), genre="latmiya", style="modern_studio", expected_maqam="lami", target_bpm=58.0, microscope_output_dir=str(tmp_path / "mic_2x")
+    )
+    assert res_2x["synth_wall_telemetry"]["synth_pad_or_pop_wall_detected"] is False
+    assert res_2x["veto_triggered"] is False
+    monkeypatch.undo()
+
+    # Bug 3: Default scratch outputs stay in Path.cwd()/scratch, NEVER polluting ROOT_DIR/scratch
+    cwd_box = tmp_path / "isolated_cwd"
+    cwd_box.mkdir()
+    monkeypatch.chdir(cwd_box)
+    mic_cwd = hds.render_phoneme_microscope_065x(str(wav_4s))
+    assert Path(mic_cwd["output_wav_path"]).is_relative_to(cwd_box / "scratch")
+    assert not (ROOT_DIR / "scratch" / "microscope" / Path(mic_cwd["output_wav_path"]).name).exists()
+    monkeypatch.undo()
+
+    # Bug 4: traditional_majlis guide stem has ZERO melodic drone (>240 Hz energy negligible vs <180 Hz chest-latm)
+    trad_guide = tmp_path / "trad_nodrone_guide.wav"
+    g_meta = hds.export_lyria4_instrumental_guide_stem(
+        str(trad_guide), maqam="saba_zamzam", bpm=58, duration_sec=6.0, genre="latmiya", style="traditional_majlis"
+    )
+    assert g_meta["drone_included"] is False
+    _, g_st, _, _ = dm.read_wav_any_depth(str(trad_guide), return_stereo=True, target_sr=sr)
+    mono_g = 0.5 * (g_st[:, 0] + g_st[:, 1])
+    low_e = float(np.mean(dm.butter_filter(mono_g, 190.0, sr, btype="low", order=3) ** 2))
+    hi_e = float(np.mean(dm.butter_filter(mono_g, 280.0, sr, btype="high", order=3) ** 2))
+    assert low_e > 1e-5 and hi_e < low_e * 0.05
+
+
+def test_v82_soundcraft_32f_and_loopcraft_96ppq_bridges(tmp_path, monkeypatch, capsys):
+    """V82 Bridges: Verify real SoundCraft v0.21.0 .scscript/32f/CLI execution & LoopCraft 96-PPQ sequencer."""
+    cfg = scb.load_soundcraft_mcp_config()
+    assert "loopcraft" in cfg["mcpServers"]
+    assert cfg["mcpServers"]["soundcraft"]["env"]["SOUNDCRAFT_BIT_DEPTH"] == "32f"
+
+    sr = 48000
+    src_wav = tmp_path / "sc_in_48k.wav"
+    t = np.arange(3 * sr, dtype=np.float64) / float(sr)
+    sig = 0.25 * np.sin(2.0 * np.pi * 165.0 * t)
+    _write_pcm16_wav(src_wav, sr, np.column_stack((sig, sig)))
+
+    # 1. LoopCraft 96-PPQ pattern generation across Latm + Nasheed Daf (32-bit float WAV + .loopscript + .loopproj)
+    lc_dir = tmp_path / "loopcraft_out"
+    lc_res = hds.build_hussaini_loopcraft_project(
+        pattern_style="modern_studio", bpm=58.0, bars=4, output_dir=str(lc_dir), bit_depth="32f", execute_cli=False
+    )
+    assert lc_res["ppq"] == 96 and lc_res["step_ticks"] == 24
+    assert lc_res["bit_depth"] == "32-bit float"
+    assert lc_res["is_chest_latm"] is True
+    assert Path(lc_res["loopscript_path"]).is_file()
+    assert Path(lc_res["loopproj_path"]).is_file()
+    assert Path(lc_res["output_wav_path"]).is_file()
+    assert dm.read_wav_any_depth(lc_res["output_wav_path"])[3] == "32-bit Float"
+    assert "transport.tempo" in Path(lc_res["loopscript_path"]).read_text(encoding="utf-8")
+
+    lc_daf = lcb.build_hussaini_loopcraft_project(
+        pattern_style="nasheed_daf", bpm=92.0, bars=2, output_dir=str(lc_dir), bit_depth="16", execute_cli=False
+    )
+    assert lc_daf["is_chest_latm"] is False
+    assert dm.read_wav_any_depth(lc_daf["output_wav_path"])[3] == "16-bit PCM"
+    with pytest.raises(ValueError):
+        lcb.build_hussaini_loopcraft_project(pattern_style="invalid_style", output_dir=str(lc_dir))
+
+    # 2. SoundCraft v0.21.0 real commands (.scscript + 32f + CLAP/VST3 + LoopCraft stem) & mocked headless execution
+    sc_dir = tmp_path / "soundcraft_exec"
+    sess = scb.export_soundcraft_session(
+        str(src_wav),
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        output_session_path=str(sc_dir / "real_v82_sess.json"),
+        bit_depth="32f",
+        clap_vst3_plugins=["clap:org.example.solemn_eq"],
+        loopcraft_rhythm_wav=lc_res["output_wav_path"],
+    )
+    assert sess["bit_depth"] == "32-bit float"
+    assert Path(sess["scscript_path"]).is_file()
+    scscript_txt = Path(sess["scscript_path"]).read_text(encoding="utf-8")
+    for real_cmd in ("session.new", "setup.session", "mix.new_bus", "track.new", "file.import_audio", "mix.insert", "mix.send", "automation.set_point", "session.save", "file.bounce_mix"):
+        assert real_cmd in scscript_txt
+    assert '"bit_depth": "32f"' in scscript_txt
+    assert "clap:org.example.solemn_eq" in scscript_txt
+
+    # Mocked soundcraft-cli headless bounce success & missing-binary graceful report
+    monkeypatch.setattr(scb, "discover_soundcraft_cli", lambda cli_path=None: None)
+    no_cli = scb.execute_soundcraft_session(str(src_wav), output_dir=str(tmp_path / "sc_nocli"))
+    assert no_cli["executed_headless"] is False and no_cli["soundcraft_cli_found"] is False
+
+    def _fake_sc_run(cmd, capture_output=True, text=True, check=False):
+        _ = (capture_output, text, check)
+        script_lines = Path(cmd[2]).read_text(encoding="utf-8").splitlines()
+        for ln in script_lines:
+            if ln.startswith("session.save "):
+                p_save = Path(json.loads(ln.split(" ", 1)[1])["path"])
+                p_save.write_text('{"version":1}', encoding="utf-8")
+            elif ln.startswith("file.bounce_mix "):
+                p_bnc = Path(json.loads(ln.split(" ", 1)[1])["path"])
+                _write_float32_wav(p_bnc, sr, np.column_stack((sig, sig)).astype(np.float32))
+        return types.SimpleNamespace(returncode=0, stdout='{"bit_depth":"Float32"}', stderr="")
+
+    monkeypatch.setattr(scb, "discover_soundcraft_cli", lambda cli_path=None: "soundcraft-cli")
+    monkeypatch.setattr(subprocess, "run", _fake_sc_run)
+    ok_cli = hds.execute_soundcraft_session(str(src_wav), output_dir=str(tmp_path / "sc_okcli"), bit_depth="32f")
+    assert ok_cli["executed_headless"] is True
+    assert ok_cli["scraft_saved"] is True
+    assert ok_cli["bounced_wav_exists"] is True
+    monkeypatch.undo()
+
+    # CLI smoke for --probe-audio-toolchain & --build-loopcraft-rhythm
+    assert hds.main(["--probe-audio-toolchain"]) == 0
+    assert "soundcraft_cli" in json.loads(capsys.readouterr().out)["tools"]
+    assert hds.main(["--build-loopcraft-rhythm", "bahrani_thulathi", "--bpm", "66", "--bars", "2", "--scratch-dir", str(tmp_path / "lc_cli")]) == 0
+    assert json.loads(capsys.readouterr().out)["pattern_style"] == "bahrani_thulathi"
+
+
+def test_v82_surgical_rescue_router_and_out_of_the_box_tools(tmp_path, capsys):
+    """V82 Surgical Router & Out-of-the-Box Tools: Verify 4-way routing, Chorus Transplant & Interlude Attenuator."""
+    # 1. 4-Way Decision Matrix routes words ONLY to Flow Music (Back-to-Front) and acoustic/rhythm/overlap to 0-credit tools
+    fake_six = {
+        "artifact_telemetry": {"pop_snare_detected": True, "piano_leakage_detected": False, "max_snare_periodicity": 0.62, "snare_hits_per_min": 24.0},
+        "ground_truth_telemetry": {"throat_harshness_vs_warmth_db": -3.1},
+        "gate_findings": ["missing_chest_latm_pulse"],
+    }
+    ear_defects = [
+        {"type": "mispronounced_word", "start_sec": 45.0, "end_sec": 56.0, "section_name": "[Verse 1]", "old_lyric": "أ", "new_lyric": "ب"},
+        {"type": "makharij_error", "start_sec": 156.0, "end_sec": 168.0, "section_name": "[Verse 2]", "old_lyric": "الصيران", "new_lyric": "الصِيوان"},
+        {"type": "choir_canon_overlap_with_clean_anchor", "anchor_start_sec": 18.0, "anchor_end_sec": 51.5, "start_sec": 86.0, "end_sec": 120.0},
+        {"type": "leaked_melodic_interlude", "start_sec": 113.0, "end_sec": 129.0},
+    ]
+    plan = hds.route_surgical_rescue_plan(six_pillar_report=fake_six, ear_defects=ear_defects, interaction_or_song_id="song_99", maqam="lami", bpm=58)
+    assert plan["flowmusic_paid_turns_required"] == 2
+    assert plan["estimated_total_cost_usd"] == 0.20
+    assert plan["flowmusic_credit_waste_blocked"] is True
+    routes_seen = {a["route"] for a in plan["actions"]}
+    assert routes_seen == {"flowmusic_lyric_inpaint", "soundcraft_daw", "loopcraft_rhythm", "out_of_the_box_tool"}
+    flow_acts = [a for a in plan["actions"] if a["route"] == "flowmusic_lyric_inpaint"]
+    assert flow_acts[0]["start_sec"] > flow_acts[1]["start_sec"]  # Back-to-Front descending!
+
+    # Acoustic-only defects spend $0.00 on flowmusic.app
+    zero_plan = srr.route_surgical_rescue_plan(six_pillar_report=fake_six, ear_defects=[])
+    assert zero_plan["flowmusic_paid_turns_required"] == 0
+    assert zero_plan["estimated_total_cost_usd"] == 0.0
+
+    # 2. Out-of-the-Box Tool #1: transplant_clean_chorus_anchor (NCC beat-phase alignment + 32f + .scscript)
+    sr = 48000
+    n_12 = 12 * sr
+    t_12 = np.arange(n_12, dtype=np.float64) / float(sr)
+    chest = _synth_chest_latm_bed(n_12, sr, bpm=60.0)
+    clean_vox = 0.28 * np.sin(2.0 * np.pi * 196.0 * t_12)
+    # Contaminate 7.0s-10.0s with an offending 950 Hz canon clash while 1.0s-4.0s stays clean
+    clash = np.where((t_12 >= 7.0) & (t_12 <= 10.0), 0.35 * np.sin(2.0 * np.pi * 950.0 * t_12), 0.0)
+    ro_dir = tmp_path / "ro_surgical"
+    ro_dir.mkdir()
+    src_tr = ro_dir / "chorus_clash_12s.wav"
+    _write_pcm16_wav(src_tr, sr, np.column_stack((chest + clean_vox + clash, chest + clean_vox + clash)))
+
+    tr_out = tmp_path / "surgical_out" / "chorus_rescued_32f.wav"
+    tr_res = hds.transplant_clean_chorus_anchor(
+        str(src_tr),
+        output_wav_path=str(tr_out),
+        anchor_start_sec=1.0,
+        anchor_end_sec=4.0,
+        target_windows=[(7.0, 10.0)],
+        bit_depth="32f",
+    )
+    assert tr_out.is_file()
+    assert tr_res["credit_cost_usd"] == 0.0
+    assert tr_res["transplants_applied"] == 1
+    assert tr_res["bit_depth"] == "32-bit float"
+    assert Path(tr_res["soundcraft_script_path"]).is_file()
+    _, rescued_st, _, depth_str = dm.read_wav_any_depth(str(tr_out), return_stereo=True, target_sr=sr)
+    assert depth_str == "32-bit Float"
+    # Verify 950 Hz clash inside transplanted window dropped dramatically!
+    w_s, w_e = int(7.3 * sr), int(9.5 * sr)
+    raw_950 = float(np.mean(dm.butter_filter((chest + clean_vox + clash)[w_s:w_e], [850.0, 1050.0], sr, btype="band", order=3) ** 2))
+    res_950 = float(np.mean(dm.butter_filter(rescued_st[w_s:w_e, 0], [850.0, 1050.0], sr, btype="band", order=3) ** 2))
+    assert res_950 < raw_950 * 0.15
+
+    # 3. Out-of-the-Box Tool #2: attenuate_unwanted_melodic_interlude (suppresses >210 Hz solo, preserves <210 Hz chest)
+    sax_solo = np.where((t_12 >= 4.0) & (t_12 <= 7.0), 0.35 * np.sin(2.0 * np.pi * 660.0 * t_12), 0.0)
+    src_sax = ro_dir / "sax_interlude_12s.wav"
+    _write_pcm16_wav(src_sax, sr, np.column_stack((chest + sax_solo, chest + sax_solo)))
+    att_out = tmp_path / "surgical_out" / "interlude_clean_32f.wav"
+    att_res = hds.attenuate_unwanted_melodic_interlude(
+        str(src_sax),
+        output_wav_path=str(att_out),
+        windows=[(4.0, 7.0)],
+        attenuation_db=-18.0,
+        preserve_low_hz=210.0,
+        bit_depth="32f",
+    )
+    assert att_out.is_file() and att_res["credit_cost_usd"] == 0.0
+    _, att_st, _, _ = dm.read_wav_any_depth(str(att_out), return_stereo=True, target_sr=sr)
+    i0, i1 = int(4.5 * sr), int(6.5 * sr)
+    raw_hi = float(np.mean(dm.butter_filter((chest + sax_solo)[i0:i1], 400.0, sr, btype="high", order=3) ** 2))
+    att_hi = float(np.mean(dm.butter_filter(att_st[i0:i1, 0], 400.0, sr, btype="high", order=3) ** 2))
+    raw_lo = float(np.mean(dm.butter_filter((chest + sax_solo)[i0:i1], 180.0, sr, btype="low", order=3) ** 2))
+    att_lo = float(np.mean(dm.butter_filter(att_st[i0:i1, 0], 180.0, sr, btype="low", order=3) ** 2))
+    assert att_hi < raw_hi * 0.05  # >= 13 dB suppression of leaked 660 Hz solo
+    assert att_lo > raw_lo * 0.75  # < 180 Hz chest-latm preserved intact!
+    assert len(list(ro_dir.iterdir())) == 2  # Read-only folder untouched
+
+    # 4. CLI smoke for --route-surgical-rescue, --surgical-chorus-transplant & --surgical-interlude-attenuator
+    assert hds.main([
+        "--route-surgical-rescue",
+        "--ear-defects-json",
+        json.dumps([{"type": "mispronounced_word", "start_sec": 30, "end_sec": 42}, {"type": "leaked_snare_backbeat"}]),
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["flowmusic_paid_turns_required"] == 1
+
+    cli_tr = tmp_path / "surgical_out" / "cli_tr_32f.wav"
+    assert hds.main([
+        "--surgical-chorus-transplant",
+        str(src_tr),
+        "--anchor-window",
+        "1.0",
+        "4.0",
+        "--target-windows",
+        "7.0:10.0",
+        "--output",
+        str(cli_tr),
+    ]) == 0
+    assert cli_tr.is_file()
+    assert capsys.readouterr().out.strip()
+
+    cli_att = tmp_path / "surgical_out" / "cli_att_32f.wav"
+    assert hds.main([
+        "--surgical-interlude-attenuator",
+        str(src_sax),
+        "--interlude-windows",
+        "4.0:7.0",
+        "--attenuation-db",
+        "-18.0",
+        "--output",
+        str(cli_att),
+    ]) == 0
+    assert cli_att.is_file()
+    assert capsys.readouterr().out.strip()

@@ -8,7 +8,7 @@ def get_skill_version() -> str:
     version_file = Path(__file__).resolve().parent.parent / "VERSION"
     if version_file.is_file():
         return version_file.read_text(encoding="utf-8").strip()
-    return "V81.0 LYRIA4-UNIFIED"
+    return "V82.0 LYRIA4-SURGICAL-CRAFT"
 
 
 SKILL_VERSION = get_skill_version()

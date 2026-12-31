@@ -1,6 +1,6 @@
-# موسوعة مدارس الرواديد والخطباء في الإنتاج الحسيني (Radoods & Khutaba Encyclopedia — `V81.0 LYRIA4-UNIFIED`)
+# موسوعة مدارس الرواديد والخطباء في الإنتاج الحسيني (Radoods & Khutaba Encyclopedia — `V82.0 LYRIA4-SURGICAL-CRAFT`)
 
-هذا المرجع يوثق الخصائص الفنية والمقامية واللحنية والأدائية لأكثر من 20 رادوداً (ضمن المدارس التسع و14 نمطاً أدائياً) و8 من كبار خطباء المنبر الحسيني في النعي الحرّ، بما يتوافق مع دستور **`Lyria 4` (`V81.0 LYRIA4-UNIFIED`)** والوحدات المرجعية ([02_five_sacred_genres_and_waqar_laws.md](./modules/02_five_sacred_genres_and_waqar_laws.md) و[04_atwar_maqamat_and_nai_rubato_forms.md](./modules/04_atwar_maqamat_and_nai_rubato_forms.md)).
+هذا المرجع يوثق الخصائص الفنية والمقامية واللحنية والأدائية لأكثر من 20 رادوداً (ضمن المدارس التسع و14 نمطاً أدائياً) و8 من كبار خطباء المنبر الحسيني في النعي الحرّ، بما يتوافق مع دستور **`Lyria 4` (`V82.0 LYRIA4-SURGICAL-CRAFT`)** والوحدات المرجعية ([02_five_sacred_genres_and_waqar_laws.md](./modules/02_five_sacred_genres_and_waqar_laws.md) و[04_atwar_maqamat_and_nai_rubato_forms.md](./modules/04_atwar_maqamat_and_nai_rubato_forms.md)).
 
 **القواعد التشغيلية والأخلاقية المعتمدة (`QC7 / NC95 / NC96 / NC101`):**
 1. **التمثيل الأخلاقي (`reference_clip_id = null`):** يُحظر استنساخ البصمة الصوتية الشخصية لأي رادود حيّ؛ تُترجم المدرسة الفنية إلى وصفات مقامية وصوتية وأدائية دقيقة.

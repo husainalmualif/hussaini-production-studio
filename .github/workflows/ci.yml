@@ -1,4 +1,4 @@
-name: Hussaini Production Studio CI (V81.0 LYRIA4-UNIFIED)
+name: Hussaini Production Studio CI (V82.0 LYRIA4-SURGICAL-CRAFT)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate-skill-and-dsp:
-    name: Validate V81.0 Docs, Pylint, Unit Tests & 5-Bridge DSP (Py ${{ matrix.python-version }})
+    name: Validate V82.0 Docs, Pylint, Unit Tests & 7-Bridge Surgical DSP (Py ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -35,7 +35,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Validate V81.0 Tree, SKILL.md Frontmatter, Constitution & Privacy Scan
+      - name: Validate V82.0 Tree, SKILL.md Frontmatter, Constitution & Privacy Scan
         run: |
           test -f VERSION
           test -f SKILL.md
@@ -59,6 +59,8 @@ jobs:
           test -f scripts/dsp_mastering.py
           test -f scripts/six_pillar_evaluator.py
           test -f scripts/soundcraft_bridge.py
+          test -f scripts/loopcraft_bridge.py
+          test -f scripts/surgical_rescue_router.py
           test -f scripts/hussaini_dsp_montage.py
           test -f tests/test_hussaini_modules.py
           ! ls references/hussaini_os_*.json 2>/dev/null
@@ -69,7 +71,7 @@ jobs:
           from scripts.sacred_genres import load_constitution
 
           ver = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
-          assert ver == 'V81.0 LYRIA4-UNIFIED', f'Unexpected VERSION: {ver}'
+          assert ver == 'V82.0 LYRIA4-SURGICAL-CRAFT', f'Unexpected VERSION: {ver}'
 
           raw = pathlib.Path('SKILL.md').read_bytes()
           assert not raw.startswith(b'\xef\xbb\xbf'), 'SKILL.md must not have UTF-8 BOM'
@@ -226,8 +228,12 @@ jobs:
           python scripts/hussaini_dsp_montage.py --input /tmp/in_stereo.wav --output /tmp/out_pure_trim.wav --mode vocal_pure_master --bpm 60 --trim-end-sec 0.8 --fade-out-sec 0.2 --vintage-intro-sec 0.3 --vocal-stacking --tame-lyria-harshness --auto-trim-tail-loop --no-synth-rhythm
           test -s /tmp/out_pure_trim.wav
           python scripts/hussaini_dsp_montage.py --audit-audio /tmp/out_pure_trim.wav
-          python scripts/hussaini_dsp_montage.py --export-soundcraft-session /tmp/in_stereo.wav --genre latmiya --latmiya-style modern_studio --soundcraft-output /tmp/sc_session.json
+          python scripts/hussaini_dsp_montage.py --export-soundcraft-session /tmp/in_stereo.wav --genre latmiya --latmiya-style modern_studio --bit-depth 32f --soundcraft-output /tmp/sc_session.json
           test -s /tmp/sc_session.json
+          python scripts/hussaini_dsp_montage.py --probe-audio-toolchain
+          python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm modern_studio --bpm 58 --bars 4 --bit-depth 32f --scratch-dir /tmp/lc_tmp
+          test -s /tmp/lc_tmp/loopcraft_modern_studio_58bpm_48k_32f.wav
+          python scripts/hussaini_dsp_montage.py --route-surgical-rescue --ear-defects-json '[{"type":"mispronounced_word","start_sec":150,"end_sec":164,"old_lyric":"قديما","new_lyric":"صحيحا"},{"type":"leaked_snare_backbeat"}]' --maqam-drone lami --bpm 58
           python scripts/hussaini_dsp_montage.py --execute-lyria4-pipeline "[المستهل]\nيا حسين بضمايرنا" --genre latmiya --scratch-dir /tmp/l4_pipe --pipeline-dry-run
           test -s /tmp/l4_pipe/session_state.json
           python scripts/hussaini_dsp_montage.py --render-microscope-065x /tmp/in_stereo.wav --scratch-dir /tmp/mic
@@ -244,6 +250,10 @@ jobs:
           test -s /tmp/mashup_48k.wav
           python scripts/hussaini_dsp_montage.py --restore-outdoor-majlis /tmp/ref_4s.wav --procession-type zanjeel --output /tmp/restored_48k.wav --scratch-dir /tmp/outdoor_tmp
           test -s /tmp/restored_48k.wav
+          python scripts/hussaini_dsp_montage.py --surgical-chorus-transplant /tmp/ref_4s.wav --anchor-window 0.2 1.2 --target-windows 2.2:3.2 --output /tmp/transplanted_32f.wav --bit-depth 32f
+          test -s /tmp/transplanted_32f.wav
+          python scripts/hussaini_dsp_montage.py --surgical-interlude-attenuator /tmp/ref_4s.wav --interlude-windows 1.0:2.5 --attenuation-db -18.0 --output /tmp/interlude_32f.wav --bit-depth 32f
+          test -s /tmp/interlude_32f.wav
           for mode in vocal_pure_master karbalaei_studio_master latm heavy_clip thaqeel_muwazza studio_arranged modern_studio_ney_strings cinematic_foley_latmiya fazzaiya bahrani_fast bahrani_thulathi bahrani_rubai bahrani_haidari bahrani_waqfa bahrani_muthakkal zanjeel_iraqi zanjeel_bahrani shoor bandari mawal nai; do
             python scripts/hussaini_dsp_montage.py --input /tmp/in_16000.wav --output "/tmp/test_out_${mode}.wav" --mode "$mode" --bpm 60 --maqam-drone saba_zamzam --foley battlefield --audio-drop-sec 0.2 --replace-ai-percussion
             test -s "/tmp/test_out_${mode}.wav"

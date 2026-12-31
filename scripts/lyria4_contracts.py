@@ -1046,7 +1046,7 @@ def execute_lyria4_end_to_end_pipeline(
 ) -> dict:
     """Execute Step-0 Lock -> Lyria 4 v1beta Generation -> 48 kHz Extraction -> 6-Pillar Auto-Healing Loop."""
     dotenv_info = load_dotenv_if_present()
-    out_dir = Path(scratch_dir).resolve() if scratch_dir else (_REPO_ROOT / "scratch").resolve()
+    out_dir = Path(scratch_dir).resolve() if scratch_dir else (Path.cwd() / "scratch").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     state_path = out_dir / "session_state.json"
 

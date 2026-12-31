@@ -23,7 +23,6 @@ from scripts.dsp_mastering import (
     read_wav_any_depth,
 )
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
 _QUARTER_TONE_24EDO_CENT_CENTERS = (150.0, 350.0, 450.0, 650.0, 850.0, 1050.0)
 
 GENRE_DSP_CALIBRATION_PROFILES = {
@@ -495,10 +494,11 @@ def detect_sustained_synth_pad_and_rush(
     s_per = float(art.get("max_snare_periodicity") or 0.0)
     sn_pm = float(art.get("snare_hits_per_min") or 0.0)
     fast_tempo = bool(target_bpm and float(target_bpm) > 0.0 and est_bpm >= 1.75 * float(target_bpm))
+    fast_pop_rush = bool(fast_tempo and (s_per >= 0.36 or sn_pm >= 10.0 or lra < 4.2))
     compressed_synth_wall = bool(
         dur_s >= 30.0
         and lra < 5.27
-        and (fast_tempo or s_per >= 0.48 or (sn_pm > 15.0 and s_per >= 0.38))
+        and (fast_pop_rush or s_per >= 0.48 or (sn_pm > 15.0 and s_per >= 0.38))
     )
     return {
         "synth_pad_or_pop_wall_detected": compressed_synth_wall,
@@ -1031,7 +1031,7 @@ def render_phoneme_microscope_065x(
         raise FileNotFoundError(f"Audio file not found for 0.65x microscope: {wav_path}")
     eff_speed = max(0.5, min(1.0, float(speed)))
     src_path = Path(wav_path).resolve()
-    out_root = Path(output_dir).resolve() if output_dir else (_REPO_ROOT / "scratch" / "microscope").resolve()
+    out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "microscope").resolve()
     out_root.mkdir(parents=True, exist_ok=True)
     out_wav = out_root / f"{src_path.stem}_microscope_{eff_speed:.2f}x.wav"
 

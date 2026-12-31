@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""SoundCraft (v0.21.0+) MCP & CLI 48 kHz 4-Bus Mixing Session Bridge for Hussaini Production Studio."""
+"""SoundCraft (v0.21.0+) Real 485-Command DAW, 32-bit Float & 4-Bus Mixing Session Bridge."""
 
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 
 from scripts import SKILL_VERSION
 from scripts.dsp_mastering import PLATFORM_LUFS_TARGETS, audit_rendered_audio
@@ -11,6 +13,25 @@ from scripts.dsp_mastering import PLATFORM_LUFS_TARGETS, audit_rendered_audio
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 SOUNDCRAFT_MIN_VERSION = "0.21.0"
 SOUNDCRAFT_DEFAULT_CONFIG_PATH = _REPO_ROOT / ".mcp" / "soundcraft_mcp_config.json"
+
+SOUNDCRAFT_BUILTIN_PLUGIN_MAP = {
+    "hpf_65hz": "eq_7band",
+    "hpf_90hz": "eq_7band",
+    "hpf_35hz": "eq_7band",
+    "lpf_chest_latm_guard": "eq_7band",
+    "lpf_warm_bed": "eq_7band",
+    "arabic_deesser": "de_esser",
+    "lyria_harshness_tamer": "eq_7band",
+    "optical_vocal_comp": "compressor",
+    "mid_side_chorus_glue": "channel_strip",
+    "master_limiter": "maximizer",
+    "hall_reverb": "room_reverb",
+    "plate_reverb": "plate_reverb",
+    "noise_gate": "expander_gate",
+    "warm_saturation": "saturator",
+    "chest_subharmonic": "subharmonic",
+    "subtle_pitch_align": "pitch_shifter",
+}
 
 SOUNDCRAFT_FOUR_BUSES = {
     "bus_radood_lead": {
@@ -20,10 +41,10 @@ SOUNDCRAFT_FOUR_BUSES = {
         "gain_db": 2.5,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_65hz", "cutoff_hz": 65.0, "slope_db_oct": 12},
-            {"id": "arabic_deesser", "band_hz": [5500.0, 9200.0], "max_reduction_db": 3.0},
-            {"id": "lyria_harshness_tamer", "band_hz": [2400.0, 3800.0], "max_cut_db": 2.4},
-            {"id": "optical_vocal_comp", "ratio": 2.5, "threshold_db": -16.0},
+            {"id": "hpf_65hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 65.0, "slope_db_oct": 12},
+            {"id": "arabic_deesser", "soundcraft_plugin": "de_esser", "band_hz": [5500.0, 9200.0], "max_reduction_db": 3.0},
+            {"id": "lyria_harshness_tamer", "soundcraft_plugin": "eq_7band", "band_hz": [2400.0, 3800.0], "max_cut_db": 2.4},
+            {"id": "optical_vocal_comp", "soundcraft_plugin": "compressor", "ratio": 2.5, "threshold_db": -16.0},
         ],
     },
     "bus_raddada_choir": {
@@ -34,8 +55,8 @@ SOUNDCRAFT_FOUR_BUSES = {
         "gain_db": -1.5,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_90hz", "cutoff_hz": 90.0, "slope_db_oct": 12},
-            {"id": "mid_side_chorus_glue", "side_trim_db": -1.5},
+            {"id": "hpf_90hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 90.0, "slope_db_oct": 12},
+            {"id": "mid_side_chorus_glue", "soundcraft_plugin": "channel_strip", "side_trim_db": -1.5},
         ],
     },
     "bus_latm_percussion": {
@@ -45,8 +66,8 @@ SOUNDCRAFT_FOUR_BUSES = {
         "gain_db": -2.0,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_35hz", "cutoff_hz": 35.0, "slope_db_oct": 12},
-            {"id": "lpf_chest_latm_guard", "cutoff_hz": 220.0, "slope_db_oct": 24},
+            {"id": "hpf_35hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 35.0, "slope_db_oct": 12},
+            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 220.0, "slope_db_oct": 24},
         ],
     },
     "bus_solemn_bed": {
@@ -59,15 +80,47 @@ SOUNDCRAFT_FOUR_BUSES = {
         "sidechain_duck_db": -3.5,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_90hz", "cutoff_hz": 90.0, "slope_db_oct": 12},
-            {"id": "lpf_warm_bed", "cutoff_hz": 6500.0, "slope_db_oct": 12},
+            {"id": "hpf_90hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 90.0, "slope_db_oct": 12},
+            {"id": "lpf_warm_bed", "soundcraft_plugin": "eq_7band", "cutoff_hz": 6500.0, "slope_db_oct": 12},
         ],
     },
 }
 
 
+def discover_artcraft_cli_binary(
+    exe_stem: str,
+    env_var: str,
+    app_folder: str,
+    cli_path: str = None,
+) -> str | None:
+    """Locate an ArtCraft/local audio CLI binary via explicit path, env var, PATH, or standard install folders."""
+    candidates = []
+    if cli_path:
+        candidates.append(Path(cli_path))
+    env_bin = os.environ.get(env_var, "").strip()
+    if env_bin:
+        candidates.append(Path(env_bin))
+    which_bin = shutil.which(exe_stem)
+    if which_bin:
+        candidates.append(Path(which_bin))
+    for pf_var in ("ProgramFiles", "ProgramW6432"):
+        pf_val = os.environ.get(pf_var, "").strip()
+        if pf_val:
+            candidates.append(Path(pf_val) / "ArtCraft" / app_folder / f"{exe_stem}.exe")
+            candidates.append(Path(pf_val) / app_folder / f"{exe_stem}.exe")
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand.resolve())
+    return None
+
+
+def discover_soundcraft_cli(cli_path: str = None) -> str | None:
+    """Locate soundcraft-cli dynamically via explicit arg, env var, PATH, or standard OS install roots."""
+    return discover_artcraft_cli_binary("soundcraft-cli", "SOUNDCRAFT_CLI_PATH", "SoundCraft", cli_path=cli_path)
+
+
 def load_soundcraft_mcp_config(config_path: str = None) -> dict:
-    """Load and validate the portable SoundCraft MCP server configuration JSON."""
+    """Load and validate the portable SoundCraft & LoopCraft MCP server configuration JSON."""
     target = Path(config_path) if config_path else SOUNDCRAFT_DEFAULT_CONFIG_PATH
     if not target.is_file():
         raise FileNotFoundError(f"SoundCraft MCP config not found: {target}")
@@ -179,43 +232,173 @@ def build_soundcraft_bus_automation(
     }
 
 
-def _discover_stem_tracks(mastered_wav_path: str, stems_dir: str = None) -> list:
-    """Resolve explicit stem audio files if stems_dir is supplied, or bind 4 canonical slots."""
-    abs_master = os.path.abspath(mastered_wav_path)
-    slot_specs = [
-        ("track_01_radood", "الرادود المنفرد (Radood Lead)", "bus_radood_lead", ("vocals", "radood", "lead")),
-        ("track_02_choir", "الكورس / الردّادة (Unison Choir)", "bus_raddada_choir", ("choir", "raddada", "backing")),
-        ("track_03_latm", "اللطم / الإيقاع (Latm & Percussion)", "bus_latm_percussion", ("drums", "latm", "percussion")),
-        ("track_04_bed", "الخلفية الوقورة والآهات (Solemn Bed)", "bus_solemn_bed", ("other", "bass", "bed", "ahaat")),
+def _discover_stem_tracks(
+    mastered_wav_path: str,
+    stems_dir: str = None,
+    loopcraft_rhythm_wav: str = None,
+) -> list:
+    """Resolve multitrack stem layout (Demucs/Lyria stems + optional LoopCraft rhythm stem) read-only."""
+    stem_specs = [
+        ("radood_lead", "الرادود المنفرد", "bus_radood_lead", ("vocals.wav", "vocals.m4a", "vocals.flac")),
+        ("raddada_choir", "الكورس والردّادة", "bus_raddada_choir", ("backing_vocals.wav", "choir.wav")),
+        ("latm_percussion", "اللطم والإيقاع الوقور", "bus_latm_percussion", ("drums.wav", "drums.m4a", "latm.wav")),
+        ("solemn_bed", "الخلفية الوقورة والآهات", "bus_solemn_bed", ("other.wav", "other.m4a", "bass.wav", "no_vocals.wav")),
     ]
-    found_files = {}
-    if stems_dir and os.path.isdir(stems_dir):
-        for entry in sorted(os.listdir(stems_dir)):
-            full_p = os.path.join(stems_dir, entry)
-            if not os.path.isfile(full_p):
-                continue
-            low = entry.lower()
-            for slot_id, _, _, keywords in slot_specs:
-                if slot_id not in found_files and any(kw in low for kw in keywords):
-                    found_files[slot_id] = os.path.abspath(full_p)
-
+    found_any = False
     tracks = []
-    for idx, (slot_id, label_ar, bus_id, _) in enumerate(slot_specs, start=1):
-        src_path = found_files.get(slot_id)
-        if src_path is None and idx == 1:
-            src_path = abs_master
-        tracks.append(
+    if stems_dir and os.path.isdir(stems_dir):
+        s_root = Path(stems_dir)
+        for tid, label_ar, bus_id, candidates in stem_specs:
+            matched = None
+            for cand in candidates:
+                c_path = s_root / cand
+                if c_path.is_file():
+                    matched = str(c_path.resolve())
+                    found_any = True
+                    break
+            if tid == "latm_percussion" and loopcraft_rhythm_wav and os.path.isfile(loopcraft_rhythm_wav):
+                matched = str(Path(loopcraft_rhythm_wav).resolve())
+                found_any = True
+            tracks.append(
+                {
+                    "track_id": tid,
+                    "label_ar": label_ar,
+                    "target_bus": bus_id,
+                    "audio_source_path": matched,
+                    "read_only": True,
+                    "channel_mode": "stereo",
+                    "sample_rate_hz": 48000,
+                }
+            )
+    if not found_any:
+        tracks = [
             {
-                "track_index": idx,
-                "track_id": slot_id,
-                "label_ar": label_ar,
-                "bus_id": bus_id,
-                "audio_source_path": src_path,
-                "stem_mode": "isolated_stem" if slot_id in found_files else ("master_stem_reference" if idx == 1 else "aux_bus_slot"),
-                "read_only_source": True,
+                "track_id": "radood_lead",
+                "label_ar": "الرادود المنفرد (الماستر الرئيسي)",
+                "target_bus": "bus_radood_lead",
+                "audio_source_path": os.path.abspath(mastered_wav_path),
+                "read_only": True,
+                "channel_mode": "stereo",
+                "sample_rate_hz": 48000,
+            },
+            {
+                "track_id": "raddada_choir",
+                "label_ar": "الكورس والردّادة (مسار فرعي جاهز)",
+                "target_bus": "bus_raddada_choir",
+                "audio_source_path": None,
+                "read_only": True,
+                "channel_mode": "stereo",
+                "sample_rate_hz": 48000,
+            },
+            {
+                "track_id": "latm_percussion",
+                "label_ar": "اللطم والإيقاع الوقور (مسار فرعي جاهز)",
+                "target_bus": "bus_latm_percussion",
+                "audio_source_path": (
+                    str(Path(loopcraft_rhythm_wav).resolve())
+                    if (loopcraft_rhythm_wav and os.path.isfile(loopcraft_rhythm_wav))
+                    else None
+                ),
+                "read_only": True,
+                "channel_mode": "stereo",
+                "sample_rate_hz": 48000,
+            },
+            {
+                "track_id": "solemn_bed",
+                "label_ar": "الخلفية الوقورة والآهات (مسار فرعي جاهز)",
+                "target_bus": "bus_solemn_bed",
+                "audio_source_path": None,
+                "read_only": True,
+                "channel_mode": "stereo",
+                "sample_rate_hz": 48000,
+            },
+        ]
+    return tracks
+
+
+def _normalize_bit_depth(bit_depth: str) -> str:
+    """Normalize SoundCraft bit depth token to '16', '24', or '32f' (32-bit float)."""
+    raw = str(bit_depth or "32f").strip().lower()
+    if raw in ("32", "32f", "32-bit", "32-bit float", "float32", "float"):
+        return "32f"
+    if raw in ("24", "24-bit"):
+        return "24"
+    if raw in ("16", "16-bit"):
+        return "16"
+    raise ValueError(f"Unsupported bit_depth '{bit_depth}'. Use '16', '24', or '32f'.")
+
+
+def _build_real_soundcraft_batch(
+    stem_name: str,
+    genre: str,
+    tracks: list,
+    buses: dict,
+    scraft_out: Path,
+    bounce_out: Path,
+    eff_bit: str,
+    clap_vst3_plugins: list = None,
+) -> list:
+    """Compile real SoundCraft v0.21.0 engine commands (session.new -> 32f setup -> buses -> plugins -> bounce)."""
+    calls = [
+        {"command": "session.new", "params": {"name": f"{stem_name}_{genre}", "sample_rate": 48000, "bit_depth": 24}},
+        {"command": "setup.session", "params": {"bit_depth": eff_bit}},
+    ]
+    for bus_id in buses:
+        calls.append({"command": "mix.new_bus", "params": {"name": bus_id, "format": "stereo"}})
+
+    ext_plugins = [str(p).strip() for p in (clap_vst3_plugins or []) if str(p).strip()]
+    for trk in tracks:
+        if not trk.get("audio_source_path"):
+            continue
+        t_name = trk["label_ar"]
+        calls.append({"command": "track.new", "params": {"name": t_name, "kind": "audio", "format": "stereo"}})
+        calls.append(
+            {
+                "command": "file.import_audio",
+                "params": {"path": trk["audio_source_path"], "track": t_name, "at": 0, "new_tracks": False},
             }
         )
-    return tracks
+        slot_idx = 0
+        if trk["target_bus"] == "bus_radood_lead":
+            for plug_id in ("de_esser", "eq_7band"):
+                calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": plug_id}})
+                slot_idx += 1
+        elif trk["target_bus"] == "bus_latm_percussion":
+            calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": "eq_7band"}})
+            slot_idx += 1
+        for ext_id in ext_plugins:
+            if slot_idx <= 9:
+                calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": ext_id}})
+                slot_idx += 1
+        calls.append(
+            {
+                "command": "mix.send",
+                "params": {"track": t_name, "slot": 0, "bus": trk["target_bus"], "level_db": 0.0},
+            }
+        )
+        calls.append(
+            {
+                "command": "automation.set_point",
+                "params": {"track": t_name, "param": "volume", "at": 0, "value": 0.0},
+            }
+        )
+
+    calls.append({"command": "track.new", "params": {"name": "Master", "kind": "master", "format": "stereo"}})
+    calls.append({"command": "mix.insert", "params": {"track": "Master", "slot": 0, "plugin": "maximizer"}})
+    calls.append({"command": "session.save", "params": {"path": str(scraft_out), "replace": True}})
+    calls.append(
+        {
+            "command": "file.bounce_mix",
+            "params": {
+                "path": str(bounce_out),
+                "format": "wav",
+                "bit_depth": eff_bit,
+                "normalize": False,
+                "dither": eff_bit != "32f",
+            },
+        }
+    )
+    return calls
 
 
 def export_soundcraft_session(
@@ -227,14 +410,18 @@ def export_soundcraft_session(
     stems_dir: str = None,
     output_session_path: str = None,
     transition_sec: float = None,
+    bit_depth: str = "32f",
+    clap_vst3_plugins: list = None,
+    loopcraft_rhythm_wav: str = None,
 ) -> dict:
-    """Export a SoundCraft (v0.21.0+) 48 kHz 4-Bus session JSON, MCP batch & CLI commands."""
+    """Export a SoundCraft (v0.21.0+) 48 kHz 4-Bus session JSON, real .scscript & 32-bit float MCP batch."""
     if not mastered_wav_path or not os.path.isfile(mastered_wav_path):
         raise FileNotFoundError(f"Mastered audio file not found: {mastered_wav_path}")
 
     p_key = (platform_target or "streaming").strip().lower()
     if p_key not in PLATFORM_LUFS_TARGETS:
         raise ValueError(f"Unsupported platform_target '{platform_target}'. Valid: {sorted(PLATFORM_LUFS_TARGETS)}")
+    eff_bit = _normalize_bit_depth(bit_depth)
 
     aud = audit_rendered_audio(mastered_wav_path, platform_target=p_key)
     lufs_spec = PLATFORM_LUFS_TARGETS[p_key]
@@ -244,7 +431,11 @@ def export_soundcraft_session(
     pure_vocal = _is_pure_vocal_genre(genre, latmiya_style, nasheed_style)
     free_meter = _is_free_meter_genre(genre, nasheed_style)
 
-    tracks = _discover_stem_tracks(mastered_wav_path, stems_dir=stems_dir)
+    tracks = _discover_stem_tracks(
+        mastered_wav_path,
+        stems_dir=stems_dir,
+        loopcraft_rhythm_wav=loopcraft_rhythm_wav,
+    )
     automation = build_soundcraft_bus_automation(
         duration_sec=dur_sec,
         genre=genre,
@@ -266,70 +457,48 @@ def export_soundcraft_session(
     if output_session_path:
         session_out = Path(output_session_path).resolve()
     else:
-        session_out = (_REPO_ROOT / "scratch" / "soundcraft" / f"{stem_name}_soundcraft_session.json").resolve()
+        session_out = (Path.cwd() / "scratch" / "soundcraft" / f"{stem_name}_soundcraft_session.json").resolve()
     session_out.parent.mkdir(parents=True, exist_ok=True)
-    bounce_out = session_out.with_name(f"{stem_name}_soundcraft_master_48k.wav")
+    scraft_out = session_out.with_name(f"{stem_name}.scraft")
+    scscript_out = session_out.with_name(f"{stem_name}.scscript")
+    bit_tag = "32f" if eff_bit == "32f" else f"{eff_bit}bit"
+    bounce_out = session_out.with_name(f"{stem_name}_soundcraft_master_48k_{bit_tag}.wav")
 
-    batch_calls = [
-        {
-            "command": "new_session",
-            "params": {
-                "name": f"{stem_name}_{genre}",
-                "sample_rate_hz": 48000,
-                "bit_depth": 16,
-            },
-        }
-    ]
-    for trk in tracks:
-        if trk["audio_source_path"]:
-            batch_calls.append(
-                {
-                    "command": "import_audio",
-                    "params": {
-                        "path": trk["audio_source_path"],
-                        "track": trk["label_ar"],
-                        "at": 0.0,
-                    },
-                }
-            )
-    batch_calls.extend(
-        [
-            {
-                "command": "configure_buses",
-                "params": {"buses": list(buses.values())},
-            },
-            {
-                "command": "apply_bus_automation",
-                "params": automation,
-            },
-            {
-                "command": "configure_master_limiter",
-                "params": {
-                    "platform_target": p_key,
-                    "target_lufs": target_lufs,
-                    "true_peak_ceiling_dbtp": ceiling_dbtp,
-                    "sample_rate_hz": 48000,
-                    "oversampling": 4,
-                },
-            },
-            {
-                "command": "save_session",
-                "params": {"path": str(session_out), "replace": True},
-            },
-        ]
+    batch_calls = _build_real_soundcraft_batch(
+        stem_name=stem_name,
+        genre=genre,
+        tracks=tracks,
+        buses=buses,
+        scraft_out=scraft_out,
+        bounce_out=bounce_out,
+        eff_bit=eff_bit,
+        clap_vst3_plugins=clap_vst3_plugins,
     )
+
+    scscript_lines = [
+        f"# SoundCraft v0.21.0+ Headless Engine Script ({SKILL_VERSION})",
+        f"# Platform Target: {p_key} ({target_lufs:.1f} LUFS, <= {ceiling_dbtp:.1f} dBTP, bit_depth={eff_bit})",
+    ]
+    for call in batch_calls:
+        scscript_lines.append(f"{call['command']} {json.dumps(call['params'], ensure_ascii=False)}")
+    scscript_out.write_text("\n".join(scscript_lines) + "\n", encoding="utf-8")
 
     session_doc = {
         "skill_version": SKILL_VERSION,
         "soundcraft_min_version": SOUNDCRAFT_MIN_VERSION,
         "session_path": str(session_out),
+        "scraft_path": str(scraft_out),
+        "scscript_path": str(scscript_out),
         "source_audio_read_only": os.path.abspath(mastered_wav_path),
         "genre": genre,
         "latmiya_style": latmiya_style,
         "nasheed_style": nasheed_style,
         "sample_rate_hz": 48000,
         "channels": 2,
-        "bit_depth": "16-bit PCM",
+        "bit_depth": "32-bit float" if eff_bit == "32f" else f"{eff_bit}-bit PCM",
+        "bit_depth_code": eff_bit,
+        "plugin_formats_supported": ["built_in", "CLAP", "VST3", "AU"],
+        "real_engine_commands_count": len(batch_calls),
         "duration_sec": round(dur_sec, 3),
         "source_audio_telemetry": {
             "sample_rate_hz": aud["sample_rate"],
@@ -353,14 +522,83 @@ def export_soundcraft_session(
             "arguments": {"calls": batch_calls, "keep_going": False},
         },
         "soundcraft_cli_commands": [
-            f'soundcraft-cli session load "{session_out}" --sample-rate 48000',
-            f'soundcraft-cli master limiter --target-lufs {target_lufs:.1f} --ceiling-dbtp {ceiling_dbtp:.1f}',
-            f'soundcraft-cli bounce "{bounce_out}" --format wav --bit-depth 16',
+            f'soundcraft-cli script "{scscript_out}" --inspect --compact',
+            f'soundcraft-cli info "{bounce_out}"',
         ],
     }
 
     session_out.write_text(json.dumps(session_doc, ensure_ascii=False, indent=2), encoding="utf-8")
     return session_doc
+
+
+def execute_soundcraft_session(
+    mastered_wav_path: str,
+    genre: str = "latmiya",
+    latmiya_style: str = "modern_studio",
+    nasheed_style: str = "accompanied",
+    platform_target: str = "streaming",
+    stems_dir: str = None,
+    output_dir: str = None,
+    bit_depth: str = "32f",
+    clap_vst3_plugins: list = None,
+    loopcraft_rhythm_wav: str = None,
+    cli_path: str = None,
+) -> dict:
+    """Export & execute a real SoundCraft v0.21.0 .scscript headlessly to save .scraft & bounce 32-bit float WAV."""
+    out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "soundcraft").resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+    stem_name = Path(mastered_wav_path).stem
+    sess = export_soundcraft_session(
+        mastered_wav_path=mastered_wav_path,
+        genre=genre,
+        latmiya_style=latmiya_style,
+        nasheed_style=nasheed_style,
+        platform_target=platform_target,
+        stems_dir=stems_dir,
+        output_session_path=str(out_root / f"{stem_name}_soundcraft_session.json"),
+        bit_depth=bit_depth,
+        clap_vst3_plugins=clap_vst3_plugins,
+        loopcraft_rhythm_wav=loopcraft_rhythm_wav,
+    )
+    sc_bin = discover_soundcraft_cli(cli_path=cli_path)
+    if not sc_bin:
+        return {
+            "skill_version": SKILL_VERSION,
+            "executed_headless": False,
+            "soundcraft_cli_found": False,
+            "reason": "soundcraft-cli binary not found in PATH or standard ArtCraft install path; .scscript & MCP batch ready.",
+            "session": sess,
+        }
+
+    proc = subprocess.run(
+        [sc_bin, "script", sess["scscript_path"], "--inspect", "--compact"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    bounce_path = Path(sess["master_bus"]["bounce_output_path"])
+    scraft_path = Path(sess["scraft_path"])
+    bounce_audit = (
+        audit_rendered_audio(str(bounce_path), platform_target=platform_target)
+        if bounce_path.is_file() and bounce_path.stat().st_size > 44
+        else None
+    )
+    return {
+        "skill_version": SKILL_VERSION,
+        "executed_headless": proc.returncode == 0 and bounce_path.is_file(),
+        "soundcraft_cli_found": True,
+        "returncode": int(proc.returncode),
+        "scraft_saved": scraft_path.is_file(),
+        "scraft_path": str(scraft_path),
+        "bounced_wav_exists": bounce_path.is_file(),
+        "bounced_wav_path": str(bounce_path),
+        "bounced_bit_depth": sess["bit_depth"],
+        "bounced_audio_audit": bounce_audit,
+        "stdout_tail": (proc.stdout or "")[-600:],
+        "stderr_tail": (proc.stderr or "")[-400:],
+        "session_path": sess["session_path"],
+        "scscript_path": sess["scscript_path"],
+    }
 
 
 def build_mashup_transition_automation(
@@ -451,20 +689,31 @@ def export_mashup_soundcraft_session(
         total_duration_sec=sess["duration_sec"],
     )
     sess["mashup_transition_automation"] = mashup_auto
+    t_mid_samp = int(round(mashup_auto["bridge_window_sec"][0] * 48000))
+    t_end_samp = int(round(mashup_auto["bridge_window_sec"][1] * 48000))
+    lead_track = sess["tracks"][0]["label_ar"]
     sess["artcraft_mcp_batch_payload"]["arguments"]["calls"].insert(
-        -1,
-        {"command": "apply_mashup_volume_mute_automation", "params": mashup_auto},
+        -2,
+        {"command": "automation.set_point", "params": {"track": lead_track, "param": "volume", "at": t_mid_samp, "value": -1.5}},
+    )
+    sess["artcraft_mcp_batch_payload"]["arguments"]["calls"].insert(
+        -2,
+        {"command": "automation.set_point", "params": {"track": lead_track, "param": "volume", "at": t_end_samp, "value": 0.0}},
     )
     Path(sess["session_path"]).write_text(json.dumps(sess, ensure_ascii=False, indent=2), encoding="utf-8")
     return sess
 
 
 __all__ = [
+    "SOUNDCRAFT_BUILTIN_PLUGIN_MAP",
     "SOUNDCRAFT_DEFAULT_CONFIG_PATH",
     "SOUNDCRAFT_FOUR_BUSES",
     "SOUNDCRAFT_MIN_VERSION",
     "build_mashup_transition_automation",
     "build_soundcraft_bus_automation",
+    "discover_artcraft_cli_binary",
+    "discover_soundcraft_cli",
+    "execute_soundcraft_session",
     "export_mashup_soundcraft_session",
     "export_soundcraft_session",
     "load_soundcraft_mcp_config",

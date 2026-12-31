@@ -2182,20 +2182,25 @@ def export_lyria4_instrumental_guide_stem(
     f_root = float(freqs[0]) * 0.5
     f_char = float(freqs[min(1, len(freqs) - 1)]) * 0.5
     f_fifth = float(freqs[min(3, len(freqs) - 1)]) * 0.5
-    slow_mod = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.14 * t_axis)
-    drone_l = slow_mod * (
-        0.55 * np.sin(2.0 * math.pi * f_root * t_axis)
-        + 0.22 * np.sin(2.0 * math.pi * f_char * t_axis + 0.25)
-        + 0.16 * np.sin(2.0 * math.pi * f_fifth * t_axis)
-    )
-    drone_r = slow_mod * (
-        0.55 * np.sin(2.0 * math.pi * f_root * t_axis)
-        + 0.22 * np.sin(2.0 * math.pi * f_char * t_axis - 0.25)
-        + 0.16 * np.sin(2.0 * math.pi * f_fifth * t_axis + 0.15)
-    )
-    drone_cut = 320.0 if (st_key == "modern_studio" or (g_key == "nasheed" and ns_key == "accompanied")) else 260.0
-    drone_l = butter_filter(drone_l, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
-    drone_r = butter_filter(drone_r, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
+    pure_majlis_no_drone = (g_key == "latmiya") and (st_key == "traditional_majlis")
+    if pure_majlis_no_drone:
+        drone_l = np.zeros(n_samples, dtype=np.float64)
+        drone_r = np.zeros(n_samples, dtype=np.float64)
+    else:
+        slow_mod = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.14 * t_axis)
+        drone_l = slow_mod * (
+            0.55 * np.sin(2.0 * math.pi * f_root * t_axis)
+            + 0.22 * np.sin(2.0 * math.pi * f_char * t_axis + 0.25)
+            + 0.16 * np.sin(2.0 * math.pi * f_fifth * t_axis)
+        )
+        drone_r = slow_mod * (
+            0.55 * np.sin(2.0 * math.pi * f_root * t_axis)
+            + 0.22 * np.sin(2.0 * math.pi * f_char * t_axis - 0.25)
+            + 0.16 * np.sin(2.0 * math.pi * f_fifth * t_axis + 0.15)
+        )
+        drone_cut = 320.0 if (st_key == "modern_studio" or (g_key == "nasheed" and ns_key == "accompanied")) else 260.0
+        drone_l = butter_filter(drone_l, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
+        drone_r = butter_filter(drone_r, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
 
     pulse = np.zeros(n_samples, dtype=np.float64)
     hit_count = 0
@@ -2212,7 +2217,8 @@ def export_lyria4_instrumental_guide_stem(
         pitch_env = 78.0 * np.exp(-h_t * 18.0) + 52.0
         phase = 2.0 * math.pi * np.cumsum(pitch_env) / float(sr)
         amp_env = (1.0 - np.exp(-h_t * 140.0)) * np.exp(-h_t * 14.5)
-        one_thud = butter_filter(np.sin(phase) * amp_env, min(220.0, 0.4 * sr), sr, btype="low", order=3)
+        thud_lp = 180.0 if pure_majlis_no_drone else 220.0
+        one_thud = butter_filter(np.sin(phase) * amp_env, min(thud_lp, 0.4 * sr), sr, btype="low", order=3)
         t_cur = 0.25
         while t_cur + 0.10 < dur:
             idx0 = int(round(t_cur * sr))
@@ -2316,6 +2322,7 @@ def export_lyria4_instrumental_guide_stem(
         "tempo_mode": "free_rubato" if eff_bpm is None else "metered",
         "chest_latm_hits_rendered": hit_count if wants_chest_latm else 0,
         "frame_pulse_hits_rendered": hit_count if wants_frame_pulse else 0,
+        "drone_included": not pure_majlis_no_drone,
         "guide_mode": g_mode,
         "contains_human_vocals": False,
         "gemini_api_lyria4_upload_safe": True,
@@ -2349,15 +2356,14 @@ def extract_safe_instrumental_guide(
     if not reference_audio_path or not os.path.isfile(reference_audio_path):
         raise FileNotFoundError(f"Reference audio file not found: {reference_audio_path}")
 
-    repo_root = Path(__file__).resolve().parent.parent
     src_path = Path(reference_audio_path).resolve()
-    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "demucs_sep").resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (Path.cwd() / "scratch" / "demucs_sep").resolve()
     work_root.mkdir(parents=True, exist_ok=True)
 
     if output_wav_path:
         out_wav = Path(output_wav_path).resolve()
     else:
-        out_wav = (repo_root / "scratch" / "safe_guides" / f"{src_path.stem}_safe_guide_48k.wav").resolve()
+        out_wav = (Path.cwd() / "scratch" / "safe_guides" / f"{src_path.stem}_safe_guide_48k.wav").resolve()
     out_wav.parent.mkdir(parents=True, exist_ok=True)
 
     device = _detect_torch_cuda_device(prefer_cuda=prefer_cuda)
@@ -2562,9 +2568,8 @@ def remix_archive_radood_vocal(
     if not archive_input_path or not os.path.isfile(archive_input_path):
         raise FileNotFoundError(f"Archive audio file not found: {archive_input_path}")
 
-    repo_root = Path(__file__).resolve().parent.parent
     src_path = Path(archive_input_path).resolve()
-    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "archive_remix").resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (Path.cwd() / "scratch" / "archive_remix").resolve()
     work_root.mkdir(parents=True, exist_ok=True)
     out_wav = (
         Path(output_wav_path).resolve()
@@ -2714,10 +2719,9 @@ def mashup_two_atwar_tracks(
         if not pth or not os.path.isfile(pth):
             raise FileNotFoundError(f"{label} audio file not found: {pth}")
 
-    repo_root = Path(__file__).resolve().parent.parent
     p1_path = Path(part1_wav_path).resolve()
     p2_path = Path(part2_wav_path).resolve()
-    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "mashup").resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (Path.cwd() / "scratch" / "mashup").resolve()
     work_root.mkdir(parents=True, exist_ok=True)
     out_wav = (
         Path(output_wav_path).resolve()
@@ -2858,9 +2862,8 @@ def restore_outdoor_majlis_recording(
     if p_type not in ("latmiya", "zanjeel", "shor"):
         raise ValueError(f"Unsupported procession_type '{procession_type}'. Must be 'latmiya', 'zanjeel', or 'shor'.")
 
-    repo_root = Path(__file__).resolve().parent.parent
     src_path = Path(outdoor_raw_path).resolve()
-    work_root = Path(scratch_dir).resolve() if scratch_dir else (repo_root / "scratch" / "outdoor_restore").resolve()
+    work_root = Path(scratch_dir).resolve() if scratch_dir else (Path.cwd() / "scratch" / "outdoor_restore").resolve()
     work_root.mkdir(parents=True, exist_ok=True)
     out_wav = (
         Path(output_wav_path).resolve()

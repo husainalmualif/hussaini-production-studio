@@ -13,8 +13,6 @@ import wave
 
 from scripts import SKILL_VERSION
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-
 # Module 41 & 49: Anti-Slurring Word De-Cliticization & Unmarked Diphthongs
 WORD_SEPARATION_MAP = {
     "ياحسين": "يَا إِحْسَينْ",
@@ -2214,6 +2212,9 @@ def sanitize_poem_decorations(text):
         cleaned = re.sub(r"(?<!\.)\.\.(?!\.)", " .. ", cleaned)
         cleaned = re.sub(r"\.{3,}|…", " .. ", cleaned)
         cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if re.fullmatch(r"\[(?:intro|chorus|verse(?:\s+\d+)?|bridge|outro|instrumental)\]", cleaned, re.I):
+            out_lines.append(cleaned)
+            continue
         if not cleaned or not arabic_letter_re.search(cleaned):
             continue
 
@@ -3143,6 +3144,11 @@ def format_clean_lyrics_for_lyria4(
         if line.strip().startswith("[") and line.strip().endswith("]"):
             hdr_inner = line.strip()[1:-1].strip()
             hdr_head = re.split(r"\s*[—\-:|/]\s*", hdr_inner)[0].strip()
+            canon_m = re.match(r"^(intro|chorus|verse(?:\s+\d+)?|bridge|outro|instrumental)$", hdr_head, re.I)
+            if canon_m:
+                norm_en = " ".join(tok.capitalize() for tok in canon_m.group(1).split())
+                out_lines.append(f"[{norm_en}]")
+                continue
             hdr_ar = re.sub(r"[A-Za-z0-9_]+", "", hdr_head).strip()
             out_lines.append(f"[{hdr_ar or 'المقطع'}]")
             continue
@@ -4580,8 +4586,14 @@ def export_timed_lyrics_manifest(
             elif sec_kind in ("chorus", "mustahal") or "مستهل" in ln or "لازمة" in ln or "chorus" in low_tag:
                 cur_section = "[Chorus]"
             else:
-                verse_counter += 1
-                cur_section = f"[Verse {verse_counter}]"
+                v_num_m = re.match(r"^\[verse\s+(\d+)\]$", low_tag)
+                if v_num_m:
+                    v_num = int(v_num_m.group(1))
+                    verse_counter = max(verse_counter, v_num)
+                    cur_section = f"[Verse {v_num}]"
+                else:
+                    verse_counter += 1
+                    cur_section = f"[Verse {verse_counter}]"
             continue
         dialect_maps = {
             "iraqi": IRAQI_WORD_SHAPING_MAP,
@@ -4672,7 +4684,7 @@ def export_timed_lyrics_manifest(
         }
     )
 
-    out_root = Path(output_dir).resolve() if output_dir else (_REPO_ROOT / "scratch" / "visual_bridge").resolve()
+    out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "visual_bridge").resolve()
     out_root.mkdir(parents=True, exist_ok=True)
     safe_base = re.sub(r"[^\w\-]+", "_", base_name).strip("_") or "timed_lyrics"
     srt_path = out_root / f"{safe_base}.srt"
@@ -4739,7 +4751,7 @@ def render_lyric_preview_video(
         out_mp4 = Path(output_mp4_path).resolve()
         work_dir = out_mp4.parent
     else:
-        work_dir = (_REPO_ROOT / "scratch" / "visual_bridge").resolve()
+        work_dir = (Path.cwd() / "scratch" / "visual_bridge").resolve()
         out_mp4 = work_dir / f"{src_audio.stem}_lyric_preview.mp4"
     work_dir.mkdir(parents=True, exist_ok=True)
 
