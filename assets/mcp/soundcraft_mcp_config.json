@@ -1,0 +1,109 @@
+{
+  "mcpServers": {
+    "soundcraft": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@craft-ai/mcp-server",
+        "--app",
+        "soundcraft"
+      ],
+      "env": {
+        "SOUNDCRAFT_MIN_VERSION": "0.21.0",
+        "SOUNDCRAFT_SAMPLE_RATE": "48000",
+        "SOUNDCRAFT_BIT_DEPTH": "32f",
+        "SOUNDCRAFT_WORKSPACE_DIR": "${SOUNDCRAFT_WORKSPACE_DIR:-./scratch/soundcraft}"
+      }
+    },
+    "soundcraft-cli": {
+      "command": "soundcraft-cli",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "SOUNDCRAFT_MIN_VERSION": "0.21.0",
+        "SOUNDCRAFT_BIT_DEPTH": "32f",
+        "SOUNDCRAFT_TARGET_LUFS": "${SOUNDCRAFT_TARGET_LUFS:--14.0}",
+        "SOUNDCRAFT_TRUE_PEAK_DBTP": "-1.0"
+      }
+    },
+    "loopcraft": {
+      "command": "loopcraft-cli",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "./scratch",
+        "--automation-write-root",
+        "./scratch"
+      ],
+      "env": {
+        "LOOPCRAFT_PPQ": "96",
+        "LOOPCRAFT_SAMPLE_RATE": "48000",
+        "LOOPCRAFT_BIT_DEPTH": "32"
+      }
+    }
+  },
+  "_template_docs": {
+    "skill_version": "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO",
+    "soundcraft_min_version": "0.21.0",
+    "antigravity_registration_hint": "Copy desired server entries from mcpServers into your local Antigravity mcp_config.json without hardcoding machine paths or secrets.",
+    "supported_tools": [
+      "new_session",
+      "open_session",
+      "save_session",
+      "import_audio",
+      "inspect_session",
+      "execute",
+      "batch",
+      "bounce_mix",
+      "list_commands"
+    ],
+    "soundcraft_real_engine_commands": [
+      "session.new",
+      "setup.session",
+      "mix.new_bus",
+      "track.new",
+      "file.import_audio",
+      "mix.insert",
+      "mix.send",
+      "automation.set_point",
+      "audiosuite.process",
+      "session.save",
+      "file.bounce_mix",
+      "file.bounce_stems",
+      "engine.clap_plugins",
+      "engine.vst3_plugins"
+    ],
+    "loopcraft_real_engine_commands": [
+      "transport.tempo",
+      "pattern.add",
+      "pattern.timeSignature",
+      "channel.add",
+      "channel.step",
+      "step.set",
+      "channel.routeToFree",
+      "playlist.addClip",
+      "mixer.set",
+      "file.export",
+      "file.exportStems"
+    ],
+    "plugin_formats": [
+      "built_in",
+      "CLAP",
+      "VST3",
+      "AU"
+    ],
+    "default_buses": [
+      "bus_radood_lead",
+      "bus_raddada_choir",
+      "bus_latm_percussion",
+      "bus_solemn_bed"
+    ],
+    "platform_lufs_targets": {
+      "streaming": -14.0,
+      "apple_music": -16.0,
+      "hires_qobuz": -18.0,
+      "broadcast_tv": -23.0
+    }
+  }
+}

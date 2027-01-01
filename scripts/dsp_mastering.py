@@ -3234,6 +3234,117 @@ def restore_outdoor_majlis_recording(
     }
 
 
+def separate_lead_radood_and_raddada_choir(
+    vocals_wav_path: str,
+    output_dir: str = None,
+    bit_depth: str = "32f",
+) -> dict:
+    """Split a vocals stem into phase-coherent Radood lead & Raddada choir via STFT Wiener soft-mask (NC120)."""
+    if not vocals_wav_path or not os.path.isfile(vocals_wav_path):
+        raise FileNotFoundError(f"Vocals stem not found: {vocals_wav_path}")
+
+    from scipy.ndimage import uniform_filter  # pylint: disable=import-outside-toplevel
+    from scipy.signal import istft, stft  # pylint: disable=import-outside-toplevel
+
+    src_path = Path(vocals_wav_path).resolve()
+    out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "lead_choir_stems").resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    sr_in, stereo_in, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=48000)
+    sr = 48000
+    if sr_in != sr:
+        n_new = max(64, int(round(stereo_in.shape[0] * (float(sr) / float(sr_in)))))
+        x_old = np.linspace(0.0, 1.0, stereo_in.shape[0])
+        x_new = np.linspace(0.0, 1.0, n_new)
+        stereo = np.column_stack((np.interp(x_new, x_old, stereo_in[:, 0]), np.interp(x_new, x_old, stereo_in[:, 1])))
+    else:
+        stereo = np.asarray(stereo_in, dtype=np.float64)
+
+    n_samp = stereo.shape[0]
+    nperseg = min(2048, max(256, 1 << int(math.floor(math.log2(max(256, n_samp))))))
+    noverlap = (3 * nperseg) // 4
+    freqs, _, z_l = stft(stereo[:, 0], fs=sr, nperseg=nperseg, noverlap=noverlap, boundary="zeros", padded=True)
+    _, _, z_r = stft(stereo[:, 1], fs=sr, nperseg=nperseg, noverlap=noverlap, boundary="zeros", padded=True)
+
+    z_mid = 0.5 * (z_l + z_r)
+    z_side = 0.5 * (z_l - z_r)
+    p_mid = np.abs(z_mid) ** 2
+    p_side = np.abs(z_side) ** 2
+    p_tot = p_mid + p_side + 1e-12
+
+    # 1. Center coherence: solo Radood sits dead-center; congregational Raddada carries stereo spread
+    mid_coherence = p_mid / p_tot
+    side_share_global = float(np.sum(p_side) / (np.sum(p_tot) + 1e-12))
+
+    # 2. Spectral harmonic focus vs. choral formant ensemble spread across 180-4,200 Hz
+    mag_mid = np.abs(z_mid)
+    local_smooth = uniform_filter(mag_mid, size=(9, 1), mode="nearest") + 1e-12
+    harmonic_peakiness = np.clip((mag_mid / local_smooth - 0.85) / 1.45, 0.0, 1.0)
+
+    # 3. Phrase-level ensemble energy burst (Talqeen solo vs. louder Jawab congregation)
+    frame_energy = np.sqrt(np.mean(p_tot, axis=0) + 1e-12)
+    med_e = float(np.median(frame_energy[frame_energy > 1e-5])) if np.any(frame_energy > 1e-5) else float(np.median(frame_energy) + 1e-6)
+    chorus_swell = np.clip((frame_energy / max(med_e, 1e-6) - 0.95) / 0.85, 0.0, 1.0)[np.newaxis, :]
+
+    # Protect core solo vocal presence band (140-3,400 Hz) while allowing choral backing above/around it
+    core_lead_band = ((freqs >= 140.0) & (freqs <= 3400.0)).astype(np.float64)[:, np.newaxis]
+    if side_share_global >= 0.015:
+        raw_lead_mask = (0.58 * mid_coherence) + (0.28 * harmonic_peakiness) + (0.14 * core_lead_band) - (0.22 * chorus_swell * (1.0 - 0.45 * harmonic_peakiness))
+    else:
+        # Dual-mono vocals fallback: separate by harmonic focus + dynamic ensemble swell
+        raw_lead_mask = 0.42 + (0.36 * harmonic_peakiness) + (0.12 * core_lead_band) - (0.26 * chorus_swell * (1.0 - 0.5 * harmonic_peakiness))
+
+    # Real-valued Wiener complementary soft-mask: M_lead + M_choir == 1.0 identically (0.00 dB comb-filtering)
+    m_lead = np.clip(uniform_filter(np.clip(raw_lead_mask, 0.08, 0.96), size=(3, 5), mode="nearest"), 0.08, 0.96)
+    m_choir = 1.0 - m_lead
+
+    _, lead_l = istft(z_l * m_lead, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary=True)
+    _, lead_r = istft(z_r * m_lead, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary=True)
+    _, choir_l = istft(z_l * m_choir, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary=True)
+    _, choir_r = istft(z_r * m_choir, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary=True)
+
+    lead_st = np.column_stack((lead_l[:n_samp], lead_r[:n_samp]))
+    choir_st = np.column_stack((choir_l[:n_samp], choir_r[:n_samp]))
+
+    recon_diff = (lead_st + choir_st) - stereo
+    recon_rms = float(np.sqrt(np.mean(recon_diff ** 2)))
+    recon_max_abs = float(np.max(np.abs(recon_diff))) if recon_diff.size else 0.0
+
+    e_lead = float(np.sum(lead_st ** 2))
+    e_choir = float(np.sum(choir_st ** 2))
+    e_sum = e_lead + e_choir + 1e-12
+
+    lead_wav = out_root / "radood_lead.wav"
+    choir_wav = out_root / "raddada_choir.wav"
+    choir_alias_wav = out_root / "choir.wav"
+
+    use_32f = str(bit_depth or "32f").strip().lower() in ("32", "32f", "float32", "32-bit float")
+    if use_32f:
+        _write_wav_float32(str(lead_wav), sr, lead_st)
+        _write_wav_float32(str(choir_wav), sr, choir_st)
+        _write_wav_float32(str(choir_alias_wav), sr, choir_st)
+    else:
+        _write_wav_pcm16(str(lead_wav), sr, lead_st)
+        _write_wav_pcm16(str(choir_wav), sr, choir_st)
+        _write_wav_pcm16(str(choir_alias_wav), sr, choir_st)
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "source_vocals_read_only": str(src_path),
+        "radood_lead_wav": str(lead_wav),
+        "raddada_choir_wav": str(choir_wav),
+        "choir_alias_wav": str(choir_alias_wav),
+        "sample_rate_hz": sr,
+        "bit_depth": "32-bit float" if use_32f else "16-bit PCM",
+        "lead_energy_share": round(e_lead / e_sum, 4),
+        "choir_energy_share": round(e_choir / e_sum, 4),
+        "stereo_side_share": round(side_share_global, 4),
+        "reconstruction_error_rms": round(recon_rms, 8),
+        "reconstruction_error_max_abs": round(recon_max_abs, 8),
+        "phase_coherent_unity_sum": bool(recon_max_abs < 1e-3),
+    }
+
+
 __all__ = [
     "COMMON_JINS_GRAPH",
     "MAQAM_FREQS",
@@ -3286,6 +3397,7 @@ __all__ = [
     "reinforce_husseiniya_chest_latm",
     "remix_archive_radood_vocal",
     "restore_outdoor_majlis_recording",
+    "separate_lead_radood_and_raddada_choir",
     "strip_ai_percussion_from_vocal",
     "suppress_whip_snap_transients",
     "synthesize_ahaat_drone",

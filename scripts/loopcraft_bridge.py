@@ -13,6 +13,8 @@ from scripts import SKILL_VERSION
 from scripts.dsp_mastering import _write_wav_pcm16, butter_filter, read_wav_any_depth
 from scripts.soundcraft_bridge import discover_artcraft_cli_binary
 
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_ORGANIC_KIT_DIR = _REPO_ROOT / "assets" / "organic_kits" / "default_48k_32f"
 LOOPCRAFT_PPQ = 96
 LOOPCRAFT_STEP_TICKS = 24
 LOOPCRAFT_ROOT_KEY = 60
@@ -213,11 +215,13 @@ def _synth_loopcraft_hit(kind: str, sr: int, variant_idx: int = 0) -> np.ndarray
         sig = 0.80 * body + 0.34 * palm
         return butter_filter(sig, min(200.0, 0.4 * sr), sr, btype="low", order=3)
     if kind == "palm_thud":
-        f_env = (172.0 * jitter) * np.exp(-t_ax * 40.0) + (110.0 * jitter)
-        body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 260.0)) * np.exp(-t_ax * 25.0)
-        skin = butter_filter(noise * np.exp(-t_ax * 58.0), [140.0, 320.0], sr, btype="band", order=2)
-        sig = 0.72 * body + 0.42 * skin
-        return butter_filter(sig, min(290.0, 0.4 * sr), sr, btype="low", order=3)
+        # Dual-Band Bare-Palm Chest-Latm (NC112 / NC117): 55-160 Hz thoracic cavity + 450-1,650 Hz palm flesh impact, -2.5 dB @ 260 Hz scoop
+        f_env = (148.0 * jitter) * np.exp(-t_ax * 38.0) + (82.0 * jitter)
+        thorax = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 260.0)) * np.exp(-t_ax * 22.0)
+        palm_mid = butter_filter(noise * np.exp(-t_ax * 72.0), [420.0, min(1750.0, 0.42 * sr)], sr, btype="band", order=2)
+        mud_band = butter_filter(thorax + 0.45 * palm_mid, [210.0, 320.0], sr, btype="band", order=2)
+        sig = 0.76 * thorax + 0.48 * palm_mid - 0.25 * mud_band
+        return butter_filter(sig, min(2200.0, 0.44 * sr), sr, btype="low", order=3)
     if kind == "dammam_low":
         f_env = (112.0 * jitter) * np.exp(-t_ax * 22.0) + (66.0 * jitter)
         body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 200.0)) * np.exp(-t_ax * 14.0)
@@ -419,13 +423,15 @@ def build_hussaini_loopcraft_project(
     total_dur_sec = eff_bars * steps_per_bar * step_dur_sec
     total_hits = 0
     organic_samples_bound = 0
+    default_organic_kit_used = samples_dir is None and DEFAULT_ORGANIC_KIT_DIR.is_dir()
+    eff_samples_dir = str(DEFAULT_ORGANIC_KIT_DIR) if default_organic_kit_used else samples_dir
     if render_engine != "loopcraft-cli":
         n_total = max(sr, int(round((total_dur_sec + 0.35) * sr)))
         mix = np.zeros((n_total, 2), dtype=np.float64)
         for ch in spec["channels"]:
             bank = []
             for v_idx in range(5):
-                org_hit = _load_organic_sample_hit(samples_dir, ch["kind"], sr, v_idx)
+                org_hit = _load_organic_sample_hit(eff_samples_dir, ch["kind"], sr, v_idx)
                 if org_hit is not None:
                     bank.append(org_hit)
                     organic_samples_bound += 1
@@ -466,6 +472,7 @@ def build_hussaini_loopcraft_project(
         "duration_sec": round(total_dur_sec, 3),
         "total_hits_sequenced": int(total_hits),
         "organic_samples_bound": int(organic_samples_bound),
+        "default_organic_kit_used": bool(default_organic_kit_used),
         "render_engine": render_engine,
         "loopcraft_cli_found": lc_bin is not None,
         "loopcraft_cli_returncode": cli_returncode,
@@ -480,6 +487,7 @@ def build_hussaini_loopcraft_project(
 
 
 __all__ = [
+    "DEFAULT_ORGANIC_KIT_DIR",
     "HUSSAINI_LOOPCRAFT_PATTERNS",
     "LOOPCRAFT_PPQ",
     "LOOPCRAFT_ROOT_KEY",

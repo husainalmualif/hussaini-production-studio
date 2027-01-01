@@ -26,12 +26,12 @@ from scripts.arabic_makharij import (
     audit_single_pass_poem_overload,
     audit_syllable_density, classify_section_tag, compute_strict_production_score,
     count_arabic_syllables, de_cliticize_and_separate_words, detect_and_shape_dialect,
-    export_timed_lyrics_manifest,
     format_ashouri_interactive_ahaat, format_bahrani_antiphonal_faujain,
     format_clean_lyrics_for_lyria4, format_kasra_three_vertical_lines,
-    heal_nc21_short_clause_pauses, lint_poem, normalize_daad_dhaa_homographs,
+    heal_nc21_short_clause_pauses, lint_poem,
+    normalize_daad_dhaa_homographs,
     normalize_demonstrative_hal, normalize_iraqi_orthographic_gaf,
-    render_lyric_preview_video, repair_word_initial_sukun_and_diphthongs,
+    repair_word_initial_sukun_and_diphthongs,
     resolve_dialectal_and_prosodic_tanween, sanitize_poem_decorations,
     segment_arabic_prosodic_syllables, shape_token_morphologically,
     shape_unseen_corpus_tokens, shape_words_by_boundary,
@@ -58,6 +58,7 @@ from scripts.dsp_mastering import (
     measure_vocal_forward_waqar_balance, normalize_lufs_and_true_peak,
     process_audio_file, read_wav_any_depth, reinforce_husseiniya_chest_latm,
     remix_archive_radood_vocal, restore_outdoor_majlis_recording,
+    separate_lead_radood_and_raddada_choir,
     strip_ai_percussion_from_vocal, suppress_whip_snap_transients,
     synthesize_ahaat_drone, synthesize_contextual_foley, synthesize_percussion_hit,
     synthesize_vocal_synth_strings_pad, tape_saturate,
@@ -100,8 +101,9 @@ from scripts.sacred_genres import (
     select_melodic_fingerprint, validate_maqam_orchestration_compatibility,
     validate_spectral_occupancy,
 )
+from scripts.lexicon_loader import load_arabic_dialect_lexicons
 from scripts.loopcraft_bridge import (
-    HUSSAINI_LOOPCRAFT_PATTERNS, LOOPCRAFT_PPQ, LOOPCRAFT_ROOT_KEY, LOOPCRAFT_STEP_TICKS,
+    DEFAULT_ORGANIC_KIT_DIR, HUSSAINI_LOOPCRAFT_PATTERNS, LOOPCRAFT_PPQ, LOOPCRAFT_ROOT_KEY, LOOPCRAFT_STEP_TICKS,
     build_hussaini_loopcraft_project, discover_loopcraft_cli,
 )
 from scripts.six_pillar_evaluator import (
@@ -113,7 +115,8 @@ from scripts.six_pillar_evaluator import (
     render_phoneme_microscope_065x, resolve_genre_calibration_key,
 )
 from scripts.soundcraft_bridge import (
-    SOUNDCRAFT_BUILTIN_PLUGIN_MAP, SOUNDCRAFT_DEFAULT_CONFIG_PATH, SOUNDCRAFT_FOUR_BUSES,
+    DEFAULT_SOUNDCRAFT_MCP_CONFIG, SOUNDCRAFT_BUILTIN_PLUGIN_MAP, SOUNDCRAFT_DEFAULT_CONFIG_PATH,
+    SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH, SOUNDCRAFT_FOUR_BUSES,
     SOUNDCRAFT_MIN_VERSION, build_mashup_transition_automation, build_soundcraft_bus_automation,
     discover_soundcraft_cli, execute_soundcraft_session, export_mashup_soundcraft_session,
     export_soundcraft_session, load_soundcraft_mcp_config,
@@ -123,6 +126,19 @@ from scripts.surgical_rescue_router import (
     attenuate_unwanted_melodic_interlude, probe_local_audio_toolchain,
     route_quality_first_studio_plan, route_surgical_rescue_plan,
     transplant_clean_chorus_anchor,
+)
+from scripts.visual_cinema_bridge import (
+    assert_zero_arabic_presentation_forms,
+    export_cineflow_and_remotion_timeline,
+    export_timed_lyrics_manifest,
+    render_lyric_preview_video,
+)
+from scripts.vocal_asr_aligner import (
+    HAS_FASTER_WHISPER,
+    HAS_TORCHAUDIO_MMS_FA,
+    align_lyrics_to_audio_acoustically,
+    audit_sung_lyrics_asr_and_makharij,
+    normalize_arabic_for_sung_alignment,
 )
 # pylint: enable=wrong-import-position
 
@@ -294,6 +310,10 @@ def parse_args(argv=None):
     parser.add_argument("--surgical-interlude-attenuator", default=None, help="Sub-preserving spectral attenuator suppressing leaked melodic solos in non-vocal windows")
     parser.add_argument("--interlude-windows", default=None, help="Comma-separated START:END windows for --surgical-interlude-attenuator")
     parser.add_argument("--attenuation-db", type=float, default=-18.0, help="Mid/high attenuation dB for --surgical-interlude-attenuator (default: -18.0)")
+    parser.add_argument("--separate-lead-choir", default=None, help="Phase-coherent STFT Wiener soft-mask splitting vocals WAV into radood_lead.wav & raddada_choir.wav (NC120)")
+    parser.add_argument("--audit-sung-asr", default=None, help="Audit sung Arabic lyrics via faster-whisper for dropped lines, Makharij warnings & Outro hallucinations (NC118)")
+    parser.add_argument("--export-cineflow-edl", default=None, help="Export CineFlow Profile-12 EDL, Remotion captions JSON & 6-Track OpenTimelineIO (.otio) (NC122)")
+    parser.add_argument("--aspect-ratio", default="16:9", choices=["16:9", "9:16"], help="Aspect ratio for --export-cineflow-edl (default: 16:9)")
     return parser.parse_args(argv)
 
 
@@ -654,6 +674,38 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
             scratch_dir=args.scratch_dir,
             allow_spectral_fallback=args.allow_guide_fallback,
         )
+    elif args.separate_lead_choir is not None:
+        out = separate_lead_radood_and_raddada_choir(
+            vocals_wav_path=args.separate_lead_choir,
+            output_dir=args.scratch_dir,
+            bit_depth=args.bit_depth,
+        )
+    elif args.audit_sung_asr is not None:
+        v_stem = None
+        if args.stems_dir and os.path.isdir(args.stems_dir):
+            for cand in ("radood_lead.wav", "vocals.wav"):
+                c_p = Path(args.stems_dir) / cand
+                if c_p.is_file():
+                    v_stem = str(c_p.resolve())
+                    break
+        out = audit_sung_lyrics_asr_and_makharij(
+            wav_path=args.audit_sung_asr,
+            poem_text=args.poem_text,
+            vocals_stem_path=v_stem,
+            dialect=args.dialect,
+        )
+    elif args.export_cineflow_edl is not None:
+        out = export_cineflow_and_remotion_timeline(
+            mastered_wav_path=args.export_cineflow_edl,
+            poem_text=args.poem_text,
+            dialect=args.dialect,
+            bpm=args.bpm,
+            genre=args.genre or "latmiya",
+            latmiya_style=args.latmiya_style if args.latmiya_style != "both" else "modern_studio",
+            aspect_ratio=args.aspect_ratio,
+            stems_dir=args.stems_dir,
+            output_dir=args.scratch_dir,
+        )
     elif args.render_lyric_preview is not None:
         out = render_lyric_preview_video(
             mastered_wav_path=args.render_lyric_preview,
@@ -751,7 +803,8 @@ def main(argv=None):
 __all__ = [
     "BAHRANI_MARKERS", "BAHRANI_WORD_SHAPING_MAP", "BANNED_LYRIA_INSTRUMENT_KEYWORDS", "BANNED_POP_LAHWI_TOKENS",
     "COLLOQUIAL_PHRASE_MAP", "COLLOQUIAL_TANWEEN_MAP", "COMMON_CORPUS_LEXICON",
-    "COMMON_JINS_GRAPH", "DAAD_DHAA_SPELLING_FIX_MAP", "DEMONSTRATIVE_HAL_BAHRANI_MAP",
+    "COMMON_JINS_GRAPH", "DAAD_DHAA_SPELLING_FIX_MAP", "DEFAULT_ORGANIC_KIT_DIR",
+    "DEFAULT_SOUNDCRAFT_MCP_CONFIG", "DEMONSTRATIVE_HAL_BAHRANI_MAP",
     "DEMONSTRATIVE_HAL_IRAQI_MAP", "DIALECTAL_DIPHTHONG_AND_VOWEL_MAP", "FIVE_BAND_SPECTRAL_OCCUPANCY",
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_CELEBRATORY", "FLOWMUSIC_CUSTOM_INSTRUCTIONS_MODERN_STUDIO",
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_NAI_RUBATO", "FLOWMUSIC_CUSTOM_INSTRUCTIONS_NASHEED_ACAPELLA",
@@ -759,6 +812,7 @@ __all__ = [
     "FLOWMUSIC_CUSTOM_INSTRUCTIONS_TAWASHIH_FUSHA", "FLOWMUSIC_PLATFORM_MECHANICS",
     "FORBIDDEN_LYRIA4_API_PARAMS", "FUSHA_DIALECT_CLASH_TOKENS",
     "FUSHA_MARKERS", "FUSHA_MIDLINE_TANWEEN_MAP", "GENRE_DSP_CALIBRATION_PROFILES",
+    "HAS_FASTER_WHISPER", "HAS_TORCHAUDIO_MMS_FA",
     "HUSSAINI_LOOPCRAFT_PATTERNS", "HUSSEINI_4LAYER_ONTOLOGY", "HUSSEINI_PROSODIC_RHYTHM_MATRIX",
     "HYBRID_WORD_SHAPING_MAP", "IRAQI_MARKERS", "IRAQI_WORD_SHAPING_MAP",
     "KAF_FATHA_TO_GAF_LEXICON", "LOOPCRAFT_PPQ", "LOOPCRAFT_ROOT_KEY", "LOOPCRAFT_STEP_TICKS",
@@ -773,19 +827,22 @@ __all__ = [
     "QUALITY_FIRST_STUDIO_DECISION_MATRIX",
     "QUARTER_TONE_EASTERN_MAQAMS", "SACRED_AND_CELEBRATORY_ARTS_TAXONOMY",
     "SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC", "SKILL_VERSION",
-    "SOUNDCRAFT_BUILTIN_PLUGIN_MAP", "SOUNDCRAFT_DEFAULT_CONFIG_PATH", "SOUNDCRAFT_FOUR_BUSES",
+    "SOUNDCRAFT_BUILTIN_PLUGIN_MAP", "SOUNDCRAFT_DEFAULT_CONFIG_PATH",
+    "SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH", "SOUNDCRAFT_FOUR_BUSES",
     "SOUNDCRAFT_MIN_VERSION", "SUPPORTED_DSP_MODES", "SURGICAL_RESCUE_DECISION_MATRIX",
     "WAQAR_AND_MODERNIZATION_LAWS", "WORD_INITIAL_SUKUN_REPAIR_MAP", "WORD_SEPARATION_MAP",
+    "align_lyrics_to_audio_acoustically",
     "analyze_multi_meter_muwashah_structure", "apply_arabic_deesser", "apply_dramatic_audio_drop",
     "apply_dynacord_echo", "apply_eight_stage_husseini_mix_chain", "apply_husseiniya_reverb",
     "apply_lyria_harshness_tamer_2_4khz",
     "apply_master_glue_compressor", "apply_mid_side_reverb_clarity", "apply_mid_side_vocal_stacking_enhancer",
     "apply_noise_print_restoration", "apply_optical_vocal_compressor", "apply_track01_dammam_eq",
-    "apply_vintage_telephone_intro_fx", "apply_vocal_eq", "attenuate_unwanted_melodic_interlude",
+    "apply_vintage_telephone_intro_fx", "apply_vocal_eq", "assert_zero_arabic_presentation_forms",
+    "attenuate_unwanted_melodic_interlude",
     "audit_arabic_singing_phonotactics",
     "audit_fusha_shadda_wasl_and_makharij", "audit_iraqi_latmiya_preflight", "audit_iraqi_makharij_and_dialect",
     "audit_latmiya_audio_ground_truth", "audit_rendered_audio",
-    "audit_single_pass_poem_overload", "audit_syllable_density", "build_four_stage_latmiya_plan",
+    "audit_single_pass_poem_overload", "audit_sung_lyrics_asr_and_makharij", "audit_syllable_density", "build_four_stage_latmiya_plan",
     "build_hussaini_loopcraft_project",
     "build_lyria4_5min_full_song_plan", "build_lyria4_arabic_positive_prompts", "build_lyria4_dual_api_payloads",
     "build_lyria4_song_plan", "build_mashup_transition_automation",
@@ -801,18 +858,20 @@ __all__ = [
     "detect_vocal_onset_offset_samples", "diagnose_lyria_api_response",
     "discover_loopcraft_cli", "discover_soundcraft_cli",
     "estimate_lyria4_production_cost", "estimate_singer_tonic_root_hz", "evaluate_six_pillars_hussaini_work",
-    "execute_lyria4_end_to_end_pipeline", "execute_soundcraft_session", "export_lyria4_instrumental_guide_stem",
+    "execute_lyria4_end_to_end_pipeline", "execute_soundcraft_session", "export_cineflow_and_remotion_timeline",
+    "export_lyria4_instrumental_guide_stem",
     "export_mashup_soundcraft_session", "export_soundcraft_session", "export_timed_lyrics_manifest", "extract_24edo_maqam_pitch_contour",
     "extract_reference_audio_profile", "extract_safe_instrumental_guide", "extract_wav_from_lyria4_response",
     "find_banned_lyria_instrument_keywords", "format_ashouri_interactive_ahaat", "format_bahrani_antiphonal_faujain",
     "format_clean_lyrics_for_lyria4", "format_kasra_three_vertical_lines", "get_flowmusic_custom_instructions",
     "get_maqam_modulation_blueprint",
     "get_skill_version", "harvest_organic_percussion_kit", "heal_nc21_short_clause_pauses", "lint_poem",
-    "load_constitution", "load_dotenv_if_present", "load_session_state",
+    "load_arabic_dialect_lexicons", "load_constitution", "load_dotenv_if_present", "load_session_state",
     "load_soundcraft_mcp_config", "log_generation_session", "main",
     "mashup_two_atwar_tracks", "master_lyria_studio_latmiya", "measure_ebu_r128_loudness",
     "measure_husseini_dramatic_and_spectral_authenticity", "measure_vocal_forward_waqar_balance",
-    "measure_vocal_stability_and_throat_quality", "normalize_daad_dhaa_homographs", "normalize_demonstrative_hal",
+    "measure_vocal_stability_and_throat_quality", "normalize_arabic_for_sung_alignment",
+    "normalize_daad_dhaa_homographs", "normalize_demonstrative_hal",
     "normalize_iraqi_orthographic_gaf", "normalize_lufs_and_true_peak", "parse_args",
     "plan_lyria4_coproduction_edit", "plan_lyria4_edit", "plan_poem_extend_stages",
     "plan_staged_word_budget", "probe_local_audio_toolchain", "process_audio_file", "read_wav_any_depth",
@@ -821,7 +880,8 @@ __all__ = [
     "render_phoneme_microscope_065x", "repair_word_initial_sukun_and_diphthongs",
     "resolve_dialectal_and_prosodic_tanween", "resolve_genre_calibration_key", "resolve_husseini_rhythm_matrix",
     "restore_outdoor_majlis_recording", "route_quality_first_studio_plan", "route_surgical_rescue_plan", "sanitize_poem_decorations", "save_session_state",
-    "segment_arabic_prosodic_syllables", "select_melodic_fingerprint", "shape_token_morphologically",
+    "segment_arabic_prosodic_syllables", "select_melodic_fingerprint", "separate_lead_radood_and_raddada_choir",
+    "shape_token_morphologically",
     "shape_unseen_corpus_tokens", "shape_words_by_boundary", "split_long_lines_for_steady_pacing",
     "strip_ai_percussion_from_vocal", "suppress_whip_snap_transients", "synthesize_ahaat_drone",
     "synthesize_contextual_foley", "synthesize_percussion_hit", "synthesize_vocal_synth_strings_pad",

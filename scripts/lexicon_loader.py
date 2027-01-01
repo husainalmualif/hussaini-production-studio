@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Zero-breakage loader for the 21 Arabic dialect & Makharij lexicons (NC123)."""
+
+from functools import lru_cache
+import json
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+ARABIC_DIALECT_LEXICONS_PATH = _REPO_ROOT / "references" / "lexicons" / "arabic_dialect_lexicons.json"
+
+_TUPLE_KEYS = (
+    "BAHRANI_MARKERS",
+    "QATIFI_MARKERS",
+    "IRAQI_MARKERS",
+    "FUSHA_MARKERS",
+    "FUSHA_DIALECT_CLASH_TOKENS",
+)
+_SET_KEYS = ("NON_SPLIT_PARTICLES",)
+_DICT_KEYS = (
+    "WORD_SEPARATION_MAP",
+    "COLLOQUIAL_PHRASE_MAP",
+    "COLLOQUIAL_TANWEEN_MAP",
+    "FUSHA_MIDLINE_TANWEEN_MAP",
+    "QATIFI_WORD_SHAPING_MAP",
+    "DEMONSTRATIVE_HAL_IRAQI_MAP",
+    "DEMONSTRATIVE_HAL_BAHRANI_MAP",
+    "WORD_INITIAL_SUKUN_REPAIR_MAP",
+    "DIALECTAL_DIPHTHONG_AND_VOWEL_MAP",
+    "IRAQI_WORD_SHAPING_MAP",
+    "BAHRANI_WORD_SHAPING_MAP",
+    "HYBRID_WORD_SHAPING_MAP",
+    "KAF_FATHA_TO_GAF_LEXICON",
+    "DAAD_DHAA_SPELLING_FIX_MAP",
+    "COMMON_CORPUS_LEXICON",
+)
+
+
+@lru_cache(maxsize=1)
+def load_arabic_dialect_lexicons(lexicons_path: str = None) -> dict:
+    """Load all 21 Arabic dialect & Makharij lexicons restoring exact tuple/set/dict Python types."""
+    target = Path(lexicons_path) if lexicons_path else ARABIC_DIALECT_LEXICONS_PATH
+    if not target.is_file():
+        raise FileNotFoundError(f"Arabic dialect lexicons JSON not found: {target}")
+    raw = json.loads(target.read_text(encoding="utf-8"))
+    restored = {}
+    for k in _TUPLE_KEYS:
+        restored[k] = tuple(raw[k])
+    for k in _SET_KEYS:
+        restored[k] = set(raw[k])
+    for k in _DICT_KEYS:
+        restored[k] = dict(raw[k])
+    return restored
+
+
+_LOADED = load_arabic_dialect_lexicons() if ARABIC_DIALECT_LEXICONS_PATH.is_file() else {}
+
+BAHRANI_MARKERS = _LOADED.get("BAHRANI_MARKERS", ())
+QATIFI_MARKERS = _LOADED.get("QATIFI_MARKERS", ())
+IRAQI_MARKERS = _LOADED.get("IRAQI_MARKERS", ())
+FUSHA_MARKERS = _LOADED.get("FUSHA_MARKERS", ())
+FUSHA_DIALECT_CLASH_TOKENS = _LOADED.get("FUSHA_DIALECT_CLASH_TOKENS", ())
+NON_SPLIT_PARTICLES = _LOADED.get("NON_SPLIT_PARTICLES", set())
+
+WORD_SEPARATION_MAP = _LOADED.get("WORD_SEPARATION_MAP", {})
+COLLOQUIAL_PHRASE_MAP = _LOADED.get("COLLOQUIAL_PHRASE_MAP", {})
+COLLOQUIAL_TANWEEN_MAP = _LOADED.get("COLLOQUIAL_TANWEEN_MAP", {})
+FUSHA_MIDLINE_TANWEEN_MAP = _LOADED.get("FUSHA_MIDLINE_TANWEEN_MAP", {})
+QATIFI_WORD_SHAPING_MAP = _LOADED.get("QATIFI_WORD_SHAPING_MAP", {})
+DEMONSTRATIVE_HAL_IRAQI_MAP = _LOADED.get("DEMONSTRATIVE_HAL_IRAQI_MAP", {})
+DEMONSTRATIVE_HAL_BAHRANI_MAP = _LOADED.get("DEMONSTRATIVE_HAL_BAHRANI_MAP", {})
+WORD_INITIAL_SUKUN_REPAIR_MAP = _LOADED.get("WORD_INITIAL_SUKUN_REPAIR_MAP", {})
+DIALECTAL_DIPHTHONG_AND_VOWEL_MAP = _LOADED.get("DIALECTAL_DIPHTHONG_AND_VOWEL_MAP", {})
+IRAQI_WORD_SHAPING_MAP = _LOADED.get("IRAQI_WORD_SHAPING_MAP", {})
+BAHRANI_WORD_SHAPING_MAP = _LOADED.get("BAHRANI_WORD_SHAPING_MAP", {})
+HYBRID_WORD_SHAPING_MAP = _LOADED.get("HYBRID_WORD_SHAPING_MAP", {})
+KAF_FATHA_TO_GAF_LEXICON = _LOADED.get("KAF_FATHA_TO_GAF_LEXICON", {})
+DAAD_DHAA_SPELLING_FIX_MAP = _LOADED.get("DAAD_DHAA_SPELLING_FIX_MAP", {})
+COMMON_CORPUS_LEXICON = _LOADED.get("COMMON_CORPUS_LEXICON", {})
+
+
+__all__ = [
+    "ARABIC_DIALECT_LEXICONS_PATH",
+    "BAHRANI_MARKERS",
+    "BAHRANI_WORD_SHAPING_MAP",
+    "COLLOQUIAL_PHRASE_MAP",
+    "COLLOQUIAL_TANWEEN_MAP",
+    "COMMON_CORPUS_LEXICON",
+    "DAAD_DHAA_SPELLING_FIX_MAP",
+    "DEMONSTRATIVE_HAL_BAHRANI_MAP",
+    "DEMONSTRATIVE_HAL_IRAQI_MAP",
+    "DIALECTAL_DIPHTHONG_AND_VOWEL_MAP",
+    "FUSHA_DIALECT_CLASH_TOKENS",
+    "FUSHA_MARKERS",
+    "FUSHA_MIDLINE_TANWEEN_MAP",
+    "HYBRID_WORD_SHAPING_MAP",
+    "IRAQI_MARKERS",
+    "IRAQI_WORD_SHAPING_MAP",
+    "KAF_FATHA_TO_GAF_LEXICON",
+    "NON_SPLIT_PARTICLES",
+    "QATIFI_MARKERS",
+    "QATIFI_WORD_SHAPING_MAP",
+    "WORD_INITIAL_SUKUN_REPAIR_MAP",
+    "WORD_SEPARATION_MAP",
+    "load_arabic_dialect_lexicons",
+]

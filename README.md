@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="./assets/hero_banner.png" alt="Hussaini Production Studio V84.0 — Living Majlis Architecture" width="100%" />
+<img src="./assets/hero_banner.png" alt="Hussaini Production Studio V85.0 — Omni-Integrated Studio" width="100%" />
 
-# استوديو الإنتاج الحسيني والإسلامي الشامل — Hussaini Production Studio (`V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE`)
+# استوديو الإنتاج الحسيني والإسلامي الشامل — Hussaini Production Studio (`V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO`)
 
-**Sovereign Husseini & Islamic Sacred Vocal Production Studio for `Google DeepMind Lyria 4 (v1beta)` — `48 kHz / 32-bit Float` · Living Majlis `Talqeen → Jawab` Arc · `15 MaqamWorld 24-EDO` Maqams · `SoundCraft v0.21.0+` · `GPU Demucs` · `LoopCraft 96-PPQ` · `Praat Parselmouth` · `FilmCraft 24fps`.**
+**Sovereign Husseini & Islamic Sacred Vocal Production Studio for `Google DeepMind Lyria 4 (v1beta)` — `48 kHz / 32-bit Float` · Living Majlis `Talqeen → Jawab` Arc · `15 MaqamWorld 24-EDO` Maqams · Phase-Coherent Lead/Choir Split · GPU Whisper Makharij Aligner · 2-Pass `SoundCraft v0.21.0+` · Bundled Organic `LoopCraft 96-PPQ` Kit · `CineFlow Profile-12` / `Remotion` / `6-Track .otio` HarfBuzz Bridge.**
 
 <p>
-  <img src="https://img.shields.io/badge/Version-V84.0%20LIVING%20MAJLIS-8B1E24?style=for-the-badge" alt="Version V84.0" />
+  <img src="https://img.shields.io/badge/Version-V85.0%20OMNI--INTEGRATED-8B1E24?style=for-the-badge" alt="Version V85.0" />
   <img src="https://img.shields.io/badge/Engine-Google%20Lyria%204%20(v1beta)-D8C5A0?style=for-the-badge&labelColor=0B0D12" alt="Google Lyria 4 v1beta" />
   <img src="https://img.shields.io/badge/Audio-48%20kHz%20%2F%2032--bit%20Float-D8C5A0?style=for-the-badge&labelColor=0B0D12" alt="48 kHz 32-bit Float" />
-  <img src="https://img.shields.io/badge/DAW-SoundCraft%20v0.21.0%2B-8B1E24?style=for-the-badge" alt="SoundCraft v0.21.0+" />
-  <img src="https://img.shields.io/badge/Maqamat-15%20MaqamWorld%2024--EDO-D8C5A0?style=for-the-badge&labelColor=0B0D12" alt="15 MaqamWorld 24-EDO" />
+  <img src="https://img.shields.io/badge/DAW-SoundCraft%202--Pass%2032f-8B1E24?style=for-the-badge" alt="SoundCraft 2-Pass 32f" />
+  <img src="https://img.shields.io/badge/ASR%20%26%20Visual-Whisper%20%2B%20HarfBuzz%20.otio-D8C5A0?style=for-the-badge&labelColor=0B0D12" alt="Whisper + HarfBuzz OTIO" />
   <img src="https://img.shields.io/badge/Pylint-10.00%2F10-2E7D32?style=for-the-badge" alt="Pylint 10.00/10" />
-  <img src="https://img.shields.io/badge/Pytest-24%2F24%20(87.6%25)-2E7D32?style=for-the-badge" alt="Pytest 24/24" />
+  <img src="https://img.shields.io/badge/Pytest-25%2F25%20PASS-2E7D32?style=for-the-badge" alt="Pytest 25/25" />
 </p>
 
 </div>
@@ -32,11 +32,14 @@ python scripts/hussaini_dsp_montage.py --build-sacred-package "<نص القصي�
   --genre latmiya --latmiya-style modern_studio --mustahal-mode talqeen_jawab \
   --dialect iraqi --maqam-drone lami --bpm 62
 
-# 3. مكساج 8 مراحل بعمق 32-bit Float عبر SoundCraft v0.21.0+ ثم التدقيق المرجعي صفر-مجاملة (NC115)
+# 3. فصل الرادود عن الردّادة طورياً (NC120) + مكساج دورتين 32-bit Float عبر SoundCraft (NC121) + تدقيق صفر-مجاملة وASR (NC115/NC118)
+python scripts/hussaini_dsp_montage.py --separate-lead-choir scratch/stems/vocals.wav --scratch-dir scratch/stems --bit-depth 32f
 python scripts/hussaini_dsp_montage.py --execute-soundcraft scratch/mix_48k.wav \
-  --genre latmiya --latmiya-style modern_studio --bit-depth 32f --platform-target streaming
+  --genre latmiya --latmiya-style modern_studio --stems-dir scratch/stems --bit-depth 32f --platform-target streaming
 python scripts/hussaini_dsp_montage.py --audit-six-pillars scratch/master_32f.wav \
   --genre latmiya --latmiya-style modern_studio --maqam-drone lami --bpm 62
+python scripts/hussaini_dsp_montage.py --audit-sung-asr scratch/master_32f.wav --poem-text "<نص القصيدة>" --dialect iraqi
+python scripts/hussaini_dsp_montage.py --export-cineflow-edl scratch/master_32f.wav --poem-text "<نص القصيدة>" --dialect iraqi --bpm 62
 ```
 
 ---
@@ -47,15 +50,16 @@ python scripts/hussaini_dsp_montage.py --audit-six-pillars scratch/master_32f.wa
   <img src="./assets/living_majlis_arc.png" alt="Living Majlis 5-Part Dramatic Arc — Talqeen to Jawab" width="100%" />
 </div>
 
-منظومة هندسية متكاملة ومُعايرة حصرياً لمحرك **`Google DeepMind Lyria 4` (`lyria-4`, `v1beta`, `Api-Revision: 2026-05-20` — صوت `48 kHz` ستيريو `PCM16 / 32-bit float WAV`، خطة `Song Plan` حتى `5:00` / `307s`، سيادة الجودة المطلقة `NC108`، وبنية المجلس الحي التفاعلي `NC110`–`NC115`)**، مرتبطة في إصدار **`V84.0`** بسبعة جسور إنتاجية متكاملة ومعمارية الإتقان الحسيني رباعية الطبقات:
+منظومة هندسية متكاملة ومُعايرة حصرياً لمحرك **`Google DeepMind Lyria 4` (`lyria-4`, `v1beta`, `Api-Revision: 2026-05-20` — صوت `48 kHz` ستيريو `PCM16 / 32-bit float WAV`، خطة `Song Plan` حتى `5:00` / `307s`، سيادة الجودة المطلقة `NC108`، وبنية المجلس الحي المتكاملة `NC110`–`NC123`)**، مرتبطة في إصدار **`V85.0`** بثمانية جسور إنتاجية متكاملة ومعمارية الإتقان الحسيني رباعية الطبقات:
 
 1. **معمارية المجلس الحي الخماسية وخريطة `MaqamWorld` (`references/modules/06_husseini_4layer_ontology_and_8stage_mix.md` — `NC110`/`NC111`/`NC114`):** قوس درامي حي من 5 أجزاء بدورة **«التلقين الفردي للرادود ← جواب الجمهور ونزول اللطم»** (`--mustahal-mode talqeen_jawab`)، تنفس حجابي وبحة وعُرب ومدود قوافٍ، المصفوفات الإيقاعية الخمس (`55–145 BPM`)، وتوزيع الطبقات الأربع مع خريطة الأجناس والغمّاز (`--maqam-modulation-guide`) وبوابة `NC96` المُضبوطة حسب الجنس.
 2. **موجّه قرار الجودة خماسي المسارات (`scripts/surgical_rescue_router.py` — `NC106/NC108`):** يختار الأداة الأعلى جودة فنياً وهندسياً لكل عيب بلا ترقيعات رخيصة: محرر `flowmusic.app` للكلمات والمخارج، **`GPU Demucs (htdemucs_ft)`** لعزل الآلات المتسربة وحصاد عينات اللطم العضوي، **`SoundCraft v0.21.0+`** لسلسلة الـ 8 مراحل `32-bit float`، **`LoopCraft`** لبرمجة الإيقاعات العضوية، وأداة التطعيم الدقيق للمرساة (`--surgical-chorus-transplant`).
-3. **جسر محطة المكساج `SoundCraft (v0.21.0+)` ثماني المراحل (`32-bit float`, `CLAP`/`VST3`/`AU`, `NC112`/`NC113`)** عبر `soundcraft-cli` (`--execute-soundcraft`) وخادم `artcraft` MCP (`.mcp/soundcraft_mcp_config.json` + `scripts/soundcraft_bridge.py`) مع لطم صدري حيّ ثنائي النطاق (`38–2,400 Hz`: دكّة `55–160 Hz` + نقرة الكف العاري `450–1,650 Hz`)، حماية حضور الحنجرة (`1.2–3.8 kHz`)، مسار عودة حقيقي `aux_shrine_reverb` (`260 Hz HPF` + `room_reverb`)، ومعايرة جهارة مقفولة بالهدف (`-14.0 LUFS ± 0.8 LU`, `-1.0 dBTP`, `LRA 6.0–11.5 LU`).
-4. **جسر الإيقاعات العضوية `LoopCraft` (`96 PPQ`, `10` أنماط، `32-bit float`) + حاصد عينات اللطم عبر GPU (`--harvest-organic-percussion-kit`):** استخلاص ضربات لطم صدري ودمام عضوية متعددة الشدة (`38–2,400 Hz`, `Crest 10–13 dB`) من المراجع الصوتية بعزل `Demucs` وربطها مباشرة في `LoopCraft` عبر `--samples-dir` (بما فيها أنماط `faizi_3_4` و`muwashah_4_4`).
-5. **أتمتة خط أنابيب `Lyria 4` المباشر وحلقة الإصلاح التلقائي (`Auto-Healing Loop`)** (`--execute-lyria4-pipeline`).
+3. **جسر محطة المكساج `SoundCraft (v0.21.0+)` ثماني المراحل بدورتين (`Two-Pass DAW Trim`, `32-bit float`, `NC112`/`NC113`/`NC120`/`NC121`)** عبر `soundcraft-cli` (`--execute-soundcraft`) وخادم `artcraft` MCP (`.mcp/soundcraft_mcp_config.json` + النسخة المرئية `assets/mcp/soundcraft_mcp_config.json` + احتياطي مدمج `NC116-A`) مع **فصل طوري متكامل للرادود عن كورس الردّادة (`--separate-lead-choir`, `M_lead + M_choir = 1.0`, `0.00 dB` خطأ طوري)** لتفعيل `bus_raddada_choir` بصدى حرم `-15 dB`، لطم صدري حيّ ثنائي النطاق (`38–2,400 Hz`)، وقفل جهارة مباشر داخل `.scraft` (`-14.0 LUFS ± 0.8 LU`, `-1.0 dBTP`, `LRA 6.0–11.5 LU`).
+4. **جسر الإيقاعات العضوية `LoopCraft` (`96 PPQ`, `10` أنماط، `32-bit float`) + الحقيبة العضوية المدمجة (`assets/organic_kits/default_48k_32f/`, `NC117`) + حاصد GPU (`--harvest-organic-percussion-kit`):** تحميل تلقائي جاهز فور التشغيل دون إعداد مسبق لـ 7 عينات `48 kHz / 32f` (بما فيها `palm_thud` ثنائي النطاق `38–2,200 Hz`) مع إمكانية ربط عينات محصودة من المراجع عبر `--samples-dir`.
+5. **أتمتة خط أنابيب `Lyria 4` المباشر + مدقق ASR للمخارج والمدود (`scripts/vocal_asr_aligner.py`, `NC118`/`NC119`):** تشغيل `faster-whisper` (`CUDA float16` / `CPU int8`, `condition_on_previous_text=False`) لكشف الأبيات الساقطة وأخطاء المخارج وهذر `[Outro]` وتمرير نوافذ `>= 10s` تنازلية (`Back-to-Front`) تلقائياً إلى `lyric_inpaint`، مع محاذاة غنائية هجينة تحفظ مدود القوافي (`Melisma Hold`).
 6. **مجهر الفونيمات التلقائي `0.65x` (`FFmpeg atempo=0.65`) + منحنى المقام الشرقي `24-EDO` (`Praat Parselmouth` / `Librosa`) + المقيّم المرجعي صفر-مجاملة (`NC115`)** (`--audit-six-pillars`): يرفض المزيج الخافت (`LUFS`) أو المكتوم (`1.2–3.8 kHz < 11.5%`) أو الغارق بالصب (`40–160 Hz > 36%`) أو الرتيب بلا وقفات تنفس وتصاعد مجلسي.
-7. **جسر الإخراج المرئي السينمائي (`FilmCraft` `24fps` / `180°` شاتر / لقطات `3.5–6.0s` / `FFmpeg`)** (`--export-timed-lyrics` و`--render-lyric-preview` مع دعم كامل لملفات `32-bit float 0xFFFE`) + **ملحقات الريمكس الأرشيفي والدمج المقامي وضبط العزاء الخارجي** (`--remix-archive-vocal`, `--mashup-atwar`, `--restore-outdoor-majlis`).
+7. **جسر الإخراج المرئي `HarfBuzz` + `CineFlow Profile-12` + `Remotion` + `6-Track .otio` (`scripts/visual_cinema_bridge.py`, `NC122`)** (`--export-timed-lyrics`, `--render-lyric-preview` ببطاقات `Headless Chrome HarfBuzz RGBA` خالية من Presentation Forms, و`--export-cineflow-edl`) + **ملحقات الريمكس الأرشيفي والدمج المقامي وضبط العزاء الخارجي** (`--remix-archive-vocal`, `--mashup-atwar`, `--restore-outdoor-majlis`).
+8. **التفكيك المعياري صفر-كسر (`NC123`):** عزل جميع القواميس اللهجية الـ 21 في `references/lexicons/arabic_dialect_lexicons.json` عبر `scripts/lexicon_loader.py` مع توافق عكسي 100%.
 
 ---
 
@@ -114,13 +118,13 @@ SOUNDCRAFT_BIT_DEPTH=32f
 LOOPCRAFT_WORKSPACE_DIR=./scratch/loopcraft
 ```
 
-### ب) ربط خوادم MCP (`SoundCraft v0.21.0+` و`LoopCraft`)
-يحتوي ملف [`.mcp/soundcraft_mcp_config.json`](./.mcp/soundcraft_mcp_config.json) على القالب المحمول لربط `soundcraft` (`32-bit float` عبر `@craft-ai/mcp-server` أو `soundcraft-cli`) وخادم `loopcraft` (`loopcraft-cli mcp`) بدقة `48000 Hz`.
-- يستخدم `--export-soundcraft-session` و`--execute-soundcraft` أوامر محرك `SoundCraft v0.21.0` الحقيقية مع معاملات دقيقة (`mix.trim`, `eq_7band` حافظ لحضور الحنجرة `1.2–3.8 kHz` ولطم ثنائي النطاق `38–2,400 Hz`, `compressor`, `de_esser`, مسار عودة حقيقي `aux_shrine_reverb` المعزول مع `260 Hz HPF` و`room_reverb`, و`maximizer` معاير للهدف مع ضبط خطي `32-bit float`) لحفظ مشروع `.scraft` وتصدير ماستر حقيقي بدقة **`32-bit float WAV (48 kHz)`** بجهارة **`-14.0 LUFS ± 0.8 LU`** ومدى ديناميكي حي (`LRA 6.0–11.5 LU`).
+### ب) ربط خوادم MCP (`SoundCraft v0.21.0+` و`LoopCraft` — محصّن ضد فقدان الملفات المخفية `NC116-A`)
+يحتوي ملف [`.mcp/soundcraft_mcp_config.json`](./.mcp/soundcraft_mcp_config.json) (ومرآته المرئية [`assets/mcp/soundcraft_mcp_config.json`](./assets/mcp/soundcraft_mcp_config.json) + الاحتياطي المدمج داخل `scripts/soundcraft_bridge.py`) على القالب المحمول لربط `soundcraft` (`32-bit float` عبر `@craft-ai/mcp-server` أو `soundcraft-cli`) وخادم `loopcraft` (`loopcraft-cli mcp`) بدقة `48000 Hz`.
+- يستخدم `--export-soundcraft-session` و`--execute-soundcraft` أوامر محرك `SoundCraft v0.21.0` الحقيقية بدورتين (`Two-Pass DAW Trim` — `NC121`) مع فصل الرادود عن الردّادة (`--separate-lead-choir`, `bus_raddada_choir`) لحفظ مشروع `.scraft` معاير وتصدير ماستر **`32-bit float WAV (48 kHz)`** بجهارة **`-14.0 LUFS ± 0.8 LU`** ومدى ديناميكي حي (`LRA 6.0–11.5 LU`).
 
 ---
 
-## 4. دليل الأوامر القياسية (`Unified CLI Reference — V84.0`)
+## 4. دليل الأوامر القياسية (`Unified CLI Reference — V85.0`)
 
 ```bash
 # 0. فحص الأدوات والعتاد (GPU/Demucs/Parselmouth/SoundCraft) + خريطة المقامات + الموجّه خماسي المسارات
@@ -148,10 +152,12 @@ python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm faizi_3_4 --bpm 
 python scripts/hussaini_dsp_montage.py --surgical-chorus-transplant scratch/master_48k.wav --anchor-window 18.0 51.5 --target-windows 85.5:119.5,191.5:228.0 --output scratch/rescued_32f.wav --bit-depth 32f
 python scripts/hussaini_dsp_montage.py --execute-soundcraft scratch/rescued_32f.wav --genre latmiya --latmiya-style modern_studio --bit-depth 32f --platform-target streaming --scratch-dir scratch/soundcraft
 
-# 5. الماسترينغ 48 kHz + مخرج الفيديو السينمائي FilmCraft 24fps + ملحقات الريمكس والدمج والعزاء الخارجي
-python scripts/hussaini_dsp_montage.py --input scratch/take_48k.wav --output scratch/master_48k.wav --mode karbalaei_studio_master --vocal-stacking --tame-lyria-harshness --bpm 58
-python scripts/hussaini_dsp_montage.py --export-timed-lyrics "<نص القصيدة>" --input scratch/master_48k.wav --dialect iraqi
-python scripts/hussaini_dsp_montage.py --render-lyric-preview scratch/master_48k.wav --poem-text "<نص القصيدة>" --dialect iraqi
+# 5. الفصل الطوري + تدقيق ASR + جسر CineFlow/Remotion/.otio + HarfBuzz 24fps + الريمكس والدمج والعزاء الخارجي
+python scripts/hussaini_dsp_montage.py --separate-lead-choir scratch/stems/vocals.wav --scratch-dir scratch/stems --bit-depth 32f
+python scripts/hussaini_dsp_montage.py --audit-sung-asr scratch/master_32f.wav --poem-text "<نص القصيدة>" --dialect iraqi
+python scripts/hussaini_dsp_montage.py --export-cineflow-edl scratch/master_32f.wav --poem-text "<نص القصيدة>" --dialect iraqi --bpm 62 --stems-dir scratch/stems
+python scripts/hussaini_dsp_montage.py --export-timed-lyrics "<نص القصيدة>" --input scratch/master_32f.wav --dialect iraqi
+python scripts/hussaini_dsp_montage.py --render-lyric-preview scratch/master_32f.wav --poem-text "<نص القصيدة>" --dialect iraqi
 python scripts/hussaini_dsp_montage.py --remix-archive-vocal archive_input.wav --maqam-drone saba --style modern_studio --output scratch/remixed_48k.wav
 python scripts/hussaini_dsp_montage.py --mashup-atwar part1_nai.wav part2_nazla.wav --bridge-duration 4.0 --output scratch/mashup_48k.wav
 python scripts/hussaini_dsp_montage.py --restore-outdoor-majlis outdoor_raw.wav --procession-type zanjeel --output scratch/restored_48k.wav
@@ -159,34 +165,37 @@ python scripts/hussaini_dsp_montage.py --restore-outdoor-majlis outdoor_raw.wav 
 
 ---
 
-## 5. الهيكل المعماري لمستودع المهارة (`V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE`)
+## 5. الهيكل المعماري لمستودع المهارة (`V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO`)
 
 ```text
 hussaini-production-studio/
-├── assets/                                          # الهوية البصرية والمخططات الهندسية عالية الدقة لصفحة GitHub
-│   ├── hero_banner.png                              # اللوحة الرئيسية وبطاقة المعاينة الاجتماعية (1600x800)
-│   ├── living_majlis_arc.png                        # قوس المجلس الحي الخماسي (التلقين ← جواب الجمهور)
-│   ├── seven_bridges_architecture.png               # مخطط معمارية الجسور السبعة الكامل (5 طبقات)
-│   └── v84_acoustic_proof.png                       # لوحة الإثبات الطيفي والديناميكي (NC115)
+├── assets/
+│   ├── mcp/soundcraft_mcp_config.json               # مرآة مرئية محصّنة لإعداد MCP (NC116-A)
+│   ├── organic_kits/default_48k_32f/                # حقيبة 7 عينات لطم ودف عضوية 48 kHz / 32f مدمجة (NC117)
+│   └── hero_banner.png / living_majlis_arc.png / seven_bridges_architecture.png / v84_acoustic_proof.png
 ├── SKILL.md                                         # موجّه المهارة (<= 10.5 KB — YAML قياسي + المعمارية + الخطوات 0..4)
-├── VERSION                                          # مصدر الحقيقة للإصدار (V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE)
+├── VERSION                                          # مصدر الحقيقة للإصدار (V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO)
 ├── README.md                                        # الواجهة البصرية والدليل التشغيلي ومصفوفة الجودة وإعداد MCP و.env
 ├── requirements.txt                                 # الاعتماديات (numpy, scipy, praat-parselmouth, librosa, pylint, pytest)
-├── .mcp/
-│   └── soundcraft_mcp_config.json                   # إعداد خوادم SoundCraft v0.21.0+ (32f) وLoopCraft MCP
+├── .mcp/soundcraft_mcp_config.json                  # إعداد خوادم SoundCraft v0.21.0+ (32f) وLoopCraft MCP
 ├── .github/workflows/ci.yml                         # خط التحقق الآلي (Python 3.10 / 3.11 / 3.12 + فحص سيادة الجودة والخصوصية)
 ├── scripts/
 │   ├── __init__.py                                  # قراءة VERSION الموحّدة
-│   ├── lyria4_contracts.py                          # عقود v1beta، NC96 المضبوط حسب الجنس، منفّذ خط الأنابيب، وحلقة Auto-Healing
+│   ├── lexicon_loader.py                            # محمّل القواميس اللهجية الـ 21 باستعادة أنواع tuple/set/dict (NC123)
+│   ├── lyria4_contracts.py                          # عقود v1beta، NC96، منفّذ خط الأنابيب، وحلقة Auto-Healing المربوطة بـ ASR
 │   ├── sacred_genres.py                             # معايرة الأجناس الخمسة، خريطة MaqamWorld، المعمارية رباعية الطبقات، والـ 19 بصمة
-│   ├── arabic_makharij.py                           # المخارج، مقاييس النعي الخمسة، وتصدير SRT/JSON + مخرج FilmCraft 24fps
-│   ├── dsp_mastering.py                             # معالجة 48 kHz، سلسلة الـ 8 مراحل، قراءة 32f القابلة للتمدد، حاصد اللطم GPU Demucs، و21 وضع DSP
+│   ├── arabic_makharij.py                           # محرك المخارج والتشكيل ومقاييس النعي الخمسة (مفكّك < 2,600 سطر)
+│   ├── vocal_asr_aligner.py                         # مدقق ASR للمخارج (faster-whisper) ومحاذي الغناء والمدود الهجين (NC118/NC119)
+│   ├── visual_cinema_bridge.py                      # بطاقات HarfBuzz 24fps + جسر CineFlow Profile-12 وRemotion و6-Track .otio (NC122)
+│   ├── dsp_mastering.py                             # معالجة 48 kHz، فصل الرادود/الردّادة الطوري (NC120)، حاصد GPU Demucs، و21 وضع DSP
 │   ├── six_pillar_evaluator.py                      # التقييم السداسي، مجهر 0.65x، منحنى Parselmouth 24-EDO، ومقيّم NC115 المرجعي
-│   ├── soundcraft_bridge.py                         # جسر SoundCraft v0.21.0+ الحقيقي ثماني المراحل (32-bit float، aux_shrine_reverb)
-│   ├── loopcraft_bridge.py                          # جسر LoopCraft (96 PPQ، 10 أنماط لطم ودف، ربط العينات العضوية و32f WAV)
+│   ├── soundcraft_bridge.py                         # جسر SoundCraft v0.21.0+ بدورتين (NC121) وتفعيل bus_raddada_choir (NC120)
+│   ├── loopcraft_bridge.py                          # جسر LoopCraft (96 PPQ، 10 أنماط) مع ربط تلقائي لحقيبة default_48k_32f (NC117)
 │   ├── surgical_rescue_router.py                    # موجّه قرار الجودة خماسي المسارات وأدوات التطعيم والتدقيق
 │   └── hussaini_dsp_montage.py                      # الواجهة الموحدة للـ CLI والـ Python API
-├── references/                                      # الدستور الموحّد، الموسوعات، المدونة (175)، والوحدات (01..06)
+├── references/
+│   ├── lexicons/arabic_dialect_lexicons.json        # القواميس اللهجية الـ 21 المفصولة معيارياً (NC123)
+│   └── hussaini_lyria4_constitution.json / corpus/ / modules/
 └── tests/
-    └── test_hussaini_modules.py                     # اختبارات الوحدات والتكامل وسيادة الجودة والخصوصية (24/24 · 87.62% تغطية)
+    └── test_hussaini_modules.py                     # اختبارات الوحدات والتكامل وسيادة الجودة والخصوصية (25/25 PASS)
 ```

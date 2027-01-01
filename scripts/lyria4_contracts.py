@@ -1000,8 +1000,9 @@ def derive_auto_healing_plan_from_audit(
     maqam: str = "saba_zamzam",
     bpm: int = None,
     lyric_repair_windows: list = None,
+    asr_audit_report: dict = None,
 ) -> list:
-    """Derive ordered Lyria 4 auto-healing edits (stem_remove + Back-to-Front >=10s lyric_inpaint)."""
+    """Derive ordered Lyria 4 auto-healing edits (stem_remove + Back-to-Front >=10s lyric_inpaint via ASR NC118)."""
     edits = []
     art = six_pillar_report.get("artifact_telemetry") or {}
     findings_joined = " ".join(six_pillar_report.get("gate_findings") or []).lower()
@@ -1033,9 +1034,13 @@ def derive_auto_healing_plan_from_audit(
             )
         )
 
-    if lyric_repair_windows:
+    eff_windows = list(lyric_repair_windows or [])
+    if not eff_windows and isinstance(asr_audit_report, dict):
+        eff_windows = list(asr_audit_report.get("lyric_repair_windows") or [])
+
+    if eff_windows:
         sorted_wins = sorted(
-            lyric_repair_windows,
+            eff_windows,
             key=lambda item: float(item.get("start_sec", 0.0)),
             reverse=True,
         )
@@ -1075,6 +1080,8 @@ def execute_lyria4_end_to_end_pipeline(
     dry_run: bool = False,
     package_builder_fn=None,
     six_pillar_evaluator_fn=None,
+    enable_asr_auto_heal: bool = True,
+    asr_auditor_fn=None,
 ) -> dict:
     """Execute Step-0 Lock -> Lyria 4 v1beta Generation -> 48 kHz Extraction -> 6-Pillar Auto-Healing Loop."""
     dotenv_info = load_dotenv_if_present()
@@ -1213,13 +1220,23 @@ def execute_lyria4_end_to_end_pipeline(
     )
 
     healing_history = []
-    if current_audit.get("veto_triggered") or not current_audit.get("release_ready_8_5_plus"):
+    asr_report = None
+    if enable_asr_auto_heal and lyric_repair_windows is None:
+        eff_asr_fn = asr_auditor_fn or importlib.import_module("scripts.vocal_asr_aligner").audit_sung_lyrics_asr_and_makharij
+        asr_report = eff_asr_fn(current_wav, poem_text=poem_text, dialect=dialect)
+
+    if (
+        current_audit.get("veto_triggered")
+        or not current_audit.get("release_ready_8_5_plus")
+        or (isinstance(asr_report, dict) and asr_report.get("needs_lyric_inpaint"))
+    ):
         planned_edits = derive_auto_healing_plan_from_audit(
             current_audit,
             interaction_or_clip_id=current_int_id,
             maqam=maqam,
             bpm=bpm,
             lyric_repair_windows=lyric_repair_windows,
+            asr_audit_report=asr_report,
         )
         for heal_idx, edit_plan in enumerate(planned_edits[: max(0, int(max_heal_turns))], start=1):
             if mode == "interactions":
@@ -1287,6 +1304,7 @@ def execute_lyria4_end_to_end_pipeline(
         "total_billed_usd": state["total_billed_usd"],
         "auto_healing_applied": len(healing_history) > 0,
         "healing_history": healing_history,
+        "asr_makharij_audit": asr_report,
         "final_audit": current_audit,
     }
 

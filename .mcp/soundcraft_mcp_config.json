@@ -44,7 +44,7 @@
     }
   },
   "_template_docs": {
-    "skill_version": "V83.0 HUSSEINI-MASTERY-ARCHITECTURE",
+    "skill_version": "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO",
     "soundcraft_min_version": "0.21.0",
     "antigravity_registration_hint": "Copy desired server entries from mcpServers into your local Antigravity mcp_config.json without hardcoding machine paths or secrets.",
     "supported_tools": [

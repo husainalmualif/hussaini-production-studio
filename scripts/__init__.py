@@ -8,7 +8,7 @@ def get_skill_version() -> str:
     version_file = Path(__file__).resolve().parent.parent / "VERSION"
     if version_file.is_file():
         return version_file.read_text(encoding="utf-8").strip()
-    return "V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE"
+    return "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO"
 
 
 SKILL_VERSION = get_skill_version()

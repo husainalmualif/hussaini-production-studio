@@ -183,7 +183,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE"
+    assert ver_text == "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -445,7 +445,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE" in proc.stdout
+        assert "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -2414,3 +2414,229 @@ def test_v84_living_majlis_talqeen_jawab_dualband_latm_32f_lufs_and_zero_flatter
     assert "muffled_pharyngeal_presence_1_2_to_3_8khz" in findings_blob
     assert "excessive_sub_bass_swamp_40_160hz" in findings_blob
     assert "flat_opening_missing_talqeen_to_jawab_lift" in findings_blob
+
+
+def test_v85_omni_integrated_studio_lexicons_mcp_fallback_organic_kit_lead_choir_asr_aligner_twopass_and_cineflow_otio(
+    tmp_path, monkeypatch, capsys
+):
+    """V85.0 Omni-Integrated Studio: NC116-NC123 lexicons, MCP fallback, default kit, choir split, ASR, 2-pass DAW & CineFlow .otio."""
+    # 1. NC123: Modularized 21 dialect lexicons with exact tuple/set/dict types & compact arabic_makharij.py (< 2700 lines)
+    lex = hds.load_arabic_dialect_lexicons()
+    assert len(lex) == 21
+    for t_key in ("BAHRANI_MARKERS", "QATIFI_MARKERS", "IRAQI_MARKERS", "FUSHA_MARKERS", "FUSHA_DIALECT_CLASH_TOKENS"):
+        assert isinstance(lex[t_key], tuple) and getattr(hds, t_key) == lex[t_key]
+    assert isinstance(lex["NON_SPLIT_PARTICLES"], set) and hds.NON_SPLIT_PARTICLES == lex["NON_SPLIT_PARTICLES"]
+    assert isinstance(lex["IRAQI_WORD_SHAPING_MAP"], dict) and hds.IRAQI_WORD_SHAPING_MAP == lex["IRAQI_WORD_SHAPING_MAP"]
+    am_lines = len((Path(__file__).resolve().parent.parent / "scripts" / "arabic_makharij.py").read_text(encoding="utf-8").splitlines())
+    assert am_lines < 2700
+
+    # 2. NC116-A: Dotfile-immune MCP config fallback (assets/mcp -> embedded dict) while preserving FileNotFoundError on explicit bad path
+    missing_dot = tmp_path / "no_such_dot_mcp.json"
+    monkeypatch.setattr(scb, "SOUNDCRAFT_DEFAULT_CONFIG_PATH", missing_dot)
+    cfg_asset = scb.load_soundcraft_mcp_config()
+    assert "soundcraft" in cfg_asset["mcpServers"] and "loopcraft" in cfg_asset["mcpServers"]
+    monkeypatch.setattr(scb, "SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH", tmp_path / "no_such_asset_mcp.json")
+    cfg_embedded = scb.load_soundcraft_mcp_config()
+    assert "soundcraft" in cfg_embedded["mcpServers"]
+    with pytest.raises(FileNotFoundError):
+        scb.load_soundcraft_mcp_config(str(tmp_path / "explicit_missing.json"))
+    monkeypatch.undo()
+
+    # 3. NC117: Zero-setup bundled default_48k_32f organic kit auto-bound when samples_dir is None + dual-band palm impact energy
+    assert hds.DEFAULT_ORGANIC_KIT_DIR.is_dir()
+    lc_auto = hds.build_hussaini_loopcraft_project(
+        pattern_style="traditional_majlis",
+        bpm=60.0,
+        bars=2,
+        output_dir=str(tmp_path / "lc_v85_auto"),
+        execute_cli=False,
+        samples_dir=None,
+    )
+    assert lc_auto["default_organic_kit_used"] is True
+    assert lc_auto["organic_samples_bound"] > 0
+    assert lc_auto["render_engine"] == "organic_harvested_kit_48k_32f"
+    sr_lc, mono_lc, _, bd_lc = dm.read_wav_any_depth(lc_auto["output_wav_path"], return_stereo=False)
+    assert sr_lc == 48000 and bd_lc == "32-bit Float"
+    palm_band = dm.butter_filter(mono_lc, [450.0, 1650.0], sr_lc, btype="band", order=2)
+    assert float(np.sqrt(np.mean(palm_band ** 2))) > 1e-4
+
+    # 4. NC120: Phase-coherent STFT Wiener soft-mask splitting vocals -> radood_lead.wav + raddada_choir.wav (0.00 dB unity sum)
+    sr = 48000
+    t_4 = np.arange(4 * sr, dtype=np.float64) / float(sr)
+    lead_core = 0.25 * np.sin(2.0 * np.pi * 220.0 * t_4)
+    choir_side = 0.14 * np.sin(2.0 * np.pi * 330.0 * t_4) * (t_4 >= 2.0)
+    voc_st = np.column_stack((lead_core + choir_side, lead_core - 0.85 * choir_side))
+    voc_wav = tmp_path / "vocals_stereo_4s.wav"
+    _write_float32_wav(voc_wav, sr, voc_st)
+
+    split_dir = tmp_path / "stems_split"
+    sp_res = hds.separate_lead_radood_and_raddada_choir(str(voc_wav), output_dir=str(split_dir), bit_depth="32f")
+    assert sp_res["phase_coherent_unity_sum"] is True
+    assert sp_res["reconstruction_error_max_abs"] < 1e-3
+    assert Path(sp_res["radood_lead_wav"]).is_file() and Path(sp_res["raddada_choir_wav"]).is_file()
+    _, lead_r, _, _ = dm.read_wav_any_depth(sp_res["radood_lead_wav"], return_stereo=True)
+    _, choir_r, _, _ = dm.read_wav_any_depth(sp_res["raddada_choir_wav"], return_stereo=True)
+    assert float(np.max(np.abs((lead_r + choir_r) - voc_st))) < 1e-3
+
+    # Verify SoundCraft auto-discovers BOTH bus_radood_lead and bus_raddada_choir with -15 dB shrine reverb send
+    sc_sess_split = scb.export_soundcraft_session(
+        str(voc_wav),
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        stems_dir=str(split_dir),
+        output_session_path=str(tmp_path / "sc_split" / "sess.json"),
+    )
+    by_bus = {t["target_bus"]: t["audio_source_path"] for t in sc_sess_split["tracks"]}
+    assert by_bus["bus_radood_lead"] is not None and by_bus["bus_radood_lead"].endswith("radood_lead.wav")
+    assert by_bus["bus_raddada_choir"] is not None and by_bus["bus_raddada_choir"].endswith("raddada_choir.wav")
+    sc_txt = Path(sc_sess_split["scscript_path"]).read_text(encoding="utf-8")
+    assert '"level_db": -15.0' in sc_txt
+
+    # 5. NC118: Sung Arabic ASR Makharij Auditor catches dropped line, Makharij mismatch & Outro hallucination -> Back-to-Front edits
+    poem_v85 = (
+        "[Chorus]\n"
+        "يا حسين بضمايرنا .. هواك أبد ما يغيب\n"
+        "[Verse 1]\n"
+        "دمع العيون يجري على الخد\n"
+        "ظليت وحدي بليل الظلام\n"
+    )
+    t_30 = np.arange(30 * sr, dtype=np.float64) / float(sr)
+    sig_30 = np.zeros_like(t_30)
+    # Voiced windows: line 1 (2..8s), line 2 (9..14s), Melisma vowel hold on line 3 (15..20s)
+    sig_30[(t_30 >= 2.0) & (t_30 <= 7.8)] = 0.25 * np.sin(2.0 * np.pi * 220.0 * t_30[(t_30 >= 2.0) & (t_30 <= 7.8)])
+    sig_30[(t_30 >= 9.0) & (t_30 <= 13.8)] = 0.25 * np.sin(2.0 * np.pi * 220.0 * t_30[(t_30 >= 9.0) & (t_30 <= 13.8)])
+    sig_30[(t_30 >= 15.0) & (t_30 <= 19.6)] = 0.25 * np.sin(2.0 * np.pi * 220.0 * t_30[(t_30 >= 15.0) & (t_30 <= 19.6)])
+    wav_30 = tmp_path / "sung_30s.wav"
+    _write_pcm16_wav(wav_30, sr, np.column_stack((sig_30, sig_30)))
+
+    mock_segs = [
+        {
+            "start": 2.0,
+            "end": 5.5,
+            "text": "يا حسين بضمايرنا هواك ابدا ما يغيب",
+            "words": [
+                {"word": "يا", "start": 2.0, "end": 2.4},
+                {"word": "حسين", "start": 2.4, "end": 3.0},
+                {"word": "بضمايرنا", "start": 3.0, "end": 3.7},
+                {"word": "هواك", "start": 3.7, "end": 4.2},
+                {"word": "ابد", "start": 4.2, "end": 4.6},
+                {"word": "ما", "start": 4.6, "end": 4.9},
+                {"word": "يغيب", "start": 4.9, "end": 5.5},
+            ],
+        },
+        # Verse 1 line 1 dropped completely; line 2 has Makharij mismatch (ضليت vs ظليت / الظلام -> الزلام)
+        {
+            "start": 15.0,
+            "end": 16.2,
+            "text": "ضليت وحدي بليل الزلام",
+            "words": [
+                {"word": "ضليت", "start": 15.0, "end": 15.3},
+                {"word": "وحدي", "start": 15.3, "end": 15.6},
+                {"word": "بليل", "start": 15.6, "end": 15.9},
+                {"word": "الزلام", "start": 15.9, "end": 16.2},
+            ],
+        },
+        # Outro hallucination at 27.5s
+        {
+            "start": 27.5,
+            "end": 29.0,
+            "text": "اشتركوا بالقناة الان",
+            "words": [
+                {"word": "اشتركوا", "start": 27.5, "end": 28.2},
+                {"word": "بالقناة", "start": 28.2, "end": 29.0},
+            ],
+        },
+    ]
+    asr_rep = hds.audit_sung_lyrics_asr_and_makharij(
+        str(wav_30), poem_v85, dialect="iraqi", mock_asr_segments=mock_segs
+    )
+    assert len(asr_rep["dropped_lines"]) >= 1
+    assert len(asr_rep["makharij_warnings"]) >= 1
+    assert len(asr_rep["outro_hallucinations"]) == 1
+    wins = asr_rep["lyric_repair_windows"]
+    assert len(wins) >= 2
+    assert wins[0]["start_sec"] >= wins[-1]["start_sec"]  # Back-to-Front descending
+    edits = l4c.derive_auto_healing_plan_from_audit(
+        {"artifact_telemetry": {}, "gate_findings": []},
+        "int_v85",
+        maqam="lami",
+        bpm=60,
+        asr_audit_report=asr_rep,
+    )
+    assert any(e["edit_action"] == "lyric_inpaint" for e in edits)
+
+    # 6. NC119: Hybrid Singing Forced Aligner extends Melisma hold past 16.2s speech-ASR cutoff to ~19.6s!
+    aligned = hds.align_lyrics_to_audio_acoustically(
+        str(wav_30), poem_v85, dialect="iraqi", bpm=60.0, mock_asr_segments=mock_segs
+    )
+    assert aligned["alignment_mode"] == "neural_whisper_melisma_locked"
+    # Cue for line 3 ("ظليت وحدي...") had ASR word end at 16.2s, voiced sine holds until 19.6s
+    melisma_cue = [c for c in aligned["cues"] if "وحدي" in c["text_tashkeel"] or "وَحدي" in c["text_tashkeel"] or "ظَل" in c["text_tashkeel"] or "ظل" in c["text_tashkeel"]][-1]
+    assert melisma_cue["end_sec"] >= 18.5
+    assert melisma_cue["word_cues"] and melisma_cue["word_cues"][-1]["end_sec"] >= 18.5
+
+    # 7. NC121: Two-Pass Native SoundCraft .scscript DAW Trim executes soundcraft-cli twice and locks -14.0 +/- 0.6 LUFS
+    sc_calls = []
+
+    def _fake_twopass_sc_run(cmd, capture_output=True, text=True, check=False):
+        _ = (capture_output, text, check)
+        sc_text = Path(cmd[2]).read_text(encoding="utf-8")
+        trim_vals = []
+        bounce_p = None
+        for ln in sc_text.splitlines():
+            if ln.startswith("mix.trim "):
+                trim_vals.append(float(json.loads(ln.split(" ", 1)[1])["db"]))
+            elif ln.startswith("session.save "):
+                Path(json.loads(ln.split(" ", 1)[1])["path"]).write_text('{"version":1}', encoding="utf-8")
+            elif ln.startswith("file.bounce_mix "):
+                bounce_p = Path(json.loads(ln.split(" ", 1)[1])["path"])
+        sc_calls.append({"trim_vals": trim_vals})
+        # Simulate SoundCraft actually applying mix.trim (Pass 1 ~ -22 LUFS; Pass 2 shifts by +delta_db -> ~ -14 LUFS)
+        eff_trim = trim_vals[0] if trim_vals else -1.5
+        amp = 0.08 * (10.0 ** ((eff_trim + 1.5) / 20.0))
+        sim_sig = np.clip(amp * np.sin(2.0 * np.pi * 220.0 * t_4), -0.89, 0.89).astype(np.float32)
+        _write_float32_wav(bounce_p, sr, np.column_stack((sim_sig, sim_sig)))
+        return types.SimpleNamespace(returncode=0, stdout='{"ok":true}', stderr="")
+
+    monkeypatch.setattr(scb, "discover_soundcraft_cli", lambda cli_path=None: "soundcraft-cli")
+    monkeypatch.setattr(subprocess, "run", _fake_twopass_sc_run)
+    tp_exec = scb.execute_soundcraft_session(
+        str(voc_wav), genre="latmiya", latmiya_style="modern_studio", platform_target="streaming", output_dir=str(tmp_path / "sc_2pass"), bit_depth="32f"
+    )
+    monkeypatch.undo()
+    assert len(sc_calls) == 2
+    assert tp_exec["two_pass_daw_trim_applied"] is True
+    assert tp_exec["pass2_trim_delta_db"] > 4.0
+    assert abs(tp_exec["bounced_audio_audit"]["integrated_lufs"] - (-14.0)) <= 0.6
+
+    # 8. NC122: CineFlow Profile-12 EDL + Remotion Captions + 6-Track OpenTimelineIO (.otio) + AR_LIBASS_DOUBLE_RESHAPE_GUARD
+    with pytest.raises(ValueError, match="AR_LIBASS_DOUBLE_RESHAPE_GUARD"):
+        hds.assert_zero_arabic_presentation_forms("نص معطوب \ufee0")
+
+    cf_out = hds.export_cineflow_and_remotion_timeline(
+        str(voc_wav),
+        poem_text=poem_v85,
+        dialect="iraqi",
+        bpm=60.0,
+        stems_dir=str(split_dir),
+        output_dir=str(tmp_path / "cineflow_v85"),
+    )
+    assert cf_out["profile_id"] == "12_music_poetic_visuals"
+    assert cf_out["otio_tracks_count"] == 6
+    edl_j = json.loads(Path(cf_out["cineflow_edl_path"]).read_text(encoding="utf-8"))
+    rem_j = json.loads(Path(cf_out["remotion_captions_path"]).read_text(encoding="utf-8"))
+    otio_j = json.loads(Path(cf_out["otio_6track_path"]).read_text(encoding="utf-8"))
+    assert edl_j["fps"] == 24 and edl_j["shutter_angle_deg"] == 180 and edl_j["speech_mode"] == "offscreen_narrator"
+    assert len(rem_j) >= 6 and all("startMs" in w and "endMs" in w for w in rem_j)
+    assert otio_j["OTIO_SCHEMA"] == "Timeline.1" and len(otio_j["tracks"]["children"]) == 6
+    v_tracks = [tr for tr in otio_j["tracks"]["children"] if tr["kind"] == "Video"]
+    a_tracks = [tr for tr in otio_j["tracks"]["children"] if tr["kind"] == "Audio"]
+    assert len(v_tracks) == 3 and len(a_tracks) == 3
+
+    # CLI flags smoke tests for V85.0
+    assert hds.main(["--separate-lead-choir", str(voc_wav), "--scratch-dir", str(tmp_path / "cli_split")]) == 0
+    assert json.loads(capsys.readouterr().out)["phase_coherent_unity_sum"] is True
+    assert hds.main(["--audit-sung-asr", str(voc_wav), "--poem-text", poem_v85, "--dialect", "iraqi"]) == 0
+    assert "expected_lines_count" in json.loads(capsys.readouterr().out)
+    assert hds.main(["--export-cineflow-edl", str(voc_wav), "--poem-text", poem_v85, "--scratch-dir", str(tmp_path / "cli_cf")]) == 0
+    assert json.loads(capsys.readouterr().out)["otio_tracks_count"] == 6

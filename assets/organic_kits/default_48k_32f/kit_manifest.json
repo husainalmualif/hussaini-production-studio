@@ -1,0 +1,90 @@
+{
+  "skill_version": "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO",
+  "kit_id": "default_48k_32f",
+  "sample_rate_hz": 48000,
+  "bit_depth": "32-bit float",
+  "dual_band_chest_latm_hz": [
+    38,
+    2200
+  ],
+  "total_size_bytes": 236566,
+  "hits": [
+    {
+      "kind": "sub_chest",
+      "file": "sub_chest.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.22,
+      "crest_factor_db": 10.19,
+      "size_bytes": 42298,
+      "description": "Thoracic deep chest cavity thud (50-180 Hz)"
+    },
+    {
+      "kind": "palm_thud",
+      "file": "palm_thud.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.15,
+      "crest_factor_db": 10.93,
+      "size_bytes": 28858,
+      "description": "Dual-band bare-palm chest-latm (38-2200 Hz, -2.5 dB @ 260 Hz)"
+    },
+    {
+      "kind": "body_room",
+      "file": "body_room.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.24,
+      "crest_factor_db": 8.74,
+      "size_bytes": 46138,
+      "description": "Husseiniya majlis hall resonance bloom"
+    },
+    {
+      "kind": "dammam_low",
+      "file": "dammam_low.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.22,
+      "crest_factor_db": 9.14,
+      "size_bytes": 42298,
+      "description": "Processional Iraqi/Southern Dammam deep skin pulse"
+    },
+    {
+      "kind": "frame_soft",
+      "file": "frame_soft.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.12,
+      "crest_factor_db": 9.88,
+      "size_bytes": 23098,
+      "description": "Muted solemn frame accent"
+    },
+    {
+      "kind": "daf_doum",
+      "file": "daf_doum.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.18,
+      "crest_factor_db": 9.63,
+      "size_bytes": 34618,
+      "description": "Natural Islamic Nasheed/Tawashih frame Daf Doum"
+    },
+    {
+      "kind": "daf_tak",
+      "file": "daf_tak.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 1,
+      "duration_sec": 0.1,
+      "crest_factor_db": 9.68,
+      "size_bytes": 19258,
+      "description": "Natural Islamic Nasheed/Tawashih frame Daf soft Tak"
+    }
+  ]
+}

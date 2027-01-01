@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+# pylint: disable=too-many-lines
 """SoundCraft (v0.21.0+) Real 485-Command DAW, 32-bit Float & 4-Bus Mixing Session Bridge."""
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -20,6 +22,63 @@ from scripts.dsp_mastering import (
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 SOUNDCRAFT_MIN_VERSION = "0.21.0"
 SOUNDCRAFT_DEFAULT_CONFIG_PATH = _REPO_ROOT / ".mcp" / "soundcraft_mcp_config.json"
+SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH = _REPO_ROOT / "assets" / "mcp" / "soundcraft_mcp_config.json"
+
+DEFAULT_SOUNDCRAFT_MCP_CONFIG = {
+    "mcpServers": {
+        "soundcraft": {
+            "command": "npx",
+            "args": ["-y", "@craft-ai/mcp-server", "--app", "soundcraft"],
+            "env": {
+                "SOUNDCRAFT_MIN_VERSION": "0.21.0",
+                "SOUNDCRAFT_SAMPLE_RATE": "48000",
+                "SOUNDCRAFT_BIT_DEPTH": "32f",
+                "SOUNDCRAFT_WORKSPACE_DIR": "${SOUNDCRAFT_WORKSPACE_DIR:-./scratch/soundcraft}",
+            },
+        },
+        "soundcraft-cli": {
+            "command": "soundcraft-cli",
+            "args": ["mcp"],
+            "env": {
+                "SOUNDCRAFT_MIN_VERSION": "0.21.0",
+                "SOUNDCRAFT_BIT_DEPTH": "32f",
+                "SOUNDCRAFT_TARGET_LUFS": "${SOUNDCRAFT_TARGET_LUFS:--14.0}",
+                "SOUNDCRAFT_TRUE_PEAK_DBTP": "-1.0",
+            },
+        },
+        "loopcraft": {
+            "command": "loopcraft-cli",
+            "args": [
+                "mcp",
+                "--automation-read-root",
+                "./scratch",
+                "--automation-write-root",
+                "./scratch",
+            ],
+            "env": {
+                "LOOPCRAFT_PPQ": "96",
+                "LOOPCRAFT_SAMPLE_RATE": "48000",
+                "LOOPCRAFT_BIT_DEPTH": "32",
+            },
+        },
+    },
+    "_template_docs": {
+        "skill_version": SKILL_VERSION,
+        "soundcraft_min_version": SOUNDCRAFT_MIN_VERSION,
+        "default_buses": [
+            "bus_radood_lead",
+            "bus_raddada_choir",
+            "bus_latm_percussion",
+            "bus_solemn_bed",
+        ],
+        "platform_lufs_targets": {
+            "streaming": -14.0,
+            "apple_music": -16.0,
+            "hires_qobuz": -18.0,
+            "broadcast_tv": -23.0,
+        },
+    },
+}
 
 SOUNDCRAFT_BUILTIN_PLUGIN_MAP = {
     "hpf_65hz": "eq_7band",
@@ -127,11 +186,18 @@ def discover_soundcraft_cli(cli_path: str = None) -> str | None:
 
 
 def load_soundcraft_mcp_config(config_path: str = None) -> dict:
-    """Load and validate the portable SoundCraft & LoopCraft MCP server configuration JSON."""
-    target = Path(config_path) if config_path else SOUNDCRAFT_DEFAULT_CONFIG_PATH
-    if not target.is_file():
-        raise FileNotFoundError(f"SoundCraft MCP config not found: {target}")
-    data = json.loads(target.read_text(encoding="utf-8"))
+    """Load and validate the dotfile-immune SoundCraft & LoopCraft MCP server configuration (NC116-A)."""
+    if config_path is not None:
+        target = Path(config_path)
+        if not target.is_file():
+            raise FileNotFoundError(f"SoundCraft MCP config not found: {target}")
+        data = json.loads(target.read_text(encoding="utf-8"))
+    elif SOUNDCRAFT_DEFAULT_CONFIG_PATH.is_file():
+        data = json.loads(SOUNDCRAFT_DEFAULT_CONFIG_PATH.read_text(encoding="utf-8"))
+    elif SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH.is_file():
+        data = json.loads(SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH.read_text(encoding="utf-8"))
+    else:
+        data = copy.deepcopy(DEFAULT_SOUNDCRAFT_MCP_CONFIG)
     if "mcpServers" not in data or not isinstance(data["mcpServers"], dict):
         raise ValueError("Invalid SoundCraft MCP config: missing 'mcpServers' object.")
     return data
@@ -246,8 +312,8 @@ def _discover_stem_tracks(
 ) -> list:
     """Resolve multitrack stem layout (Demucs/Lyria stems + optional LoopCraft rhythm stem) read-only."""
     stem_specs = [
-        ("radood_lead", "الرادود المنفرد", "bus_radood_lead", ("vocals.wav", "vocals.m4a", "vocals.flac")),
-        ("raddada_choir", "الكورس والردّادة", "bus_raddada_choir", ("backing_vocals.wav", "choir.wav")),
+        ("radood_lead", "الرادود المنفرد", "bus_radood_lead", ("radood_lead.wav", "vocals.wav", "vocals.m4a", "vocals.flac")),
+        ("raddada_choir", "الكورس والردّادة", "bus_raddada_choir", ("raddada_choir.wav", "backing_vocals.wav", "choir.wav")),
         ("latm_percussion", "اللطم والإيقاع الوقور", "bus_latm_percussion", ("drums.wav", "drums.m4a", "latm.wav")),
         ("solemn_bed", "الخلفية الوقورة والآهات", "bus_solemn_bed", ("other.wav", "other.m4a", "bass.wav", "no_vocals.wav")),
     ]
@@ -347,8 +413,9 @@ def _build_real_soundcraft_batch(
     ceiling_dbtp: float = -1.0,
     source_lufs: float = -16.0,
     target_lufs: float = -14.0,
+    extra_trim_db: float = 0.0,
 ) -> list:
-    """Compile real SoundCraft v0.21.0 8-Stage LRA-safe & Target-Locked LUFS commands (NC112/NC113)."""
+    """Compile real SoundCraft v0.21.0 8-Stage LRA-safe & Two-Pass Target-Locked LUFS commands (NC112/NC113/NC120/NC121)."""
     calls = [
         {"command": "session.new", "params": {"name": f"{stem_name}_{genre}", "sample_rate": 48000, "bit_depth": 24}},
         {"command": "setup.session", "params": {"bit_depth": eff_bit}},
@@ -380,7 +447,7 @@ def _build_real_soundcraft_batch(
     active_tracks = [t for t in tracks if t.get("audio_source_path")]
     is_single_full_mix = len(active_tracks) == 1
     ext_plugins = [str(p).strip() for p in (clap_vst3_plugins or []) if str(p).strip()]
-    base_trim_db = -1.5 if is_single_full_mix else -3.5
+    base_trim_db = round((-1.5 if is_single_full_mix else -3.5) + float(extra_trim_db), 2)
 
     for trk in active_tracks:
         t_name = trk["label_ar"]
@@ -391,8 +458,10 @@ def _build_real_soundcraft_batch(
                 "params": {"path": trk["audio_source_path"], "track": t_name, "at": 0, "new_tracks": False},
             }
         )
-        # Stage 1: Gain Staging Input Trim (prevents hot limiting & preserves 6.0-11.5 LU natural LRA)
-        calls.append({"command": "mix.trim", "params": {"tracks": [t_name], "db": base_trim_db}})
+        # Stage 1: Per-Bus Gain Staging Input Trim (Vocal-Forward Sovereignty + preserves 6.0-11.5 LU natural LRA)
+        bus_gain_db = 0.0 if is_single_full_mix else float((buses.get(trk["target_bus"]) or {}).get("gain_db", 0.0))
+        track_trim_db = round(base_trim_db + bus_gain_db, 2)
+        calls.append({"command": "mix.trim", "params": {"tracks": [t_name], "db": track_trim_db}})
 
         slot_idx = 0
         if trk["target_bus"] == "bus_radood_lead":
@@ -412,10 +481,10 @@ def _build_real_soundcraft_batch(
                             "low_mid_gain": -1.8,
                             "low_mid_q": 1.8,
                             "mid_freq": 1450.0,
-                            "mid_gain": 1.1,
+                            "mid_gain": 1.1 if is_single_full_mix else 1.5,
                             "mid_q": 1.2,
                             "high_mid_freq": 2350.0,
-                            "high_mid_gain": 0.6,
+                            "high_mid_gain": 0.6 if is_single_full_mix else 1.4,
                             "high_mid_q": 1.6,
                             "high_shelf_freq": 9500.0,
                             "high_shelf_gain": 0.5,
@@ -459,6 +528,47 @@ def _build_real_soundcraft_batch(
                 }
             )
             slot_idx += 1
+        elif trk["target_bus"] == "bus_raddada_choir":
+            # Congregational Raddada Choir Processing (NC120): warm enclosure seated smoothly behind lead Radood
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "eq_7band",
+                        "params": {
+                            "hpf_on": 1.0,
+                            "hpf_freq": 95.0,
+                            "low_mid_freq": 310.0,
+                            "low_mid_gain": -1.5,
+                            "high_mid_freq": 2500.0,
+                            "high_mid_gain": -0.8,
+                            "high_shelf_freq": 8500.0,
+                            "high_shelf_gain": 0.5,
+                        },
+                    },
+                }
+            )
+            slot_idx += 1
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "compressor",
+                        "params": {
+                            "threshold": -20.0,
+                            "ratio": 2.0,
+                            "attack": 22.0,
+                            "release": 160.0,
+                            "mix": 50.0,
+                        },
+                    },
+                }
+            )
+            slot_idx += 1
         elif trk["target_bus"] == "bus_latm_percussion":
             # Dual-Band Bare-Palm Chest-Latm (NC112): 55-160 Hz thoracic thud + 450-1,650 Hz skin-on-chest impact
             calls.append(
@@ -482,6 +592,29 @@ def _build_real_soundcraft_batch(
                 }
             )
             slot_idx += 1
+        elif trk["target_bus"] == "bus_solemn_bed":
+            # Solemn Bed Spectral Pocket (NC36/NC112): clean 95 Hz HPF + 2.2 kHz vocal pocket carve
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "eq_7band",
+                        "params": {
+                            "hpf_on": 1.0,
+                            "hpf_freq": 95.0,
+                            "lpf_on": 1.0,
+                            "lpf_freq": 6500.0,
+                            "low_mid_freq": 320.0,
+                            "low_mid_gain": -2.2,
+                            "high_mid_freq": 2200.0,
+                            "high_mid_gain": -2.0,
+                        },
+                    },
+                }
+            )
+            slot_idx += 1
         for ext_id in ext_plugins:
             if slot_idx <= 9:
                 calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": ext_id}})
@@ -495,10 +628,11 @@ def _build_real_soundcraft_batch(
                     "params": {"track": t_name, "slot": 0, "bus": trk["target_bus"], "level_db": -6.0},
                 }
             )
+        shrine_send_db = -15.0 if trk["target_bus"] == "bus_raddada_choir" else -20.0
         calls.append(
             {
                 "command": "mix.send",
-                "params": {"track": t_name, "slot": 1, "bus": "bus_shrine_reverb", "level_db": -20.0},
+                "params": {"track": t_name, "slot": 1, "bus": "bus_shrine_reverb", "level_db": shrine_send_db},
             }
         )
         calls.append(
@@ -508,9 +642,9 @@ def _build_real_soundcraft_batch(
             }
         )
 
-    # Stage 8: Target-Calibrated Master Limiter (NC113: reaches target_lufs cleanly without brickwall LRA crush)
+    # Stage 8: Transparent Peak-Safety Master Limiter (NC113/NC121: Two-Pass mix.trim locks LUFS; keeps LRA >= 6.0 LU)
     makeup_need = float(target_lufs) - (float(source_lufs) + base_trim_db)
-    max_thresh = round(-min(8.5, max(0.0, makeup_need)), 2)
+    max_thresh = round(-min(2.2, max(0.0, makeup_need * 0.30)), 2)
     calls.append({"command": "track.new", "params": {"kind": "master", "format": "stereo"}})
     calls.append(
         {
@@ -550,6 +684,7 @@ def export_soundcraft_session(
     bit_depth: str = "32f",
     clap_vst3_plugins: list = None,
     loopcraft_rhythm_wav: str = None,
+    extra_trim_db: float = 0.0,
 ) -> dict:
     """Export a SoundCraft (v0.21.0+) 48 kHz 4-Bus session JSON, real .scscript & 32-bit float MCP batch."""
     if not mastered_wav_path or not os.path.isfile(mastered_wav_path):
@@ -613,6 +748,7 @@ def export_soundcraft_session(
         ceiling_dbtp=ceiling_dbtp,
         source_lufs=float(aud["integrated_lufs"]),
         target_lufs=target_lufs,
+        extra_trim_db=extra_trim_db,
     )
 
     scscript_lines = [
@@ -734,23 +870,57 @@ def execute_soundcraft_session(
         else None
     )
     lufs_calibrated = False
+    two_pass_daw_trim_applied = False
+    pass2_trim_delta_db = 0.0
     target_lufs = float(sess["master_bus"]["target_lufs"])
     ceiling_dbtp = float(sess["master_bus"]["true_peak_ceiling_dbtp"])
     if (
         proc.returncode == 0
         and bounce_audit is not None
         and float(bounce_audit["duration_sec"]) >= 3.0
-        and abs(float(bounce_audit["integrated_lufs"]) - target_lufs) > 0.8
+        and abs(float(bounce_audit["integrated_lufs"]) - target_lufs) > 0.6
     ):
-        sr_b, st_b, _, _ = read_wav_any_depth(str(bounce_path), return_stereo=True)
-        cal_res = normalize_lufs_and_true_peak(st_b, sr_b, target_lufs=target_lufs, ceiling_dbtp=ceiling_dbtp)
-        cal_st = cal_res[0] if isinstance(cal_res, tuple) else cal_res
-        if sess["bit_depth_code"] == "32f":
-            _write_wav_float32(str(bounce_path), sr_b, cal_st)
-        else:
-            _write_wav_pcm16(str(bounce_path), sr_b, cal_st)
-        bounce_audit = audit_rendered_audio(str(bounce_path), platform_target=platform_target)
-        lufs_calibrated = True
+        # Pass 2 Native SoundCraft .scscript DAW Trim Lock (NC121)
+        pass2_trim_delta_db = round(max(-14.0, min(14.0, target_lufs - float(bounce_audit["integrated_lufs"]))), 2)
+        sess = export_soundcraft_session(
+            mastered_wav_path=mastered_wav_path,
+            genre=genre,
+            latmiya_style=latmiya_style,
+            nasheed_style=nasheed_style,
+            platform_target=platform_target,
+            stems_dir=stems_dir,
+            output_session_path=str(out_root / f"{stem_name}_soundcraft_session.json"),
+            bit_depth=bit_depth,
+            clap_vst3_plugins=clap_vst3_plugins,
+            loopcraft_rhythm_wav=loopcraft_rhythm_wav,
+            extra_trim_db=pass2_trim_delta_db,
+        )
+        proc2 = subprocess.run(
+            [sc_bin, "script", sess["scscript_path"], "--inspect", "--compact"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc2.returncode == 0 and bounce_path.is_file() and bounce_path.stat().st_size > 44:
+            proc = proc2
+            two_pass_daw_trim_applied = True
+            bounce_audit = audit_rendered_audio(str(bounce_path), platform_target=platform_target)
+            if abs(float(bounce_audit["integrated_lufs"]) - target_lufs) <= 0.8:
+                lufs_calibrated = True
+        if (
+            proc.returncode == 0
+            and bounce_audit is not None
+            and abs(float(bounce_audit["integrated_lufs"]) - target_lufs) > 0.8
+        ):
+            sr_b, st_b, _, _ = read_wav_any_depth(str(bounce_path), return_stereo=True)
+            cal_res = normalize_lufs_and_true_peak(st_b, sr_b, target_lufs=target_lufs, ceiling_dbtp=ceiling_dbtp)
+            cal_st = cal_res[0] if isinstance(cal_res, tuple) else cal_res
+            if sess["bit_depth_code"] == "32f":
+                _write_wav_float32(str(bounce_path), sr_b, cal_st)
+            else:
+                _write_wav_pcm16(str(bounce_path), sr_b, cal_st)
+            bounce_audit = audit_rendered_audio(str(bounce_path), platform_target=platform_target)
+            lufs_calibrated = True
     return {
         "skill_version": SKILL_VERSION,
         "executed_headless": proc.returncode == 0 and bounce_path.is_file(),
@@ -762,6 +932,8 @@ def execute_soundcraft_session(
         "bounced_wav_path": str(bounce_path),
         "bounced_bit_depth": sess["bit_depth"],
         "lufs_target_calibrated": lufs_calibrated,
+        "two_pass_daw_trim_applied": two_pass_daw_trim_applied,
+        "pass2_trim_delta_db": pass2_trim_delta_db,
         "bounced_audio_audit": bounce_audit,
         "stdout_tail": (proc.stdout or "")[-600:],
         "stderr_tail": (proc.stderr or "")[-400:],
@@ -874,8 +1046,10 @@ def export_mashup_soundcraft_session(
 
 
 __all__ = [
+    "DEFAULT_SOUNDCRAFT_MCP_CONFIG",
     "SOUNDCRAFT_BUILTIN_PLUGIN_MAP",
     "SOUNDCRAFT_DEFAULT_CONFIG_PATH",
+    "SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH",
     "SOUNDCRAFT_FOUR_BUSES",
     "SOUNDCRAFT_MIN_VERSION",
     "build_mashup_transition_automation",
