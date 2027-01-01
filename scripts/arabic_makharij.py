@@ -135,6 +135,13 @@ def sanitize_poem_decorations(text):
             stripped_ln,
         ):
             continue
+        m_paren_hdr = re.match(
+            r"^\(\s*(المستهل|اللازمة|اللازمه|المقطع|النزلة|النزله|الكسرة|الكسره|الختام|الخاتمة|الخاتمه)(?:[\s\-–—:]+[^)]*)?\)\s*$",
+            stripped_ln,
+        )
+        if m_paren_hdr:
+            out_lines.append(f"[{m_paren_hdr.group(1)}]")
+            continue
 
         cleaned = (
             raw_ln.replace("\u06C6", "و ")
@@ -161,10 +168,13 @@ def sanitize_poem_decorations(text):
         if not cleaned or not arabic_letter_re.search(cleaned):
             continue
 
-        bare = re.sub(r"[\u064B-\u0652\s:.،؛/\\0-9\u0660-\u0669]", "", cleaned)
-        if not bare:
+        bare_spaced = re.sub(r"[\u064B-\u065F\u0670]", "", cleaned).strip(" :.،؛/\\-()[]")
+        if not bare_spaced:
             continue
-        if any(bare.startswith(p.replace(" ", "")) for p in boilerplate_prefixes):
+        if any(
+            re.match(rf"^{re.escape(p.strip())}(?:$|[\s:.\-،])", bare_spaced)
+            for p in boilerplate_prefixes
+        ):
             continue
         if len(cleaned.split()) <= 4 and re.search(
             r"(?:^|\s)(?:خادم|الخادم|الكربلائي|الدراجي|الخفاجي|البديري|الشويلي|الطائي|الشاعر|الركابي|الغنامي|الابراهيمي|البزوني|المياحي|الخيكاني|العكيلي|المبارك|السعيدي|الربيعي|اللامي|العارضي|الذبحاوي|الجحيشي)(?:\s|$)",
