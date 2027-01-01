@@ -103,7 +103,8 @@ from scripts.sacred_genres import (
 )
 from scripts.lexicon_loader import load_arabic_dialect_lexicons
 from scripts.loopcraft_bridge import (
-    DEFAULT_ORGANIC_KIT_DIR, HUSSAINI_LOOPCRAFT_PATTERNS, LOOPCRAFT_PPQ, LOOPCRAFT_ROOT_KEY, LOOPCRAFT_STEP_TICKS,
+    DEFAULT_ORGANIC_KIT_DIR, HUSSAINI_LOOPCRAFT_PATTERNS, LOOPCRAFT_PPQ, LOOPCRAFT_ROOT_KEY,
+    LOOPCRAFT_STEP_TICKS, LOOPCRAFT_WAQFA_VACUUM_MS,
     build_hussaini_loopcraft_project, discover_loopcraft_cli,
 )
 from scripts.six_pillar_evaluator import (
@@ -116,10 +117,10 @@ from scripts.six_pillar_evaluator import (
 )
 from scripts.soundcraft_bridge import (
     DEFAULT_SOUNDCRAFT_MCP_CONFIG, SOUNDCRAFT_BUILTIN_PLUGIN_MAP, SOUNDCRAFT_DEFAULT_CONFIG_PATH,
-    SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH, SOUNDCRAFT_FOUR_BUSES,
+    SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH, SOUNDCRAFT_FOUR_BUSES, SOUNDCRAFT_FOUR_SPATIAL_REVERBS,
     SOUNDCRAFT_MIN_VERSION, build_mashup_transition_automation, build_soundcraft_bus_automation,
-    discover_soundcraft_cli, execute_soundcraft_session, export_mashup_soundcraft_session,
-    export_soundcraft_session, load_soundcraft_mcp_config,
+    compute_vocal_sidechain_ducking_points, discover_soundcraft_cli, execute_soundcraft_session,
+    export_mashup_soundcraft_session, export_soundcraft_session, load_soundcraft_mcp_config,
 )
 from scripts.surgical_rescue_router import (
     QUALITY_FIRST_STUDIO_DECISION_MATRIX, SURGICAL_RESCUE_DECISION_MATRIX,
@@ -301,6 +302,8 @@ def parse_args(argv=None):
     parser.add_argument("--bit-depth", default="32f", choices=["16", "24", "32f"], help="Output WAV bit depth for SoundCraft/LoopCraft/Surgical tools (default: 32f)")
     parser.add_argument("--build-loopcraft-rhythm", default=None, choices=sorted(HUSSAINI_LOOPCRAFT_PATTERNS.keys()), help="Build LoopCraft 96-PPQ .loopscript, .loopproj & 32-bit float rhythm WAV")
     parser.add_argument("--bars", type=int, default=8, help="Bar count for --build-loopcraft-rhythm (default: 8)")
+    parser.add_argument("--include-transitions", action="store_true", help="Build 4-pattern LoopCraft arrangement (Mustahal, Verse, Fill+180ms Waqfa, Nazla Drop) (NC127)")
+    parser.add_argument("--include-maqam-pad", action="store_true", help="Add filtered 24-EDO Maqam low pad to modern_studio LoopCraft output (suppressed in traditional_majlis) (NC127)")
     parser.add_argument("--probe-audio-toolchain", action="store_true", help="Probe local DAW, LoopCraft, GPU, Demucs & analysis toolchain readiness")
     parser.add_argument("--route-surgical-rescue", nargs="?", const="", default=None, help="Route acoustic/vocal defects across Flow Music vs SoundCraft vs LoopCraft vs Out-of-the-Box tools")
     parser.add_argument("--ear-defects-json", default=None, help="Optional JSON list (or path) of 0.65x ear defects for --route-surgical-rescue")
@@ -340,6 +343,9 @@ def _dispatch_simple_payload(args, eff_bpm):
             output_dir=args.scratch_dir,
             bit_depth=args.bit_depth,
             samples_dir=args.samples_dir,
+            include_transitions=args.include_transitions,
+            include_maqam_pad=args.include_maqam_pad,
+            maqam=args.maqam_drone,
         )
     elif args.estimate_lyria4_cost is not None:
         init_c, edit_c = args.estimate_lyria4_cost
@@ -815,7 +821,7 @@ __all__ = [
     "HAS_FASTER_WHISPER", "HAS_TORCHAUDIO_MMS_FA",
     "HUSSAINI_LOOPCRAFT_PATTERNS", "HUSSEINI_4LAYER_ONTOLOGY", "HUSSEINI_PROSODIC_RHYTHM_MATRIX",
     "HYBRID_WORD_SHAPING_MAP", "IRAQI_MARKERS", "IRAQI_WORD_SHAPING_MAP",
-    "KAF_FATHA_TO_GAF_LEXICON", "LOOPCRAFT_PPQ", "LOOPCRAFT_ROOT_KEY", "LOOPCRAFT_STEP_TICKS",
+    "KAF_FATHA_TO_GAF_LEXICON", "LOOPCRAFT_PPQ", "LOOPCRAFT_ROOT_KEY", "LOOPCRAFT_STEP_TICKS", "LOOPCRAFT_WAQFA_VACUUM_MS",
     "LYRIA4_API_REVISION", "LYRIA4_API_VERSION",
     "LYRIA4_COPRODUCTION_ARCHITECTURE", "LYRIA4_GENERATE_CONTENT_ENDPOINT", "LYRIA4_INTERACTIONS_ENDPOINT",
     "LYRIA4_MAX_AUDIO_REF_SEC", "LYRIA4_MIN_AUDIO_REF_SEC", "LYRIA4_MIN_TIMEOUT_MS",
@@ -828,7 +834,7 @@ __all__ = [
     "QUARTER_TONE_EASTERN_MAQAMS", "SACRED_AND_CELEBRATORY_ARTS_TAXONOMY",
     "SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC", "SKILL_VERSION",
     "SOUNDCRAFT_BUILTIN_PLUGIN_MAP", "SOUNDCRAFT_DEFAULT_CONFIG_PATH",
-    "SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH", "SOUNDCRAFT_FOUR_BUSES",
+    "SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH", "SOUNDCRAFT_FOUR_BUSES", "SOUNDCRAFT_FOUR_SPATIAL_REVERBS",
     "SOUNDCRAFT_MIN_VERSION", "SUPPORTED_DSP_MODES", "SURGICAL_RESCUE_DECISION_MATRIX",
     "WAQAR_AND_MODERNIZATION_LAWS", "WORD_INITIAL_SUKUN_REPAIR_MAP", "WORD_SEPARATION_MAP",
     "align_lyrics_to_audio_acoustically",
@@ -852,7 +858,7 @@ __all__ = [
     "build_vocal_pulse_locked_chest_latm", "build_wav_bytes_duration_check", "butter_filter",
     "call_lyria4_generate_content_api", "call_lyria4_interactions_api", "classify_section_tag",
     "compute_mono_compatibility", "compute_smart_sidechain_ducking", "compute_strict_production_score",
-    "compute_tempo_synced_delay_ms", "count_arabic_syllables", "de_cliticize_and_separate_words",
+    "compute_tempo_synced_delay_ms", "compute_vocal_sidechain_ducking_points", "count_arabic_syllables", "de_cliticize_and_separate_words",
     "derive_auto_healing_plan_from_audit", "detect_and_shape_dialect",
     "detect_extend_restart_loop", "detect_piano_and_pop_snare_transients", "detect_sustained_synth_pad_and_rush",
     "detect_vocal_onset_offset_samples", "diagnose_lyria_api_response",

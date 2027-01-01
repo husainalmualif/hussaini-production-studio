@@ -44,7 +44,7 @@
     }
   },
   "_template_docs": {
-    "skill_version": "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO",
+    "skill_version": "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT",
     "soundcraft_min_version": "0.21.0",
     "antigravity_registration_hint": "Copy desired server entries from mcpServers into your local Antigravity mcp_config.json without hardcoding machine paths or secrets.",
     "supported_tools": [
@@ -63,6 +63,8 @@
       "setup.session",
       "mix.new_bus",
       "track.new",
+      "track.input",
+      "track.output",
       "file.import_audio",
       "mix.insert",
       "mix.send",
@@ -98,6 +100,12 @@
       "bus_raddada_choir",
       "bus_latm_percussion",
       "bus_solemn_bed"
+    ],
+    "spatial_reverb_returns": [
+      "aux_rev_lead_plate",
+      "aux_rev_choir_hall",
+      "aux_rev_latm_room",
+      "aux_rev_bed_lush"
     ],
     "platform_lufs_targets": {
       "streaming": -14.0,

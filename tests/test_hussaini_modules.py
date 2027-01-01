@@ -183,7 +183,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO"
+    assert ver_text == "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -445,7 +445,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO" in proc.stdout
+        assert "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -2336,7 +2336,7 @@ def test_v84_living_majlis_talqeen_jawab_dualband_latm_32f_lufs_and_zero_flatter
     timed_32f = hds.export_timed_lyrics_manifest(ar_poem, str(ext_32f_wav), output_dir=str(tmp_path / "timed_32f"))
     assert abs(timed_32f["total_duration_sec"] - 4.0) < 0.05
 
-    # 5. NC112 & NC113: SoundCraft 2400 Hz dual-band latm, unmuffled vocal clarity, 260 Hz reverb HPF & 32f LUFS target calibration
+    # 5. NC112/NC113 & V86.0 NC124-NC126: Style-aware Latm LPF, 4-Tier Abbey-Road Reverb Returns (180-200 Hz..6 kHz) & 32f LUFS lock
     sess_v84 = scb.export_soundcraft_session(
         str(ext_32f_wav),
         genre="latmiya",
@@ -2344,13 +2344,13 @@ def test_v84_living_majlis_talqeen_jawab_dualband_latm_32f_lufs_and_zero_flatter
         output_session_path=str(tmp_path / "sc_v84" / "sess.json"),
         bit_depth="32f",
     )
-    assert sess_v84["buses"]["bus_latm_percussion"]["inserts"][1]["cutoff_hz"] >= 2200.0
-    assert "260 Hz HPF" in sess_v84["eight_stage_mix_metadata"]["stage_6_shrine_reverb_aux"]
+    assert sess_v84["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 1800.0
+    assert "180-200 Hz HPF + 6 kHz LPF" in sess_v84["eight_stage_mix_metadata"]["stage_6_four_tier_abbey_road_reverbs"]
     scscript_v84 = Path(sess_v84["scscript_path"]).read_text(encoding="utf-8")
-    assert '"hpf_freq": 260.0' in scscript_v84
-    assert '"name": "aux_shrine_reverb"' in scscript_v84 and '"plugin": "room_reverb"' in scscript_v84
+    assert '"hpf_freq": 190.0' in scscript_v84 and '"lpf_freq": 6000.0' in scscript_v84
+    assert '"name": "aux_rev_lead_plate"' in scscript_v84 and '"plugin": "plate_reverb"' in scscript_v84
     assert '"high_mid_gain": -1.6' not in scscript_v84
-    assert '"high_mid_gain": 0.6' in scscript_v84
+    assert '"high_mid_gain": 1.2' in scscript_v84
 
     # Mock SoundCraft bouncing a quiet -22 LUFS 32-bit float file -> NC113 auto-calibrates linearly to -14.0 +/- 0.8 LUFS in 32f!
     quiet_sig = (0.04 * np.sin(2.0 * np.pi * 220.0 * t_4)).astype(np.float32)
@@ -2490,7 +2490,7 @@ def test_v85_omni_integrated_studio_lexicons_mcp_fallback_organic_kit_lead_choir
     assert by_bus["bus_radood_lead"] is not None and by_bus["bus_radood_lead"].endswith("radood_lead.wav")
     assert by_bus["bus_raddada_choir"] is not None and by_bus["bus_raddada_choir"].endswith("raddada_choir.wav")
     sc_txt = Path(sc_sess_split["scscript_path"]).read_text(encoding="utf-8")
-    assert '"level_db": -15.0' in sc_txt
+    assert '"level_db": -12.0' in sc_txt and '"name": "aux_rev_choir_hall"' in sc_txt
 
     # 5. NC118: Sung Arabic ASR Makharij Auditor catches dropped line, Makharij mismatch & Outro hallucination -> Back-to-Front edits
     poem_v85 = (
@@ -2640,3 +2640,126 @@ def test_v85_omni_integrated_studio_lexicons_mcp_fallback_organic_kit_lead_choir
     assert "expected_lines_count" in json.loads(capsys.readouterr().out)
     assert hds.main(["--export-cineflow-edl", str(voc_wav), "--poem-text", poem_v85, "--scratch-dir", str(tmp_path / "cli_cf")]) == 0
     assert json.loads(capsys.readouterr().out)["otio_tracks_count"] == 6
+
+
+def test_v86_four_bus_interlocking_eq_abbey_road_4tier_reverb_sidechain_and_loopcraft_transitions(tmp_path, capsys):
+    """V86.0 4-Bus Spatial Architect: NC124-NC127 4-Tier Abbey-Road Reverbs, Interlocking EQ, Sidechain Ducking & LoopCraft Transitions."""
+    sr = 48000
+    t_6 = np.arange(6 * sr, dtype=np.float64) / float(sr)
+    # Build 4 distinct stems: active Lead in [1.0..2.8s] and [4.0..5.2s], silence pauses elsewhere
+    lead_env = ((t_6 >= 1.0) & (t_6 <= 2.8)) | ((t_6 >= 4.0) & (t_6 <= 5.2))
+    lead_sig = (0.28 * np.sin(2.0 * np.pi * 240.0 * t_6) * lead_env).astype(np.float32)
+    choir_sig = (0.16 * np.sin(2.0 * np.pi * 320.0 * t_6)).astype(np.float32)
+    latm_sig = (0.22 * np.sin(2.0 * np.pi * 75.0 * t_6)).astype(np.float32)
+    bed_sig = (0.14 * np.sin(2.0 * np.pi * 196.0 * t_6)).astype(np.float32)
+
+    stems_dir = tmp_path / "v86_stems"
+    stems_dir.mkdir(parents=True, exist_ok=True)
+    _write_float32_wav(stems_dir / "radood_lead.wav", sr, np.column_stack((lead_sig, lead_sig)))
+    _write_float32_wav(stems_dir / "raddada_choir.wav", sr, np.column_stack((choir_sig, choir_sig)))
+    _write_float32_wav(stems_dir / "latm.wav", sr, np.column_stack((latm_sig, latm_sig)))
+    _write_float32_wav(stems_dir / "other.wav", sr, np.column_stack((bed_sig, bed_sig)))
+    mix_wav = stems_dir / "premix.wav"
+    _write_float32_wav(mix_wav, sr, np.column_stack((lead_sig + bed_sig, lead_sig + bed_sig)))
+
+    # 1. NC124 & NC125: 4-Tier Spatial Reverbs + Abbey Road Return Filter (180-200 Hz HPF + 6,000 Hz LPF in slot 0 before reverb)
+    assert set(hds.SOUNDCRAFT_FOUR_SPATIAL_REVERBS.keys()) == {
+        "bus_radood_lead", "bus_raddada_choir", "bus_latm_percussion", "bus_solemn_bed",
+    }
+    rev_spec = hds.SOUNDCRAFT_FOUR_SPATIAL_REVERBS
+    assert rev_spec["bus_radood_lead"]["reverb_params"]["pre_delay"] > rev_spec["bus_raddada_choir"]["reverb_params"]["pre_delay"]
+    assert rev_spec["bus_raddada_choir"]["reverb_params"]["pre_delay"] > rev_spec["bus_latm_percussion"]["reverb_params"]["pre_delay"]
+    assert rev_spec["bus_latm_percussion"]["reverb_params"]["pre_delay"] > rev_spec["bus_solemn_bed"]["reverb_params"]["pre_delay"]
+    for spec in rev_spec.values():
+        assert 180.0 <= spec["return_hpf_hz"] <= 200.0
+        assert spec["return_lpf_hz"] == 6000.0
+        assert spec["reverb_params"]["damping"] == 6000.0
+
+    # 2. NC126: Modern Studio 4-Bus Session (True Submix track.output, Interlocking EQ, 1800 Hz Latm LPF, Sidechain Ducking on aux_bus_solemn_bed)
+    sess_mod = scb.export_soundcraft_session(
+        str(mix_wav),
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        stems_dir=str(stems_dir),
+        output_session_path=str(tmp_path / "sc_v86_mod" / "sess.json"),
+        bit_depth="32f",
+    )
+    sc_mod = Path(sess_mod["scscript_path"]).read_text(encoding="utf-8")
+    assert sess_mod["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 1800.0
+    assert sess_mod["eight_stage_mix_metadata"]["stage_6_sidechain_ducking_applied"] is True
+    assert sess_mod["eight_stage_mix_metadata"]["stage_6_sidechain_ducking_points_count"] >= 4
+    for aux_name in ("aux_rev_lead_plate", "aux_rev_choir_hall", "aux_rev_latm_room", "aux_rev_bed_lush"):
+        assert f'"track": "{aux_name}", "slot": 0, "plugin": "eq_7band"' in sc_mod
+    assert '"track": "aux_rev_lead_plate", "slot": 1, "plugin": "plate_reverb"' in sc_mod
+    assert '"pre_delay": 42.0' in sc_mod and '"decay": 1.6' in sc_mod
+    assert '"pre_delay": 20.0' in sc_mod and '"decay": 2.5' in sc_mod
+    assert '"pre_delay": 5.0' in sc_mod and '"decay": 0.75' in sc_mod
+    assert '"pre_delay": 0.0' in sc_mod and '"decay": 3.5' in sc_mod
+    assert '"high_mid_freq": 3600.0, "high_mid_gain": 2.5' in sc_mod
+    assert '"high_mid_freq": 3500.0, "high_mid_gain": -3.0' in sc_mod
+    assert '"mid_freq": 2200.0, "mid_gain": -3.5, "mid_q": 0.75' in sc_mod
+    assert '"lpf_freq": 1800.0' in sc_mod and '"lpf_freq": 9000.0' in sc_mod
+    assert "track.output " in sc_mod and '"track": "aux_bus_solemn_bed"' in sc_mod
+
+    # Verify Lead-Triggered Sidechain Ducking drops to ~ -3.2 dB during active singing and recovers to 0.0 dB in silence
+    duck_pts = hds.compute_vocal_sidechain_ducking_points(str(stems_dir / "radood_lead.wav"), duck_db=-3.2)
+    assert min(p["db"] for p in duck_pts) <= -2.5
+    assert max(p["db"] for p in duck_pts) >= -0.2
+
+    # 3. Traditional Majlis locks bare-palm Bus 3 LPF strictly to 450 Hz (inside 360-500 Hz natural chest range)
+    sess_trad = scb.export_soundcraft_session(
+        str(mix_wav),
+        genre="latmiya",
+        latmiya_style="traditional_majlis",
+        stems_dir=str(stems_dir),
+        output_session_path=str(tmp_path / "sc_v86_trad" / "sess.json"),
+        bit_depth="32f",
+    )
+    assert sess_trad["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 450.0
+    assert '"lpf_freq": 450.0' in Path(sess_trad["scscript_path"]).read_text(encoding="utf-8")
+
+    # 4. NC127: LoopCraft 4-Pattern Transitions (180 ms Pre-Nazla Micro-Vacuum) & Strict Mode Separation
+    lc_trad = hds.build_hussaini_loopcraft_project(
+        pattern_style="traditional_majlis",
+        bpm=60.0,
+        bars=4,
+        output_dir=str(tmp_path / "lc_v86_trad"),
+        bit_depth="32f",
+        execute_cli=False,
+        include_transitions=True,
+        include_maqam_pad=True,  # Must be suppressed in traditional_majlis!
+        maqam="saba_zamzam",
+    )
+    assert lc_trad["patterns_count"] == 4
+    assert lc_trad["transition_waqfa_vacuum_ms"] == 180
+    assert lc_trad["maqam_pad_applied"] is False  # Pure bare-palm chest-latm ONLY!
+    proj_trad = json.loads(Path(lc_trad["loopproj_path"]).read_text(encoding="utf-8"))
+    assert len(proj_trad["patterns"]) == 4
+
+    lc_mod = hds.build_hussaini_loopcraft_project(
+        pattern_style="modern_studio",
+        bpm=60.0,
+        bars=4,
+        output_dir=str(tmp_path / "lc_v86_mod"),
+        bit_depth="32f",
+        execute_cli=False,
+        include_transitions=True,
+        include_maqam_pad=True,
+        maqam="lami",
+    )
+    assert lc_mod["patterns_count"] == 4
+    assert lc_mod["maqam_pad_applied"] is True
+    assert lc_mod["maqam_pad_key"] == "lami"
+    # Verify exact 180 ms Micro-Vacuum silence at end of bar 3 (bar index 2 = Pattern 2, at 12.0s @ 60 BPM 4/4)
+    sr_m, mono_m, _, _ = dm.read_wav_any_depth(lc_mod["output_wav_path"], return_stereo=False)
+    vac_slice = mono_m[int(11.84 * sr_m):int(11.99 * sr_m)]
+    assert float(np.max(np.abs(vac_slice))) < 1e-4
+
+    # CLI flags smoke test for V86.0
+    assert hds.main([
+        "--build-loopcraft-rhythm", "modern_studio", "--bpm", "60", "--bars", "4",
+        "--include-transitions", "--include-maqam-pad", "--maqam-drone", "lami",
+        "--scratch-dir", str(tmp_path / "lc_v86_cli"),
+    ]) == 0
+    cli_lc = json.loads(capsys.readouterr().out)
+    assert cli_lc["patterns_count"] == 4 and cli_lc["maqam_pad_applied"] is True

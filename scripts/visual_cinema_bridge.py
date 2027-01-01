@@ -679,7 +679,7 @@ def export_cineflow_and_remotion_timeline(
 
     otio_doc = {
         "OTIO_SCHEMA": "Timeline.1",
-        "name": f"{safe_base}_Hussaini_V85_6Track",
+        "name": f"{safe_base}_Hussaini_V86_6Track",
         "global_start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": float(eff_fps), "value": 0.0},
         "metadata": {
             "skill_version": SKILL_VERSION,

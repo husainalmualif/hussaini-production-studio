@@ -7,14 +7,14 @@ description: >-
   SoundCraft 32f, Whisper ASR aligner, LoopCraft, and CineFlow .otio.
 ---
 
-# Hussaini Production Studio (`V85.0 HUSSEINI-OMNI-INTEGRATED-STUDIO`)
+# Hussaini Production Studio (`V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT`)
 
-Sovereign **Husseini & Islamic Sacred Vocal Production Studio** for **Google DeepMind `Lyria 4` (`lyria-4`, `v1beta`, `48 kHz` stereo WAV, `~45s–307s` Song Plan)**, backed by the **175-Track 9-School Corpus**, **15 `MaqamWorld` `24-EDO` Maqams**, **19 Melodic Fingerprints**, **Living Majlis Arc (`Talqeen -> Jawab`)**, **5 Prosodic Matrices (`55–145 BPM`)**, **Dual-Band Chest-Latm (`38–2,400 Hz`)**, **Zero-Flattery 6-Pillar QA (`NC115`)**, and **8 Bridges** (`SoundCraft 2-Pass 32f`, `LoopCraft + Default Kit`, `GPU Demucs`, `Choir Split`, `5-Way Router`, `Lyria 4 + ASR Auto-Heal`, `0.65x + Parselmouth`, `HarfBuzz + CineFlow .otio`).
+Sovereign **Husseini & Islamic Sacred Vocal Production Studio** for **Google DeepMind `Lyria 4` (`lyria-4`, `v1beta`, `48 kHz` WAV, `~45s–307s` Song Plan)**, backed by the **175-Track Corpus**, **15 `MaqamWorld` `24-EDO` Maqams**, **19 Fingerprints**, **Living Majlis (`Talqeen -> Jawab`)**, **5 Matrices (`55–145 BPM`)**, **4-Bus EQ & 4-Tier Abbey-Road Reverbs (`180–200 Hz..6 kHz`)**, **6-Pillar QA (`NC115`)**, and **8 Bridges** (`SoundCraft 4-Bus 32f`, `LoopCraft 4-Pattern`, `GPU Demucs`, `Choir Split`, `5-Way Router`, `ASR Auto-Heal`, `0.65x/Parselmouth`, `HarfBuzz/CineFlow .otio`).
 
 ## Five Calibrated Sacred Genres (`--build-sacred-package`)
 
-1. **Traditional Majlis Latmiya (`--genre latmiya --latmiya-style traditional_majlis --mustahal-mode talqeen_jawab`):** `100%` unaccompanied human vocals (`Baritone Radood` solo Talqeen in `[Verse 1]` -> unison `Raddada` Jawab in `[Chorus]` + 4-layer choir/Ahaat) + dual-band bare-palm chest-latm (`55–160 Hz` thud + `450–1,650 Hz` palm impact, `55–145 BPM`). Guide stems hold `< 180 Hz` chest-latm without drone (`NC106`); strict `NC96` bans all instruments.
-2. **Modern Studio Latmiya (`--genre latmiya --latmiya-style modern_studio --mustahal-mode talqeen_jawab`):** Living Majlis arc across **5 Prosodic Matrices (`55–145 BPM` — `NC114`)**: Heavy Slow (`55–75`), Faizi (`72–102`), Nasari (`65–95`), Muwashah/Bandariyah (`85–110`), Disciplined Shoor (`115–145`), pairing bare-palm latm with solemn accompaniment (`legato cello`, `mournful breathy ney`, `dark harmonic bed`). Scoped `NC96` blocks `BANNED_POP_LAHWI_TOKENS` and allows `ORCHESTRAL_SIX_FAMILIES_WAQAR`.
+1. **Traditional Majlis Latmiya (`--genre latmiya --latmiya-style traditional_majlis --mustahal-mode talqeen_jawab`):** `100%` unaccompanied human vocals (`Baritone Radood` solo Talqeen -> unison `Raddada` Jawab + 4-layer choir/Ahaat) + bare-palm chest-latm (`55–145 BPM`, `LPF 450 Hz` on Bus 3). Guide stems hold `< 180 Hz` chest-latm (`NC106`); strict `NC96` bans all instruments.
+2. **Modern Studio Latmiya (`--genre latmiya --latmiya-style modern_studio --mustahal-mode talqeen_jawab`):** Living Majlis arc across **5 Matrices (`55–145 BPM` — `NC114`)**: Heavy Slow (`55–75`), Faizi (`72–102`), Nasari (`65–95`), Muwashah/Bandari (`85–110`), Shoor (`115–145`), pairing latm (`LPF 1.8 kHz`) with solemn accompaniment (`legato cello`, `breathy ney`, `dark harmonic bed`). Scoped `NC96` blocks `BANNED_POP_LAHWI_TOKENS`.
 3. **Pulpit Free-Meter Nai (`--genre nai`):** Solo free-meter rubato (`Saba`, `Lami`, `Bayati`, `Husseini`, `Sikah`) across **5 validated forms**: `Abudhiyah`, `Darmi`, `Mimar`, `Zuhayri`, `Faizi` (`--validate-faizi`), using `bpm: null` (`free_rubato`) and `>= 48s` floor (`6s` Wannah + verse + `10s` closed-lip hum).
 4. **Tawashih, Ibtihalat & Muwashah (`--genre tawashih|ibtihalat|muwashah`):** Pure `Fusha` Tajweed/Makharij (`[q]` uvular lock `NC66`), `Solo Munshid` vs unison `Bitanah` (`68–84 BPM`) or solo rubato (`Ibtihalat >= 48s`, `bpm: null`).
 5. **Islamic Nasheed (`--genre nasheed --nasheed-style accompanied|acapella`) & Celebratory (`mawlid|jalwat|zafah|operetta`):** `accompanied` pairs Baritone + choir + natural `Daf` & solemn strings (`78–112 BPM`); `acapella` locks `100%` vocal harmonies. Zero latm or grief bleed.
@@ -24,8 +24,8 @@ Sovereign **Husseini & Islamic Sacred Vocal Production Studio** for **Google Dee
 Every tool choice is governed **exclusively by maximum artistic, vocal, and acoustic fidelity**. Run `--probe-audio-toolchain`, `--audit-sung-asr`, and `--route-surgical-rescue` after `1.0x`/`0.65x` ear inspection:
 1. **Sung Words & Arabic Makharij -> `https://www.flowmusic.app/` (`Lyria 4` `Open in editor Beta` / Back-to-Front `lyric_inpaint`):** Fixes mispronounced words, dropped lines, or `[Outro]` hallucinations detected by `--audit-sung-asr` (`faster-whisper`, `NC118`).
 2. **Neural Stem Isolation & Lead/Choir Split -> `GPU Demucs (htdemucs_ft)` + `--separate-lead-choir` (`NC120`):** Isolates `vocals`/`drums`/`bass`/`other` on CUDA, then splits `vocals.wav` via complementary STFT Wiener soft-mask (`M_lead + M_choir == 1.0`, `0.00 dB` comb-filtering) into `radood_lead.wav` (`bus_radood_lead`) and `raddada_choir.wav` (`bus_raddada_choir`).
-3. **Two-Pass 8-Stage `32f` Mixing -> `SoundCraft v0.21.0+` (`--execute-soundcraft`, `NC112`/`NC113`/`NC121`):** Protects `1.2–3.8 kHz` pharyngeal cry (`18%–32%`), dual-band chest-latm (`2,400 Hz` LPF, `-2.5 dB @ 260 Hz`), `260 Hz` HPF `aux_shrine_reverb` (`-15 dB` choir / `-20 dB` lead), and Two-Pass native `.scscript` `mix.trim` LUFS calibration (`-14.0 ± 0.8 LU`, `-1.0 dBTP`, **`LRA 6.0–11.5 LU`**).
-4. **Organic Rhythm Loops -> `LoopCraft` (`--build-loopcraft-rhythm <style>`):** `96 PPQ` sequencer auto-binding bundled `assets/organic_kits/default_48k_32f/` (`NC117`) or GPU-harvested `--samples-dir` hits (10 patterns, `48 kHz / 32f`).
+3. **4-Bus `32f` Mixing & 4-Tier Reverbs -> `SoundCraft v0.21.0+` (`--execute-soundcraft`, `NC121`/`NC124`–`NC126`):** True `track.output -> aux_bus_1..4` interlocking EQ (`Lead 100Hz/-2@300/+2.5@3.6k/De-Ess 7.2k`, `Choir 140Hz/-3@3.5k/+1.5@11k`, `Latm 38Hz/+2.5@75/+2@260/LPF 450Hz|1.8kHz`, `Bed 160Hz/-3.5@1-4k/LPF 9k + -3.2dB Sidechain`), 4 Abbey-Road `180–200 Hz..6 kHz` reverb returns (`Plate 42ms/1.6s`, `Hall 20ms/2.5s`, `Room 5ms/0.75s`, `Lush 0ms/3.5s`), and Two-Pass `.scscript` LUFS lock (`-14.0 ± 0.8 LU`, `-1.0 dBTP`, **`LRA 6.0–11.5 LU`**).
+4. **Loops & 4-Pattern Transitions -> `LoopCraft` (`--build-loopcraft-rhythm <style> --include-transitions`, `NC117`/`NC127`):** `96 PPQ` sequencer auto-binding `default_48k_32f/` across `Mustahal`, `Verse`, `Fill + 180ms Waqfa`, and `Nazla Drop` (pure latm in `traditional_majlis`; optional `--include-maqam-pad` in `modern_studio`).
 5. **Phase-Aligned Chorus Splicing (`--surgical-chorus-transplant`):** Sub-ms NCC beat-phase splicing when a clean unison `[Chorus]` exists in the same take.
 
 ## Mandatory 5-Step `Lyria 4` Full-Stack Pipeline
@@ -51,13 +51,13 @@ Every tool choice is governed **exclusively by maximum artistic, vocal, and acou
 - [01_lyria4_api_and_stem_coproduction.md](./references/modules/01_lyria4_api_and_stem_coproduction.md) · [02_five_sacred_genres_and_waqar_laws.md](./references/modules/02_five_sacred_genres_and_waqar_laws.md) · [03_arabic_makharij_dialects_and_065x_locks.md](./references/modules/03_arabic_makharij_dialects_and_065x_locks.md) · [04_atwar_maqamat_and_nai_rubato_forms.md](./references/modules/04_atwar_maqamat_and_nai_rubato_forms.md) · [05_dsp_48khz_mastering_and_6pillar_qa.md](./references/modules/05_dsp_48khz_mastering_and_6pillar_qa.md) · [06_husseini_4layer_ontology_and_8stage_mix.md](./references/modules/06_husseini_4layer_ontology_and_8stage_mix.md).
 - [atwar_maqamat_and_poetry_guide.md](./references/atwar_maqamat_and_poetry_guide.md), [radoods_and_khutaba_encyclopedia.md](./references/radoods_and_khutaba_encyclopedia.md), [hussaini_175_corpus_master_index.json](./references/corpus/hussaini_175_corpus_master_index.json).
 
-## Core CLI Workflows (`V85.0`)
+## Core CLI Workflows (`V86.0`)
 
 ```bash
 python scripts/hussaini_dsp_montage.py --probe-audio-toolchain
 python scripts/hussaini_dsp_montage.py --build-sacred-package "<poem>" --genre latmiya --latmiya-style modern_studio --mustahal-mode talqeen_jawab --dialect iraqi --maqam-drone lami --bpm 62
 python scripts/hussaini_dsp_montage.py --separate-lead-choir scratch/stems/vocals.wav --scratch-dir scratch/stems --bit-depth 32f
-python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm faizi_3_4 --bpm 86 --bars 8 --bit-depth 32f
+python scripts/hussaini_dsp_montage.py --build-loopcraft-rhythm modern_studio --bpm 60 --bars 8 --include-transitions --include-maqam-pad --bit-depth 32f
 python scripts/hussaini_dsp_montage.py --execute-soundcraft scratch/mix_48k.wav --genre latmiya --latmiya-style modern_studio --stems-dir scratch/stems --bit-depth 32f
 python scripts/hussaini_dsp_montage.py --audit-six-pillars scratch/master_32f.wav --genre latmiya --latmiya-style modern_studio --maqam-drone lami --bpm 62
 python scripts/hussaini_dsp_montage.py --audit-sung-asr scratch/master_32f.wav --poem-text "<poem>" --dialect iraqi

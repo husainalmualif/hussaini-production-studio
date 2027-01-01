@@ -9,6 +9,8 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import numpy as np
+
 from scripts import SKILL_VERSION
 from scripts.dsp_mastering import (
     PLATFORM_LUFS_TARGETS,
@@ -71,6 +73,12 @@ DEFAULT_SOUNDCRAFT_MCP_CONFIG = {
             "bus_latm_percussion",
             "bus_solemn_bed",
         ],
+        "spatial_reverb_returns": [
+            "aux_rev_lead_plate",
+            "aux_rev_choir_hall",
+            "aux_rev_latm_room",
+            "aux_rev_bed_lush",
+        ],
         "platform_lufs_targets": {
             "streaming": -14.0,
             "apple_music": -16.0,
@@ -107,22 +115,25 @@ SOUNDCRAFT_FOUR_BUSES = {
         "gain_db": 2.5,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_65hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 65.0, "slope_db_oct": 12},
-            {"id": "arabic_deesser", "soundcraft_plugin": "de_esser", "band_hz": [5500.0, 9200.0], "max_reduction_db": 3.0},
-            {"id": "lyria_harshness_tamer", "soundcraft_plugin": "eq_7band", "band_hz": [2400.0, 3800.0], "max_cut_db": 2.4},
-            {"id": "optical_vocal_comp", "soundcraft_plugin": "compressor", "ratio": 2.5, "threshold_db": -16.0},
+            {"id": "hpf_100hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 100.0, "slope_db_oct": 12},
+            {"id": "boxiness_cleanup_300hz", "soundcraft_plugin": "eq_7band", "band_hz": [250.0, 350.0], "gain_db": -2.0},
+            {"id": "diction_presence_3600hz", "soundcraft_plugin": "eq_7band", "band_hz": [3000.0, 5000.0], "gain_db": 2.5},
+            {"id": "optical_vocal_comp", "soundcraft_plugin": "compressor", "ratio": 2.0, "threshold_db": -18.0},
+            {"id": "arabic_deesser", "soundcraft_plugin": "de_esser", "band_hz": [6500.0, 8000.0], "max_reduction_db": 3.0},
         ],
     },
     "bus_raddada_choir": {
         "bus_id": "bus_raddada_choir",
         "label_ar": "الكورس / الردّادة (Unison Choir)",
         "pan": 0.0,
-        "stereo_width": 0.35,
+        "stereo_width": 0.45,
         "gain_db": -1.5,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_90hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 90.0, "slope_db_oct": 12},
-            {"id": "mid_side_chorus_glue", "soundcraft_plugin": "channel_strip", "side_trim_db": -1.5},
+            {"id": "hpf_140hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 140.0, "slope_db_oct": 12},
+            {"id": "lead_vocal_pocket_3500hz", "soundcraft_plugin": "eq_7band", "band_hz": [3000.0, 4000.0], "gain_db": -3.0},
+            {"id": "choral_air_11khz", "soundcraft_plugin": "eq_7band", "band_hz": [10000.0, 12000.0], "gain_db": 1.5},
+            {"id": "mid_side_chorus_glue", "soundcraft_plugin": "compressor", "ratio": 2.0, "threshold_db": -20.0},
         ],
     },
     "bus_latm_percussion": {
@@ -132,25 +143,179 @@ SOUNDCRAFT_FOUR_BUSES = {
         "gain_db": -2.0,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_35hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 35.0, "slope_db_oct": 12},
-            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 2400.0, "slope_db_oct": 18},
+            {"id": "hpf_38hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 38.0, "slope_db_oct": 12},
+            {"id": "chest_weight_75hz", "soundcraft_plugin": "eq_7band", "band_hz": [65.0, 85.0], "gain_db": 2.5},
+            {"id": "palm_touch_260hz", "soundcraft_plugin": "eq_7band", "band_hz": [220.0, 300.0], "gain_db": 2.0},
+            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 450.0, "slope_db_oct": 12},
         ],
     },
     "bus_solemn_bed": {
         "bus_id": "bus_solemn_bed",
         "label_ar": "الخلفية الوقورة والآهات (Solemn Bed & Ahaat)",
         "pan": 0.0,
-        "stereo_width": 0.55,
+        "stereo_width": 0.65,
         "gain_db": -6.0,
         "sidechain_source": "bus_radood_lead",
-        "sidechain_duck_db": -3.5,
+        "sidechain_duck_db": -3.2,
         "mono_safe": True,
         "inserts": [
-            {"id": "hpf_90hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 90.0, "slope_db_oct": 12},
-            {"id": "lpf_warm_bed", "soundcraft_plugin": "eq_7band", "cutoff_hz": 6500.0, "slope_db_oct": 12},
+            {"id": "hpf_160hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 160.0, "slope_db_oct": 12},
+            {"id": "vocal_eq_pocket_1_4khz", "soundcraft_plugin": "eq_7band", "band_hz": [1000.0, 4000.0], "gain_db": -3.5},
+            {"id": "lpf_warm_bed", "soundcraft_plugin": "eq_7band", "cutoff_hz": 9000.0, "slope_db_oct": 12},
         ],
     },
 }
+
+# 4-Tier Front-to-Back Spatial Depth Reverb Architecture + Abbey Road Reverb Return Rule (NC124 / NC125)
+SOUNDCRAFT_FOUR_SPATIAL_REVERBS = {
+    "bus_radood_lead": {
+        "tier": 1,
+        "role_ar": "صدى الرادود الأمامي (Plate / Medium Hall)",
+        "rev_bus": "rev_lead_plate",
+        "aux_track": "aux_rev_lead_plate",
+        "plugin": "plate_reverb",
+        "return_hpf_hz": 190.0,
+        "return_lpf_hz": 6000.0,
+        "send_level_db": -16.5,
+        "wet_pct_range": [12, 18],
+        "reverb_params": {
+            "pre_delay": 42.0,
+            "decay": 1.6,
+            "low_cut": 190.0,
+            "damping": 6000.0,
+            "diffusion": 88.0,
+            "size": 58.0,
+            "width": 90.0,
+            "mix": 100.0,
+        },
+    },
+    "bus_raddada_choir": {
+        "tier": 2,
+        "role_ar": "صدى الكورال والردّادة (Large Hall / Majlis Space)",
+        "rev_bus": "rev_choir_hall",
+        "aux_track": "aux_rev_choir_hall",
+        "plugin": "room_reverb",
+        "return_hpf_hz": 200.0,
+        "return_lpf_hz": 6000.0,
+        "send_level_db": -12.0,
+        "wet_pct_range": [22, 30],
+        "reverb_params": {
+            "pre_delay": 20.0,
+            "decay": 2.5,
+            "low_cut": 200.0,
+            "damping": 6000.0,
+            "diffusion": 80.0,
+            "size": 82.0,
+            "width": 100.0,
+            "mix": 100.0,
+        },
+    },
+    "bus_latm_percussion": {
+        "tier": 3,
+        "role_ar": "صدى اللطم القصير (Short Room / Husseiniya Ambient)",
+        "rev_bus": "rev_latm_room",
+        "aux_track": "aux_rev_latm_room",
+        "plugin": "room_reverb",
+        "return_hpf_hz": 180.0,
+        "return_lpf_hz": 6000.0,
+        "send_level_db": -18.5,
+        "wet_pct_range": [8, 14],
+        "reverb_params": {
+            "pre_delay": 5.0,
+            "decay": 0.75,
+            "low_cut": 180.0,
+            "damping": 6000.0,
+            "diffusion": 65.0,
+            "size": 32.0,
+            "width": 75.0,
+            "mix": 100.0,
+        },
+    },
+    "bus_solemn_bed": {
+        "tier": 4,
+        "role_ar": "صدى الخلفية والآهات الممتد (Long Lush Hall)",
+        "rev_bus": "rev_bed_lush",
+        "aux_track": "aux_rev_bed_lush",
+        "plugin": "room_reverb",
+        "return_hpf_hz": 190.0,
+        "return_lpf_hz": 6000.0,
+        "send_level_db": -7.5,
+        "wet_pct_range": [35, 50],
+        "reverb_params": {
+            "pre_delay": 0.0,
+            "decay": 3.5,
+            "low_cut": 190.0,
+            "damping": 6000.0,
+            "diffusion": 90.0,
+            "size": 95.0,
+            "width": 100.0,
+            "mix": 100.0,
+        },
+    },
+}
+
+
+def compute_vocal_sidechain_ducking_points(
+    lead_wav_path: str,
+    duck_db: float = -3.2,
+    threshold_dbfs: float = -33.0,
+    attack_ms: float = 18.0,
+    hold_ms: float = 25.0,
+    release_ms: float = 320.0,
+    max_points: int = 220,
+) -> list:
+    """Compute sample-accurate SoundCraft volume automation points ducking Bus 4 when Radood sings (NC126)."""
+    if not lead_wav_path or not os.path.isfile(lead_wav_path):
+        return [{"sample": 0, "time_sec": 0.0, "db": 0.0}]
+    sr, mono, _, _ = read_wav_any_depth(lead_wav_path, return_stereo=False, target_sr=48000)
+    n_samp = int(mono.size)
+    if n_samp < 960:
+        return [{"sample": 0, "time_sec": 0.0, "db": 0.0}]
+
+    frame_len = max(256, int(round(0.020 * sr)))
+    n_frames = max(1, n_samp // frame_len)
+    trimmed = mono[: n_frames * frame_len].reshape(n_frames, frame_len)
+    rms = np.sqrt(np.mean(trimmed.astype(np.float64) ** 2, axis=1) + 1e-12)
+    db_env = 20.0 * np.log10(rms)
+
+    frame_ms = 1000.0 * float(frame_len) / float(sr)
+    att_coeff = min(1.0, frame_ms / max(1.0, float(attack_ms)))
+    rel_coeff = min(1.0, frame_ms / max(1.0, float(release_ms)))
+    hold_frames = max(0, int(round(float(hold_ms) / frame_ms)))
+
+    gain_db = np.zeros(n_frames, dtype=np.float64)
+    cur_db = 0.0
+    hold_left = 0
+    target_duck = float(duck_db)
+    for idx in range(n_frames):
+        if db_env[idx] >= float(threshold_dbfs):
+            hold_left = hold_frames
+            cur_db += (target_duck - cur_db) * att_coeff
+        elif hold_left > 0:
+            hold_left -= 1
+        else:
+            cur_db += (0.0 - cur_db) * rel_coeff
+        gain_db[idx] = cur_db
+
+    # Thin breakpoints while retaining every meaningful transition (>= 0.35 dB)
+    raw_pts = [{"sample": 0, "time_sec": 0.0, "db": round(float(gain_db[0]), 2)}]
+    last_db = float(gain_db[0])
+    for idx in range(1, n_frames - 1):
+        val = float(gain_db[idx])
+        if abs(val - last_db) >= 0.35:
+            samp = int(idx * frame_len)
+            raw_pts.append({"sample": samp, "time_sec": round(samp / float(sr), 3), "db": round(val, 2)})
+            last_db = val
+    end_samp = max(0, (n_frames - 1) * frame_len)
+    raw_pts.append({"sample": end_samp, "time_sec": round(end_samp / float(sr), 3), "db": round(float(gain_db[-1]), 2)})
+
+    if len(raw_pts) > int(max_points):
+        step = max(1, len(raw_pts) // max(2, int(max_points) - 1))
+        thinned = raw_pts[::step]
+        if thinned[-1]["sample"] != raw_pts[-1]["sample"]:
+            thinned.append(raw_pts[-1])
+        return thinned
+    return raw_pts
 
 
 def discover_artcraft_cli_binary(
@@ -414,43 +579,75 @@ def _build_real_soundcraft_batch(
     source_lufs: float = -16.0,
     target_lufs: float = -14.0,
     extra_trim_db: float = 0.0,
-) -> list:
-    """Compile real SoundCraft v0.21.0 8-Stage LRA-safe & Two-Pass Target-Locked LUFS commands (NC112/NC113/NC120/NC121)."""
+    latmiya_style: str = "modern_studio",
+) -> tuple[list, dict]:
+    """Compile SoundCraft v0.21.0 4-Bus Interlocking EQ, 4-Tier Abbey-Road Reverbs & Sidechain Ducking (NC124-NC126)."""
     calls = [
         {"command": "session.new", "params": {"name": f"{stem_name}_{genre}", "sample_rate": 48000, "bit_depth": 24}},
         {"command": "setup.session", "params": {"bit_depth": eff_bit}},
     ]
-    for bus_id in buses:
-        calls.append({"command": "mix.new_bus", "params": {"name": bus_id, "format": "stereo"}})
-    calls.append({"command": "mix.new_bus", "params": {"name": "bus_shrine_reverb", "format": "stereo"}})
-    calls.append({"command": "track.new", "params": {"name": "aux_shrine_reverb", "kind": "aux", "format": "stereo"}})
-    calls.append({"command": "track.input", "params": {"tracks": ["aux_shrine_reverb"], "input": "bus_shrine_reverb"}})
-    # Clean 100-400 Hz reverb mud & instantiate wet-only shrine room reverb on aux return (NC112)
-    calls.append(
-        {
-            "command": "mix.insert",
-            "params": {
-                "track": "aux_shrine_reverb",
-                "slot": 0,
-                "plugin": "eq_7band",
-                "params": {"hpf_on": 1.0, "hpf_freq": 260.0, "lpf_on": 1.0, "lpf_freq": 6800.0},
-            },
-        }
-    )
-    calls.append(
-        {
-            "command": "mix.insert",
-            "params": {"track": "aux_shrine_reverb", "slot": 1, "plugin": "room_reverb", "params": {"mix": 100.0}},
-        }
-    )
-
     active_tracks = [t for t in tracks if t.get("audio_source_path")]
     is_single_full_mix = len(active_tracks) == 1
+    latm_lpf_hz = 450.0 if (str(genre).strip().lower() == "latmiya" and str(latmiya_style).strip().lower() == "traditional_majlis") else 1800.0
+
+    # 1. Create the 4 Submix Buses (+ stereo aux submix return tracks in multitrack mode for true 4-Bus routing)
+    for bus_id in buses:
+        calls.append({"command": "mix.new_bus", "params": {"name": bus_id, "format": "stereo"}})
+        if not is_single_full_mix:
+            aux_sub_name = f"aux_{bus_id}"
+            calls.append({"command": "track.new", "params": {"name": aux_sub_name, "kind": "aux", "format": "stereo"}})
+            calls.append({"command": "track.input", "params": {"tracks": [aux_sub_name], "input": bus_id}})
+
+    # 2. Instantiate 4 Dedicated Front-to-Back Spatial Reverb Returns with Golden Abbey Road Return EQ (NC124 / NC125)
+    for rev_spec in SOUNDCRAFT_FOUR_SPATIAL_REVERBS.values():
+        calls.append({"command": "mix.new_bus", "params": {"name": rev_spec["rev_bus"], "format": "stereo"}})
+        calls.append({"command": "track.new", "params": {"name": rev_spec["aux_track"], "kind": "aux", "format": "stereo"}})
+        calls.append({"command": "track.input", "params": {"tracks": [rev_spec["aux_track"]], "input": rev_spec["rev_bus"]}})
+        # Slot 0: Golden Abbey Road Pre-Reverb Filter (180-200 Hz HPF + 6,000 Hz LPF)
+        calls.append(
+            {
+                "command": "mix.insert",
+                "params": {
+                    "track": rev_spec["aux_track"],
+                    "slot": 0,
+                    "plugin": "eq_7band",
+                    "params": {
+                        "hpf_on": 1.0,
+                        "hpf_freq": float(rev_spec["return_hpf_hz"]),
+                        "hpf_slope": 1.0,
+                        "lpf_on": 1.0,
+                        "lpf_freq": float(rev_spec["return_lpf_hz"]),
+                        "lpf_slope": 1.0,
+                    },
+                },
+            }
+        )
+        # Slot 1: Dedicated Bus-Matched Spatial Reverb (wet-only mix=100.0)
+        calls.append(
+            {
+                "command": "mix.insert",
+                "params": {
+                    "track": rev_spec["aux_track"],
+                    "slot": 1,
+                    "plugin": rev_spec["plugin"],
+                    "params": dict(rev_spec["reverb_params"]),
+                },
+            }
+        )
+
     ext_plugins = [str(p).strip() for p in (clap_vst3_plugins or []) if str(p).strip()]
     base_trim_db = round((-1.5 if is_single_full_mix else -3.5) + float(extra_trim_db), 2)
+    lead_source_path = None
+    has_solemn_bed_track = False
 
     for trk in active_tracks:
         t_name = trk["label_ar"]
+        t_bus = trk["target_bus"]
+        if t_bus == "bus_radood_lead":
+            lead_source_path = trk["audio_source_path"]
+        elif t_bus == "bus_solemn_bed":
+            has_solemn_bed_track = True
+
         calls.append({"command": "track.new", "params": {"name": t_name, "kind": "audio", "format": "stereo"}})
         calls.append(
             {
@@ -458,14 +655,17 @@ def _build_real_soundcraft_batch(
                 "params": {"path": trk["audio_source_path"], "track": t_name, "at": 0, "new_tracks": False},
             }
         )
-        # Stage 1: Per-Bus Gain Staging Input Trim (Vocal-Forward Sovereignty + preserves 6.0-11.5 LU natural LRA)
-        bus_gain_db = 0.0 if is_single_full_mix else float((buses.get(trk["target_bus"]) or {}).get("gain_db", 0.0))
+        if not is_single_full_mix:
+            # True 4-Bus Submix Routing (zero parallel dry double-summing)
+            calls.append({"command": "track.output", "params": {"tracks": [t_name], "output": t_bus}})
+
+        bus_gain_db = 0.0 if is_single_full_mix else float((buses.get(t_bus) or {}).get("gain_db", 0.0))
         track_trim_db = round(base_trim_db + bus_gain_db, 2)
         calls.append({"command": "mix.trim", "params": {"tracks": [t_name], "db": track_trim_db}})
 
         slot_idx = 0
-        if trk["target_bus"] == "bus_radood_lead":
-            # Stage 2: Subtractive Mud Cleanup + Pharyngeal Cry Presence Preservation (NC112 — zero blind 3.1 kHz cut)
+        if t_bus == "bus_radood_lead":
+            # Bus 1 Interlocking EQ: HPF 100 Hz (45 Hz full-mix), -2 dB @ 300 Hz boxiness, +1 dB @ 1.55 kHz Bihhah, +2.5 dB @ 3.6 kHz diction
             calls.append(
                 {
                     "command": "mix.insert",
@@ -475,17 +675,17 @@ def _build_real_soundcraft_batch(
                         "plugin": "eq_7band",
                         "params": {
                             "hpf_on": 1.0,
-                            "hpf_freq": 45.0 if is_single_full_mix else 85.0,
+                            "hpf_freq": 45.0 if is_single_full_mix else 100.0,
                             "hpf_slope": 1.0,
-                            "low_mid_freq": 290.0,
-                            "low_mid_gain": -1.8,
-                            "low_mid_q": 1.8,
-                            "mid_freq": 1450.0,
-                            "mid_gain": 1.1 if is_single_full_mix else 1.5,
-                            "mid_q": 1.2,
-                            "high_mid_freq": 2350.0,
-                            "high_mid_gain": 0.6 if is_single_full_mix else 1.4,
-                            "high_mid_q": 1.6,
+                            "low_mid_freq": 290.0 if is_single_full_mix else 300.0,
+                            "low_mid_gain": -1.6 if is_single_full_mix else -2.0,
+                            "low_mid_q": 1.6,
+                            "mid_freq": 1550.0,
+                            "mid_gain": 0.8 if is_single_full_mix else 1.0,
+                            "mid_q": 1.1,
+                            "high_mid_freq": 3600.0,
+                            "high_mid_gain": 1.2 if is_single_full_mix else 2.5,
+                            "high_mid_q": 1.2,
                             "high_shelf_freq": 9500.0,
                             "high_shelf_gain": 0.5,
                         },
@@ -493,7 +693,6 @@ def _build_real_soundcraft_batch(
                 }
             )
             slot_idx += 1
-            # Stage 3: Transparent Parallel Glue Compression (preserves natural dynamic LRA >= 6 LU)
             calls.append(
                 {
                     "command": "mix.insert",
@@ -503,19 +702,18 @@ def _build_real_soundcraft_batch(
                         "plugin": "compressor",
                         "params": {
                             "threshold": -18.0,
-                            "ratio": 1.8,
-                            "attack": 18.0,
-                            "release": 140.0,
-                            "knee": 10.0,
+                            "ratio": 2.0,
+                            "attack": 15.0,
+                            "release": 130.0,
+                            "knee": 8.0,
                             "sc_hpf_on": 1.0,
                             "sc_hpf_freq": 110.0,
-                            "mix": 55.0,
+                            "mix": 60.0,
                         },
                     },
                 }
             )
             slot_idx += 1
-            # Stage 4: Gentle Arabic Sibilance De-Esser (6.8 kHz, max 3.5 dB range)
             calls.append(
                 {
                     "command": "mix.insert",
@@ -523,13 +721,13 @@ def _build_real_soundcraft_batch(
                         "track": t_name,
                         "slot": slot_idx,
                         "plugin": "de_esser",
-                        "params": {"freq": 6800.0, "threshold": -24.0, "range": 3.5},
+                        "params": {"freq": 7200.0, "threshold": -24.0, "range": 3.0},
                     },
                 }
             )
             slot_idx += 1
-        elif trk["target_bus"] == "bus_raddada_choir":
-            # Congregational Raddada Choir Processing (NC120): warm enclosure seated smoothly behind lead Radood
+        elif t_bus == "bus_raddada_choir":
+            # Bus 2 Interlocking EQ: HPF 140 Hz, -3.0 dB @ 3.5 kHz pocket for Lead, +1.5 dB @ 11 kHz choral air
             calls.append(
                 {
                     "command": "mix.insert",
@@ -539,13 +737,17 @@ def _build_real_soundcraft_batch(
                         "plugin": "eq_7band",
                         "params": {
                             "hpf_on": 1.0,
-                            "hpf_freq": 95.0,
+                            "hpf_freq": 140.0,
+                            "hpf_slope": 1.0,
                             "low_mid_freq": 310.0,
-                            "low_mid_gain": -1.5,
-                            "high_mid_freq": 2500.0,
-                            "high_mid_gain": -0.8,
-                            "high_shelf_freq": 8500.0,
-                            "high_shelf_gain": 0.5,
+                            "low_mid_gain": -1.2,
+                            "low_mid_q": 1.4,
+                            "high_mid_freq": 3500.0,
+                            "high_mid_gain": -3.0,
+                            "high_mid_q": 1.4,
+                            "high_shelf_freq": 11000.0,
+                            "high_shelf_gain": 1.5,
+                            "high_shelf_q": 0.707,
                         },
                     },
                 }
@@ -569,8 +771,8 @@ def _build_real_soundcraft_batch(
                 }
             )
             slot_idx += 1
-        elif trk["target_bus"] == "bus_latm_percussion":
-            # Dual-Band Bare-Palm Chest-Latm (NC112): 55-160 Hz thoracic thud + 450-1,650 Hz skin-on-chest impact
+        elif t_bus == "bus_latm_percussion":
+            # Bus 3 Interlocking EQ: HPF 38 Hz, +2.5 dB @ 75 Hz weight, +2.0 dB @ 260 Hz phone palm touch, Style LPF (450 Hz trad / 1800 Hz modern)
             calls.append(
                 {
                     "command": "mix.insert",
@@ -581,19 +783,43 @@ def _build_real_soundcraft_batch(
                         "params": {
                             "hpf_on": 1.0,
                             "hpf_freq": 38.0,
-                            "lpf_on": 1.0,
-                            "lpf_freq": 2400.0,
+                            "hpf_slope": 1.0,
+                            "low_shelf_freq": 75.0,
+                            "low_shelf_gain": 2.5,
+                            "low_shelf_q": 0.75,
                             "low_mid_freq": 260.0,
-                            "low_mid_gain": -2.5,
-                            "mid_freq": 850.0,
-                            "mid_gain": 1.2,
+                            "low_mid_gain": 2.0,
+                            "low_mid_q": 1.4,
+                            "lpf_on": 1.0,
+                            "lpf_freq": latm_lpf_hz,
+                            "lpf_slope": 1.0,
                         },
                     },
                 }
             )
             slot_idx += 1
-        elif trk["target_bus"] == "bus_solemn_bed":
-            # Solemn Bed Spectral Pocket (NC36/NC112): clean 95 Hz HPF + 2.2 kHz vocal pocket carve
+            # Slow-attack (30 ms) low-end punch compressor preserving 50-85 Hz chest fundamental cycle
+            calls.append(
+                {
+                    "command": "mix.insert",
+                    "params": {
+                        "track": t_name,
+                        "slot": slot_idx,
+                        "plugin": "compressor",
+                        "params": {
+                            "threshold": -15.0,
+                            "ratio": 2.2,
+                            "attack": 30.0,
+                            "release": 160.0,
+                            "knee": 6.0,
+                            "mix": 65.0,
+                        },
+                    },
+                }
+            )
+            slot_idx += 1
+        elif t_bus == "bus_solemn_bed":
+            # Bus 4 Interlocking EQ: HPF 160 Hz, broad -3.5 dB @ 2.2 kHz (1-4 kHz pocket), LPF 9,000 Hz warm horizon
             calls.append(
                 {
                     "command": "mix.insert",
@@ -603,36 +829,32 @@ def _build_real_soundcraft_batch(
                         "plugin": "eq_7band",
                         "params": {
                             "hpf_on": 1.0,
-                            "hpf_freq": 95.0,
+                            "hpf_freq": 160.0,
+                            "hpf_slope": 1.0,
+                            "mid_freq": 2200.0,
+                            "mid_gain": -3.5,
+                            "mid_q": 0.75,
                             "lpf_on": 1.0,
-                            "lpf_freq": 6500.0,
-                            "low_mid_freq": 320.0,
-                            "low_mid_gain": -2.2,
-                            "high_mid_freq": 2200.0,
-                            "high_mid_gain": -2.0,
+                            "lpf_freq": 9000.0,
+                            "lpf_slope": 1.0,
                         },
                     },
                 }
             )
             slot_idx += 1
+
         for ext_id in ext_plugins:
             if slot_idx <= 9:
                 calls.append({"command": "mix.insert", "params": {"track": t_name, "slot": slot_idx, "plugin": ext_id}})
                 slot_idx += 1
 
-        # Stage 6: Aux Shrine Reverb Send ONLY (never double-sum dry signal at 0.0 dB onto parallel bus!)
-        if not is_single_full_mix:
-            calls.append(
-                {
-                    "command": "mix.send",
-                    "params": {"track": t_name, "slot": 0, "bus": trk["target_bus"], "level_db": -6.0},
-                }
-            )
-        shrine_send_db = -15.0 if trk["target_bus"] == "bus_raddada_choir" else -20.0
+        # Send to this bus's dedicated Front-to-Back Spatial Reverb Return (NC124)
+        rev_spec = SOUNDCRAFT_FOUR_SPATIAL_REVERBS.get(t_bus, SOUNDCRAFT_FOUR_SPATIAL_REVERBS["bus_radood_lead"])
+        send_db = -19.0 if is_single_full_mix else float(rev_spec["send_level_db"])
         calls.append(
             {
                 "command": "mix.send",
-                "params": {"track": t_name, "slot": 1, "bus": "bus_shrine_reverb", "level_db": shrine_send_db},
+                "params": {"track": t_name, "slot": 0, "bus": rev_spec["rev_bus"], "level_db": send_db},
             }
         )
         calls.append(
@@ -641,6 +863,23 @@ def _build_real_soundcraft_batch(
                 "params": {"track": t_name, "param": "volume", "at": 0, "value": 0.0},
             }
         )
+
+    # 3. Sample-Accurate Lead-Triggered Sidechain Ducking on Bus 4 Submix (NC126)
+    duck_pts = []
+    if (not is_single_full_mix) and lead_source_path and has_solemn_bed_track:
+        duck_pts = compute_vocal_sidechain_ducking_points(lead_source_path, duck_db=-3.2)
+        for pt in duck_pts:
+            calls.append(
+                {
+                    "command": "automation.set_point",
+                    "params": {
+                        "track": "aux_bus_solemn_bed",
+                        "param": "volume",
+                        "at": int(pt["sample"]),
+                        "value": float(pt["db"]),
+                    },
+                }
+            )
 
     # Stage 8: Transparent Peak-Safety Master Limiter (NC113/NC121: Two-Pass mix.trim locks LUFS; keeps LRA >= 6.0 LU)
     makeup_need = float(target_lufs) - (float(source_lufs) + base_trim_db)
@@ -669,7 +908,13 @@ def _build_real_soundcraft_batch(
             },
         }
     )
-    return calls
+    batch_meta = {
+        "is_single_full_mix": is_single_full_mix,
+        "latm_lpf_hz": latm_lpf_hz,
+        "sidechain_ducking_applied": bool(duck_pts),
+        "sidechain_ducking_points_count": len(duck_pts),
+    }
+    return calls, batch_meta
 
 
 def export_soundcraft_session(
@@ -718,8 +963,8 @@ def export_soundcraft_session(
 
     buses = json.loads(json.dumps(SOUNDCRAFT_FOUR_BUSES))
     buses["bus_latm_percussion"]["enabled"] = not free_meter
-    buses["bus_latm_percussion"]["inserts"][1]["cutoff_hz"] = (
-        2200.0 if (genre == "latmiya" and latmiya_style == "modern_studio") else 2400.0
+    buses["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] = (
+        450.0 if (genre == "latmiya" and latmiya_style == "traditional_majlis") else 1800.0
     )
     buses["bus_solemn_bed"]["enabled"] = not pure_vocal
     if pure_vocal:
@@ -736,7 +981,7 @@ def export_soundcraft_session(
     bit_tag = "32f" if eff_bit == "32f" else f"{eff_bit}bit"
     bounce_out = session_out.with_name(f"{stem_name}_soundcraft_master_48k_{bit_tag}.wav")
 
-    batch_calls = _build_real_soundcraft_batch(
+    batch_calls, batch_meta = _build_real_soundcraft_batch(
         stem_name=stem_name,
         genre=genre,
         tracks=tracks,
@@ -749,6 +994,7 @@ def export_soundcraft_session(
         source_lufs=float(aud["integrated_lufs"]),
         target_lufs=target_lufs,
         extra_trim_db=extra_trim_db,
+        latmiya_style=latmiya_style,
     )
 
     scscript_lines = [
@@ -783,6 +1029,7 @@ def export_soundcraft_session(
         },
         "tracks": tracks,
         "buses": buses,
+        "spatial_reverb_returns": copy.deepcopy(SOUNDCRAFT_FOUR_SPATIAL_REVERBS),
         "automation": automation,
         "master_bus": {
             "platform_target": p_key,
@@ -795,12 +1042,22 @@ def export_soundcraft_session(
             "bounce_output_path": str(bounce_out),
         },
         "eight_stage_mix_metadata": {
-            "stage_1_gain_staging_trim_db": -1.5 if len([t for t in tracks if t.get("audio_source_path")]) == 1 else -3.5,
-            "stage_2_subtractive_eq": "eq_7band (HPF + -1.6 dB @ 280 Hz mud + +0.6 dB @ 2.35 kHz pharyngeal clarity; dual-band latm 38-2400 Hz)",
-            "stage_3_parallel_comp": "compressor (ratio 1.8:1, threshold -18 dB, mix 55%, sc_hpf 110 Hz)",
-            "stage_4_arabic_deesser": "de_esser (6.8 kHz, threshold -24 dB, range 3.5 dB)",
-            "stage_6_shrine_reverb_aux": "bus_shrine_reverb (260 Hz HPF + -20 dB aux send, zero dry double-summing)",
-            "stage_8_transparent_ceiling": f"maximizer (target-calibrated to {target_lufs:.1f} LUFS + 32f linear LUFS calibration, ceiling {ceiling_dbtp:.1f} dBTP, release 120 ms)",
+            "stage_1_gain_staging_trim_db": -1.5 if batch_meta["is_single_full_mix"] else -3.5,
+            "stage_2_interlocking_4bus_eq": (
+                f"Lead(HPF 100Hz, -2dB@300Hz, +1dB@1.55kHz, +2.5dB@3.6kHz) | "
+                f"Choir(HPF 140Hz, -3dB@3.5kHz, +1.5dB@11kHz) | "
+                f"Latm(HPF 38Hz, +2.5dB@75Hz, +2dB@260Hz, LPF {int(batch_meta['latm_lpf_hz'])}Hz) | "
+                f"Bed(HPF 160Hz, -3.5dB@2.2kHz Q=0.75, LPF 9kHz)"
+            ),
+            "stage_3_parallel_comp": "Lead(2.0:1, 15ms/130ms, mix 60%, sc_hpf 110Hz) | Latm(2.2:1, 30ms/160ms, mix 65%)",
+            "stage_4_arabic_deesser": "de_esser (7.2 kHz, threshold -24 dB, range 3.0 dB)",
+            "stage_6_four_tier_abbey_road_reverbs": (
+                "4 dedicated reverb returns (aux_rev_lead_plate 42ms/1.6s, aux_rev_choir_hall 20ms/2.5s, "
+                "aux_rev_latm_room 5ms/0.75s, aux_rev_bed_lush 0ms/3.5s) — all guarded by 180-200 Hz HPF + 6 kHz LPF"
+            ),
+            "stage_6_sidechain_ducking_applied": batch_meta["sidechain_ducking_applied"],
+            "stage_6_sidechain_ducking_points_count": batch_meta["sidechain_ducking_points_count"],
+            "stage_8_transparent_ceiling": f"maximizer (target-calibrated to {target_lufs:.1f} LUFS + Two-Pass 32f DAW trim, ceiling {ceiling_dbtp:.1f} dBTP, release 120 ms)",
         },
         "artcraft_mcp_batch_payload": {
             "app": "soundcraft",
@@ -1051,9 +1308,11 @@ __all__ = [
     "SOUNDCRAFT_DEFAULT_CONFIG_PATH",
     "SOUNDCRAFT_FALLBACK_ASSET_CONFIG_PATH",
     "SOUNDCRAFT_FOUR_BUSES",
+    "SOUNDCRAFT_FOUR_SPATIAL_REVERBS",
     "SOUNDCRAFT_MIN_VERSION",
     "build_mashup_transition_automation",
     "build_soundcraft_bus_automation",
+    "compute_vocal_sidechain_ducking_points",
     "discover_artcraft_cli_binary",
     "discover_soundcraft_cli",
     "execute_soundcraft_session",

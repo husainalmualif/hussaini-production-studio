@@ -18,6 +18,103 @@ DEFAULT_ORGANIC_KIT_DIR = _REPO_ROOT / "assets" / "organic_kits" / "default_48k_
 LOOPCRAFT_PPQ = 96
 LOOPCRAFT_STEP_TICKS = 24
 LOOPCRAFT_ROOT_KEY = 60
+LOOPCRAFT_WAQFA_VACUUM_MS = 180.0
+
+_MAQAM_PAD_ROOT_HZ = {
+    "saba": 146.83,
+    "saba_zamzam": 146.83,
+    "lami": 146.83,
+    "kurd": 146.83,
+    "bayati": 146.83,
+    "bayati_shuri": 146.83,
+    "husseini": 146.83,
+    "hijaz": 146.83,
+    "nahawand": 130.81,
+    "rast": 130.81,
+    "ajam": 130.81,
+    "suznak": 130.81,
+    "sikah": 161.0,
+    "nawa_athar": 130.81,
+}
+
+_TRANSITION_PATTERN_ROLES = (
+    (0, "mustahal_main"),
+    (1, "verse_narrative"),
+    (2, "transition_fill_waqfa"),
+    (3, "nazla_climax_drop"),
+)
+
+
+def _build_loopcraft_bar_schedule(eff_bars: int, include_transitions: bool) -> list:
+    """Return pattern IDs per bar for single-loop or 4-pattern Husseini transition arrangement (NC127)."""
+    if not include_transitions:
+        return [0] * eff_bars
+    if eff_bars == 1:
+        return [2]
+    if eff_bars == 2:
+        return [2, 3]
+    if eff_bars == 3:
+        return [0, 2, 3]
+    cycle = [0, 1, 2, 3]
+    return [cycle[i % 4] for i in range(eff_bars)]
+
+
+def _pattern_channel_steps_and_vels(ch: dict, pattern_id: int, steps_per_bar: int) -> tuple[list, list]:
+    """Derive pattern-specific step indices and velocities (Mustahal, Verse, Fill+Waqfa, Nazla Drop)."""
+    base_steps = list(ch["steps"])
+    base_vels = [float(v) for v in ch["vel"]]
+    if pattern_id == 0:
+        return base_steps, base_vels
+    if pattern_id == 1:
+        return base_steps, [round(max(0.2, v * 0.76), 3) for v in base_vels]
+    if pattern_id == 2:
+        # Transition Fill + Pre-Nazla Waqfa: escalating strikes in first 75% of bar, silent final beat for Micro-Vacuum
+        cutoff = max(2, (3 * steps_per_bar) // 4)
+        fill_steps = [s for s in base_steps if s < cutoff]
+        pickup = max(1, cutoff - 2)
+        if pickup not in fill_steps and pickup < cutoff:
+            fill_steps.append(pickup)
+        fill_steps = sorted(fill_steps)
+        n_f = max(1, len(fill_steps))
+        fill_vels = [round(min(0.98, 0.76 + (0.22 * i / max(1, n_f - 1))), 3) for i in range(n_f)]
+        return fill_steps, fill_vels
+    # Pattern 3: Nazla Climax Drop (+10% downbeat chest weight, clamped <= 1.0)
+    return base_steps, [round(min(1.0, v * (1.10 if s == 0 else 1.04)), 3) for s, v in zip(base_steps, base_vels)]
+
+
+def _synthesize_subtle_modern_maqam_pad(n_total: int, sr: int, maqam: str) -> np.ndarray:
+    """Synthesize a dignified filtered 24-EDO Maqam low harmonic pad for modern_studio (HPF 160 Hz, 1-4 kHz pocket, LPF 9 kHz)."""
+    root_hz = _MAQAM_PAD_ROOT_HZ.get((maqam or "lami").strip().lower(), 146.83)
+    t_ax = np.arange(n_total, dtype=np.float64) / float(sr)
+    # Slow breathing fifth + octave harmonic bed (zero vibrato pop shimmer)
+    lfo = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.18 * t_ax)
+    raw_l = lfo * (
+        0.55 * np.sin(2.0 * math.pi * root_hz * t_ax)
+        + 0.30 * np.sin(2.0 * math.pi * (root_hz * 1.4983) * t_ax + 0.35)
+        + 0.18 * np.sin(2.0 * math.pi * (root_hz * 2.0) * t_ax + 0.7)
+    )
+    raw_r = lfo * (
+        0.55 * np.sin(2.0 * math.pi * (root_hz * 1.0012) * t_ax + 0.2)
+        + 0.30 * np.sin(2.0 * math.pi * (root_hz * 1.4983) * t_ax + 0.85)
+        + 0.18 * np.sin(2.0 * math.pi * (root_hz * 2.0) * t_ax + 1.1)
+    )
+    # Bus 4 Distance Filtering: HPF 160 Hz, LPF 9,000 Hz, and 1-4 kHz vocal pocket attenuation
+    pad_l = butter_filter(butter_filter(raw_l, 160.0, sr, btype="high", order=2), 9000.0, sr, btype="low", order=2)
+    pad_r = butter_filter(butter_filter(raw_r, 160.0, sr, btype="high", order=2), 9000.0, sr, btype="low", order=2)
+    pocket_l = butter_filter(pad_l, [1000.0, 4000.0], sr, btype="band", order=2)
+    pocket_r = butter_filter(pad_r, [1000.0, 4000.0], sr, btype="band", order=2)
+    pad_l -= 0.35 * pocket_l
+    pad_r -= 0.35 * pocket_r
+
+    stereo = np.column_stack((pad_l, pad_r))
+    # Smooth fade-in/out & calibrate gently to -19 dBFS RMS so it sits softly behind chest-latm
+    fade_n = min(n_total // 4, int(0.4 * sr))
+    if fade_n > 1:
+        stereo[:fade_n] *= np.linspace(0.0, 1.0, fade_n)[:, None]
+        stereo[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)[:, None]
+    cur_rms = float(np.sqrt(np.mean(stereo ** 2)) + 1e-12)
+    target_rms = 10.0 ** (-19.0 / 20.0)
+    return stereo * (target_rms / cur_rms)
 
 HUSSAINI_LOOPCRAFT_PATTERNS = {
     "traditional_majlis": {
@@ -269,8 +366,11 @@ def build_hussaini_loopcraft_project(
     execute_cli: bool = True,
     cli_path: str = None,
     samples_dir: str = None,
+    include_transitions: bool = False,
+    include_maqam_pad: bool = False,
+    maqam: str = "lami",
 ) -> dict:
-    """Generate a real LoopCraft .loopscript, .loopproj JSON & 48 kHz 32-bit float Husseini/Nasheed rhythm WAV."""
+    """Generate a real LoopCraft .loopscript, .loopproj JSON & 48 kHz 32-bit float rhythm WAV with optional 4-pattern transitions (NC127)."""
     style_key = (pattern_style or "traditional_majlis").strip().lower()
     if style_key not in HUSSAINI_LOOPCRAFT_PATTERNS:
         raise ValueError(
@@ -283,6 +383,11 @@ def build_hussaini_loopcraft_project(
     eff_swing = float(swing) if swing is not None else float(spec["swing"])
     eff_bits_int = 32 if str(bit_depth).strip().lower() in ("32", "32f", "float32") else 16
     sr = 48000
+    # Strict Mode Separation (NC127): traditional_majlis forbids tonal pads — bare-palm human chest-latm ONLY
+    eff_maqam_pad = bool(include_maqam_pad and style_key != "traditional_majlis")
+    eff_maqam_key = (maqam or "lami").strip().lower()
+    bar_schedule = _build_loopcraft_bar_schedule(eff_bars, bool(include_transitions))
+    pattern_defs = list(_TRANSITION_PATTERN_ROLES) if include_transitions else [(0, "main")]
 
     out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "loopcraft").resolve()
     out_root.mkdir(parents=True, exist_ok=True)
@@ -296,12 +401,14 @@ def build_hussaini_loopcraft_project(
     script_lines = [
         f"# LoopCraft Hussaini/Sacred Rhythm Script ({SKILL_VERSION} — PPQ={LOOPCRAFT_PPQ}, STEP={LOOPCRAFT_STEP_TICKS})",
         f'transport.tempo {{"bpm": {round(eff_bpm, 2)}}}',
-        f'pattern.add {{"name": "{style_key}_main"}}',
-        f'pattern.timeSignature {{"pattern": 0, "beats": {spec["beats_per_bar"]}, "unit": {spec["beat_unit"]}}}',
     ]
+    for pat_id, pat_role in pattern_defs:
+        script_lines.append(f'pattern.add {{"name": "{style_key}_{pat_role}"}}')
+        script_lines.append(
+            f'pattern.timeSignature {{"pattern": {pat_id}, "beats": {spec["beats_per_bar"]}, "unit": {spec["beat_unit"]}}}'
+        )
 
     proj_channels = []
-    pattern_notes = {}
     for ch_idx, ch in enumerate(spec["channels"]):
         script_lines.append(f'channel.add {{"kind": "sampler", "name": "{ch["name"]}"}}')
         script_lines.append(f'channel.routeToFree {{"channel": {ch_idx}}}')
@@ -321,34 +428,43 @@ def build_hussaini_loopcraft_project(
                 "insert": ch_idx + 1,
             }
         )
-        ch_notes = []
-        for s_pos, (step_i, vel) in enumerate(zip(ch["steps"], ch["vel"])):
-            shift_val = round(eff_swing * 0.25 if (step_i % 2 == 1) else 0.0, 4)
-            script_lines.append(f'channel.step {{"channel": {ch_idx}, "pattern": 0, "step": {step_i}, "on": true}}')
-            script_lines.append(
-                f'step.set {{"channel": {ch_idx}, "step": {step_i}, "velocity": {vel:.3f}, "pan": {ch["pan"]}, "shift": {shift_val}}}'
-            )
-            ch_notes.append(
-                {
-                    "start": step_i * LOOPCRAFT_STEP_TICKS,
-                    "len": LOOPCRAFT_STEP_TICKS,
-                    "key": LOOPCRAFT_ROOT_KEY,
-                    "vel": vel,
-                    "pan": ch["pan"],
-                    "fine": (s_pos % 3) - 1,
-                    "muted": False,
-                }
-            )
-        pattern_notes[str(ch_idx)] = ch_notes
+
+    proj_patterns = []
+    for pat_id, pat_role in pattern_defs:
+        pattern_notes = {}
+        for ch_idx, ch in enumerate(spec["channels"]):
+            p_steps, p_vels = _pattern_channel_steps_and_vels(ch, pat_id, steps_per_bar)
+            ch_notes = []
+            for s_pos, (step_i, vel) in enumerate(zip(p_steps, p_vels)):
+                shift_val = round(eff_swing * 0.25 if (step_i % 2 == 1) else 0.0, 4)
+                script_lines.append(
+                    f'channel.step {{"channel": {ch_idx}, "pattern": {pat_id}, "step": {step_i}, "on": true}}'
+                )
+                script_lines.append(
+                    f'step.set {{"channel": {ch_idx}, "step": {step_i}, "velocity": {vel:.3f}, "pan": {ch["pan"]}, "shift": {shift_val}}}'
+                )
+                ch_notes.append(
+                    {
+                        "start": step_i * LOOPCRAFT_STEP_TICKS,
+                        "len": LOOPCRAFT_STEP_TICKS,
+                        "key": LOOPCRAFT_ROOT_KEY,
+                        "vel": vel,
+                        "pan": ch["pan"],
+                        "fine": (s_pos % 3) - 1,
+                        "muted": False,
+                    }
+                )
+            pattern_notes[str(ch_idx)] = ch_notes
+        proj_patterns.append({"id": pat_id, "name": f"{style_key}_{pat_role}", "steps": steps_per_bar, "notes": pattern_notes})
 
     playlist_clips = []
-    for bar_i in range(eff_bars):
+    for bar_i, pat_id in enumerate(bar_schedule):
         start_tick = bar_i * bar_ticks
         script_lines.append(
-            f'playlist.addClip {{"track": 0, "start": {start_tick}, "pattern": 0, "len": {bar_ticks}}}'
+            f'playlist.addClip {{"track": 0, "start": {start_tick}, "pattern": {pat_id}, "len": {bar_ticks}}}'
         )
         playlist_clips.append(
-            {"track": 0, "start": start_tick, "len": bar_ticks, "offset": 0, "source": {"pattern": 0}, "muted": False}
+            {"track": 0, "start": start_tick, "len": bar_ticks, "offset": 0, "source": {"pattern": pat_id}, "muted": False}
         )
 
     export_params = {
@@ -371,6 +487,10 @@ def build_hussaini_loopcraft_project(
         "pattern_style": style_key,
         "label_ar": spec["label_ar"],
         "is_chest_latm": bool(spec["is_chest_latm"]),
+        "include_transitions": bool(include_transitions),
+        "transition_waqfa_vacuum_ms": int(LOOPCRAFT_WAQFA_VACUUM_MS) if include_transitions else 0,
+        "maqam_pad_applied": eff_maqam_pad,
+        "maqam_pad_key": eff_maqam_key if eff_maqam_pad else None,
         "tempo": round(eff_bpm, 2),
         "swing": round(eff_swing, 3),
         "master_pitch": 0.0,
@@ -379,7 +499,7 @@ def build_hussaini_loopcraft_project(
         "ppq": LOOPCRAFT_PPQ,
         "step_ticks": LOOPCRAFT_STEP_TICKS,
         "channels": proj_channels,
-        "patterns": [{"id": 0, "name": f"{style_key}_main", "steps": steps_per_bar, "notes": pattern_notes}],
+        "patterns": proj_patterns,
         "tracks": [{"id": 0, "name": "Rhythm_Arrangement", "muted": False}],
         "clips": playlist_clips,
         "mixer": [{"insert": 0, "name": "Master", "volume": 1.0, "pan": 0.0, "width": 1.0}]
@@ -389,7 +509,7 @@ def build_hussaini_loopcraft_project(
     }
     loopproj_path.write_text(json.dumps(loopproj_doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Render WAV via real loopcraft-cli if installed, else built-in deterministic 48 kHz 32-bit float synthesizer
+    # Render WAV via real loopcraft-cli if installed, else built-in deterministic 48 kHz 32-bit float sequencer
     lc_bin = discover_loopcraft_cli(cli_path=cli_path) if execute_cli else None
     render_engine = "builtin_48k_32f_sequencer"
     cli_returncode = None
@@ -420,7 +540,8 @@ def build_hussaini_loopcraft_project(
             render_engine = "loopcraft-cli"
 
     step_dur_sec = (60.0 / eff_bpm) * (4.0 / float(spec["beat_unit"])) / (float(steps_per_bar) / float(spec["beats_per_bar"]))
-    total_dur_sec = eff_bars * steps_per_bar * step_dur_sec
+    bar_dur_sec = steps_per_bar * step_dur_sec
+    total_dur_sec = eff_bars * bar_dur_sec
     total_hits = 0
     organic_samples_bound = 0
     default_organic_kit_used = samples_dir is None and DEFAULT_ORGANIC_KIT_DIR.is_dir()
@@ -440,8 +561,9 @@ def build_hussaini_loopcraft_project(
             pan = float(ch["pan"])
             g_l = math.cos(0.25 * math.pi * (pan + 1.0))
             g_r = math.sin(0.25 * math.pi * (pan + 1.0))
-            for bar_i in range(eff_bars):
-                for s_idx, (step_i, vel) in enumerate(zip(ch["steps"], ch["vel"])):
+            for bar_i, pat_id in enumerate(bar_schedule):
+                p_steps, p_vels = _pattern_channel_steps_and_vels(ch, pat_id, steps_per_bar)
+                for s_idx, (step_i, vel) in enumerate(zip(p_steps, p_vels)):
                     swing_s = eff_swing * 0.18 * step_dur_sec if (step_i % 2 == 1) else 0.0
                     micro_s = 0.0025 * (((bar_i + s_idx) % 3) - 1)
                     t_hit = max(0.0, (bar_i * steps_per_bar + step_i) * step_dur_sec + swing_s + micro_s)
@@ -452,17 +574,40 @@ def build_hussaini_loopcraft_project(
                         mix[i0:i1, 0] += hit_sig[: i1 - i0] * g_l
                         mix[i0:i1, 1] += hit_sig[: i1 - i0] * g_r
                         total_hits += 1
+        if eff_maqam_pad:
+            mix += _synthesize_subtle_modern_maqam_pad(n_total, sr, eff_maqam_key)
+        # Apply exact 180 ms Pre-Nazla Micro-Vacuum dramatic silence at the tail of every Pattern 2 bar (NC127)
+        if include_transitions:
+            vac_samples = int(round((LOOPCRAFT_WAQFA_VACUUM_MS / 1000.0) * sr))
+            ramp_samples = max(1, int(round(0.015 * sr)))
+            for bar_i, pat_id in enumerate(bar_schedule):
+                if pat_id == 2:
+                    bar_end = min(n_total, int(round((bar_i + 1) * bar_dur_sec * sr)))
+                    vac_start = max(0, bar_end - vac_samples)
+                    fade_start = max(0, vac_start - ramp_samples)
+                    if vac_start > fade_start:
+                        mix[fade_start:vac_start] *= np.linspace(1.0, 0.0, vac_start - fade_start)[:, None]
+                    mix[vac_start:bar_end] = 0.0
         if organic_samples_bound > 0:
             render_engine = "organic_harvested_kit_48k_32f"
         _write_wav_float32_or_pcm16(wav_path, sr, mix, bit_depth="32f" if eff_bits_int == 32 else "16")
     else:
-        total_hits = eff_bars * sum(len(c["steps"]) for c in spec["channels"])
+        total_hits = sum(
+            len(_pattern_channel_steps_and_vels(c, pat_id, steps_per_bar)[0])
+            for pat_id in bar_schedule
+            for c in spec["channels"]
+        )
 
     return {
         "skill_version": SKILL_VERSION,
         "pattern_style": style_key,
         "label_ar": spec["label_ar"],
         "is_chest_latm": bool(spec["is_chest_latm"]),
+        "include_transitions": bool(include_transitions),
+        "patterns_count": len(proj_patterns),
+        "transition_waqfa_vacuum_ms": int(LOOPCRAFT_WAQFA_VACUUM_MS) if include_transitions else 0,
+        "maqam_pad_applied": eff_maqam_pad,
+        "maqam_pad_key": eff_maqam_key if eff_maqam_pad else None,
         "bpm": round(eff_bpm, 2),
         "bars": eff_bars,
         "ppq": LOOPCRAFT_PPQ,
@@ -492,6 +637,7 @@ __all__ = [
     "LOOPCRAFT_PPQ",
     "LOOPCRAFT_ROOT_KEY",
     "LOOPCRAFT_STEP_TICKS",
+    "LOOPCRAFT_WAQFA_VACUUM_MS",
     "build_hussaini_loopcraft_project",
     "discover_loopcraft_cli",
 ]

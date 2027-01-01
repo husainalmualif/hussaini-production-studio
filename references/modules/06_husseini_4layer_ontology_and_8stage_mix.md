@@ -1,4 +1,4 @@
-# Module 06 — 4-Layer Husseini Cognitive Ontology, Living Majlis `Talqeen -> Jawab` Arc, `MaqamWorld` Modulations, Dual-Band Bare-Palm Latm & 8-Stage Mixing (`V84.0`)
+# Module 06 — 4-Layer Husseini Cognitive Ontology, Living Majlis `Talqeen -> Jawab` Arc, `MaqamWorld` Modulations, 4-Bus Interlocking EQ & 4-Tier Spatial Reverbs (`V86.0`)
 
 ## 1. Absolute Quality Sovereignty (`NC108` — Zero Cost-Framing, Zero Cheap Substitutes)
 - Every production and studio decision (`Flow Music Lyria 4` generation / `Split stems` / `Open in editor Beta` / `stem_remove` / `lyric_inpaint`, GPU `Demucs htdemucs_ft` neural separation, `SoundCraft v0.21.0+` `32-bit float` DAW mixing, and `LoopCraft` `96-PPQ` organic rhythm arrangement) is governed **exclusively by maximum vocal, acoustic, and emotional fidelity**.
@@ -55,12 +55,17 @@ To prevent stylistic drift or generic prompting, every project resolves strictly
 
 ---
 
-## 5. The 8-Stage Masterwork Studio Mixing Chain & Stem-Synced Visual Direction
-1. **Gain Staging (`-12..-6 dBFS` headroom at `48 kHz / 32-bit float`):** Never feed a hot limited master straight into a second limiter (`SoundCraft maximizer`); trim pre-bus input so dynamic breathing survives intact.
-2. **HPF & Mud Cleanup:** `80–100 Hz` HPF on Radood vocal + dynamic `200–400 Hz` mud dip clearing room for vocal bass & chest-latm.
-3. **`24-EDO` Microtonal Pitch Discipline:** Preserve authentic `E𝄳 / B𝄳` quarter-tones on Saba/Bayati/Husseini/Rast/Sikah with zero `12-TET` snapping.
-4. **Serial Compression:** Fast peak catcher (`2.5:1–3.5:1`) taming Jawab shouts + gentle optical leveler (`1.6:1–2.0:1`) unifying whispered Qarar and climax while preserving `LRA >= 6.0 LU`.
-5. **Throat-Glare Control & Arabic De-Esser:** Dynamic taming around `2.2–3.8 kHz` preserving `2.5–4.0 kHz` diction + `5.5–8.5 kHz` De-Esser (`س، ص، ش، ز`).
-6. **Sidechain Ducking (`4:1–6:1`, `2–4 dB`) & `Mid-Side Reverb EQ`:** Chest-latm sidechains low bass/drone (`2–4 dB`) for clean punch; Radood lead sidechains reverb tail & Ahaat/strings (`2–4 dB`) so lyrics command the center while Hall/Plate space (`Pre-delay 25–45 ms`, `Side HPF 100–400 Hz`) blooms naturally in breath pauses.
-7. **Mawkib Mono Compatibility Check:** Audit mono sum (`lr_phase_correlation >= 0.40`) ensuring choir and chest-latm translate cleanly on outdoor PA horns.
-8. **Dynamic-Preserving `EBU R128` Mastering & Stem-Synced Visuals:** Deliver `48 kHz / 32-bit float` & `24-bit WAV` (`-14 LUFS` Streaming / `-23 LUFS` TV, `-1.0 dBTP`, `LRA >= 5.5 LU`), and sync `FilmCraft` visuals (`24fps`, `180°` shutter, `3.5–6.0s` solemn shots, Arabic Tashkeel calligraphy) directly to chest-latm/timpani beats and Jawab peaks.
+## 5. The 4-Bus Interlocking `32-bit Float` EQ, 4-Tier Spatial Reverb Matrix & `LoopCraft` Transitions (`V86.0` — `NC124–NC127`)
+
+### A) Complementary 4-Bus Spectral Interlocking (`SoundCraft v0.21.0+` True Submix Routing `track.output -> aux_bus_1..4 -> Main`)
+| Bus & Spatial Role | High-Pass (`HPF`) | Mid/Body Sculpting | Presence / Air / Dynamics | Low-Pass (`LPF`) / De-Esser | Dedicated Spatial Reverb Return (`NC124` + Abbey Road `NC125`) |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Bus 1 — Radood Lead** (`Center 0.0`) | **`100 Hz`** (`90–110 Hz`) | **`-2.0 dB @ 300 Hz`** (`250–350 Hz` boxiness) | **`+2.5 dB @ 3.6 kHz`** (`3–5 kHz`) + `+1.0 dB @ 1.55 kHz` + `2.0:1` comp (`15ms/130ms`, `mix 60%`) | **`De-Esser 7.2 kHz`** (`6.5–8 kHz`, `-3 dB`) | **`aux_rev_lead_plate` (`plate_reverb`)**: `Pre-Delay 42 ms` (`35–50`), `Decay 1.6 s` (`1.4–1.8`), `Wet ~15%` (`-16.5 dB`), **`Return EQ 190 Hz – 6 kHz`** |
+| **Bus 2 — Raddada Choir** (`Stereo Width`) | **`140 Hz`** (`130–150 Hz`) | **`-3.0 dB @ 3.5 kHz`** (`3–4 kHz` pocket for Lead) | **`+1.5 dB @ 11 kHz`** (`10–12 kHz` air) + `2.0:1` glue comp (`22ms/160ms`) | Natural open | **`aux_rev_choir_hall` (`room_reverb`)**: `Pre-Delay 20 ms` (`15–25`), `Decay 2.5 s` (`2.2–2.8`), `Send -12.0 dB`, **`Return EQ 200 Hz – 6 kHz`** |
+| **Bus 3 — Chest-Latm & Rhythm** (`Mono`) | **`38 Hz`** (`35–40 Hz`) | **`+2.5 dB @ 75 Hz`** (`65–85 Hz` weight) + **`+2.0 dB @ 260 Hz`** (`220–300 Hz` palm-on-chest phone clarity) | `2.2:1` slow-attack (`30ms/160ms`) low-end punch compressor | **`450 Hz`** (`360–500 Hz` bare-palm `traditional_majlis`) / **`1,800 Hz`** (`modern_studio` Daf/Dammam) | **`aux_rev_latm_room` (`room_reverb`)**: `Pre-Delay 5 ms` (`0–10`), `Decay 0.75 s` (`0.6–0.9`), `Send -18.5 dB`, **`Return EQ 180 Hz – 6 kHz`** (`<180 Hz` 100% dry & mono) |
+| **Bus 4 — Maqam Bed & Ahaat** (`Far Horizon`) | **`160 Hz`** | **`-3.5 dB @ 2.2 kHz, Q=0.75`** (`1–4 kHz` broad `EQ Pocket`) | **Vocal-Triggered Sidechain Ducking** (`-3.2 dB`, `18ms` attack / `25ms` hold / `320ms` release via `automation.set_point` on `aux_bus_solemn_bed`) | **`9,000 Hz`** (`8–10 kHz`) | **`aux_rev_bed_lush` (`room_reverb`)**: `Pre-Delay 0 ms`, `Decay 3.5 s` (`3.0–4.0`), `Wet ~42%` (`-7.5 dB`), **`Return EQ 190 Hz – 6 kHz`** |
+
+### B) Golden Master Bus & Reverb Return Rule (`NC125`) + `LoopCraft` 4-Pattern Transitions (`NC127`)
+- **Golden Abbey Road Reverb Return Filter (`NC125`):** Every Reverb Aux Return inserts `eq_7band` in `slot 0` **pre-reverb** with **`HPF 180–200 Hz`** and **`LPF 6,000 Hz`** (`+ damping: 6000 Hz`), keeping chest-latm punch crystal-clear and preventing harsh `س / ص / ش` sibilant reverb splash.
+- **Master Bus (`32-bit Float` Two-Pass Trim `NC121`):** Sum all 4 submix buses + 4 reverb returns into `-1.0 dBTP` ceiling at `-14.0 LUFS` (`Streaming`) / `-16` (`Apple`) / `-18` (`Hi-Res`) / `-23` (`TV`) while preserving **`LRA 6.0–11.5 LU`** and `0` clipped samples.
+- **`LoopCraft Kit` Transitions & Mode Separation (`NC127`):** `--build-loopcraft-rhythm <style> --include-transitions` generates a 4-pattern `96-PPQ` arrangement (`Mustahal_Main`, `Verse_Narrative`, `Transition_Fill_Waqfa` with escalating preparation hits + **`180 ms` pre-Nazla Micro-Vacuum dramatic silence**, and `Nazla_Climax_Drop`); `--include-maqam-pad` adds a subtle `24-EDO` filtered low pad (`HPF 160 Hz`, `1–4 kHz` pocket, `LPF 9 kHz`) exclusively in `modern_studio` while enforcing `100%` pure human bare-palm chest-latm in `traditional_majlis`.
