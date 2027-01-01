@@ -1,4 +1,4 @@
-# Module 06 — 4-Layer Husseini Cognitive Ontology, `MaqamWorld` Ajnas/Ghammaz Modulations, 4-Layer Acapella & 8-Stage Studio Mixing Architecture (`V83.0`)
+# Module 06 — 4-Layer Husseini Cognitive Ontology, Living Majlis `Talqeen -> Jawab` Arc, `MaqamWorld` Modulations, Dual-Band Bare-Palm Latm & 8-Stage Mixing (`V84.0`)
 
 ## 1. Absolute Quality Sovereignty (`NC108` — Zero Cost-Framing, Zero Cheap Substitutes)
 - Every production and studio decision (`Flow Music Lyria 4` generation / `Split stems` / `Open in editor Beta` / `stem_remove` / `lyric_inpaint`, GPU `Demucs htdemucs_ft` neural separation, `SoundCraft v0.21.0+` `32-bit float` DAW mixing, and `LoopCraft` `96-PPQ` organic rhythm arrangement) is governed **exclusively by maximum vocal, acoustic, and emotional fidelity**.
@@ -12,8 +12,8 @@ To prevent stylistic drift or generic prompting, every project resolves strictly
 2. **Layer 2 — Physical, Vocal-Physiology & Articulation Engine Tokens:** Translates artistic vision into concrete acoustic and vocal-physiology terms understood by `Lyria 4` and `SoundCraft`:
    - **Hussein Sahwan's Vocal Physiology Arc:** Open low and dignified in **Qarar (`Chest Voice`, diaphragmatic breath support)**, ascend gradually through **Mixed Voice (`Wasat`)** into emotional peak **Jawab (`Al-Faz'a / Al-Shahanshahiyyah`)**, and close with a clear **cadential resolution (`Qafla`)** returning naturally into `[Chorus]`. Never open with abrupt screaming.
    - **Abdul-Shaheed Al-Thawr's Mustahal Principle:** Treat `[Chorus]` (`المستهل`) as the structural and emotional anchor ("father of the poem") carrying concise, memorable, rhythmic Arabic phrasing for simultaneous congregation unison.
-   - **5-Part Poetic Dramatic Arc & Symbolism (`تقنية القناع والحضور الذاتي`):** `Prelude/Mawal` ➔ `Mustahal` ➔ `Narrative/Symbolic Verses` (treating water, tents, palms, arrow, banner, Karbala dust as living human symbols & dialogues) ➔ `Kasra / Rhythmic Pivot` ➔ `Nai / Elegiac Finale`.
-   - **Explicit `Lyria 4` Dynamic Progression Cues:** Specify quiet opening, gradual build, dramatic breath pause before climax, and controlled closing fade-out.
+   - **5-Part Living Majlis Dramatic Arc (`NC110` — `Talqeen -> Jawab` Cycle & Symbolism):** `[Intro]` (Hushed Qarar Zannah/Ahaat or Nai prelude) ➔ `[Verse 1]` (**Solo Radood `Talqeen`** intoning the Mustahal intimately in Chest Voice with diaphragmatic breath support, authentic mournful *Bihhah*, microtonal *Urab*, elongated rhyme holds, and minimal/no heavy percussion) ➔ `[Chorus]` (**Massive Simultaneous Unison Congregation `Jawab` + Dual-Band Bare-Palm Chest-Latm Drop**, `+5.5 to +11.0 dB` dramatic lift!) ➔ `[Verse 2..N]` (Narrative/Symbolic verses treating water, tents, palms, arrow, banner, and Karbala dust as living human dialogues with breathing pauses `>= 2.2%`) ➔ `[Bridge]` (`Kasra` rhythmic break + `MaqamWorld` Ghammaz modulation) ➔ `[Chorus]` (Climax congregation unison) ➔ `[Outro]` (`Elegiac Qafla` whisper & closed-lip fade).
+   - **Explicit `Lyria 4` Dynamic Progression & Expressive Phrasing (`NC111`):** Keep native Iraqi `چ` intact (ban legacy `چ -> تش` digraph mangling; heal ambiguous `يبچي/چفك` to `يبكي/كَفّك`), permit tear-tinged *Bihhah* and inter-phrase rests, and separate unwrapped unison `[Chorus]` from optional spatial solo-verse `Ahaat`/keyword echoes.
 3. **Layer 3 — Quantified Prosodic, Acoustic & Mixing Parameters:**
    - **Five Prosodic & Rhythmic Matrices:**
      - **Heavy Slow Latm (`اللطم البطيء الثقيل`):** `3/4` or slow `6/8` · **`55–75 BPM`** (deep elegiac space for microtonal *Urab* & human *Ahaat*).
@@ -21,12 +21,12 @@ To prevent stylistic drift or generic prompting, every project resolves strictly
      - **Nasari Meter (`الوزن النصاري`):** Popular `Abudhiyah`-linked flexible pulpit & narrative Latm · **`65–95 BPM`**.
      - **Muwashah & Wahdat (`الموشح والوحدات`):** `فاعلاتن فاعلاتن فاعلات` / `4/4` · **`85–110 BPM`** (balanced narrative + congregation response).
      - **Disciplined Shoor (`الشور الوقور`):** `2/4` · **`115–145 BPM`** (high youth energy strictly preserving diction clarity and Majlis dignity).
-   - **Measured Masterwork Acoustic Benchmarks (15-Work Stratified Corpus Calibration):**
-     - **Full-Track Dynamic Range (`EBU R128 LRA`):** **`5.9–11.5 LU`** (minimum non-brickwall floor `>= 4.0 LU`, studio target `>= 6.0 LU`; never crush mixes below `2.5 LU`).
-     - **Organic Sub-Chest / Dammam Impact Crest Factor (`50–180 Hz`):** **`10.0–13.0 dB`** (median `11.99 dB` — punchy organic hall impact, never flat continuous sine hum).
-     - **Vocal-Forward Presence (`vf_db`):** Median **`+4.50 dB`** (`+2.4 to +8.6 dB` depending on solo vs orchestral density).
-     - **Stereo Width & Mawkib Mono Translation:** `Side/Mid` ratio **`0.35–0.62`** (median `0.53`), `L/R` phase correlation **`>= 0.45`** (median `0.56`).
-     - **Velvet Spectral Tilt:** `50–180 Hz` `-7.2 dB`, `200–400 Hz` controlled `-8.0 dB`, `2.5–4.0 kHz` presence `-16.2 dB`, `5.5–8.5 kHz` smooth sibilance `-21.9 dB`.
+   - **Measured Reference-Corpus Masterwork Acoustic Benchmarks (`NC112–NC115`):**
+     - **Full-Track Dynamic Range (`EBU R128 LRA`) & Dramatic Lift:** **`6.0–10.5 LU`** (`>= 4.0 LU` non-brickwall floor) with `intro_to_climax_lift_db >= +5.0 dB` (`+2.0 dB` minimum non-flat floor on `>= 90s` Latmiya) and inter-phrase breathing pauses `>= 2.2%` (veto `< 1.6%` when `LRA < 5.2`).
+     - **Dual-Band Bare-Palm Chest-Latm (`55–160 Hz` + `450–1,650 Hz`, `LPF 2400 Hz`):** Preserve BOTH thoracic cavity thud (`55–160 Hz`, keeping sub energy balanced `12%–30%`, never `> 36%` swamp) AND bare-palm skin-on-chest flesh impact (`450–1,650 Hz`, `-2.5 dB @ 260 Hz` mud dip, metallic snare blocked `> 2.8 kHz`) with `10.0–13.0 dB` crest factor.
+     - **Unmuffled Pharyngeal Cry & Vocal-Forward Presence:** Maintain `1.2–3.8 kHz` pharyngeal vocal presence at **`16%–34%`** spectral share (veto `< 11.5%` muffled mixes; never blindly double-cut `2.4–3.8 kHz` when `harsh_vs_warm_db <= -8.5 dB`) and median `vf_db = +4.50 dB`.
+     - **Target-Locked Loudness (`NC113`):** Deliver `48 kHz / 32-bit float` within `target_lufs +/- 0.8 LU` (`-14.0 LUFS` streaming / `-16` Apple / `-18` Hi-Res / `-23` TV, `-1.0 dBTP`); reject weak `<-16.5 LUFS` streaming masters (`NC115`).
+     - **Stereo Width & Mawkib Mono Translation:** `Side/Mid` ratio **`0.35–0.62`**, `L/R` phase correlation **`>= 0.45`**, `bus_shrine_reverb` `260 Hz` HPF (`100–400 Hz` reverb mud cleanup).
 4. **Layer 4 — Hard Conflict Matrix, Global Style Lock & 5-Gate Binary Self-QA:**
    - Lock `Global Consistency Block` (dialect, Maqam + Ghammaz modulation path, tempo meter, vocal register arc, acoustic room space, and 3-color visual palette) across every section and verify 5 binary gates (Timing/Meter, Continuity, Zero Forbidden/Lahwi Leaks, Audio-Visual Sync, Physical Token Readiness) prior to delivery.
 

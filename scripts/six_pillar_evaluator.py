@@ -17,7 +17,7 @@ from scripts.arabic_makharij import (
     validate_mimar_stanza, validate_zuhayri_mawal, verify_historical_narratives,
 )
 from scripts.dsp_mastering import (
-    QUARTER_TONE_EASTERN_MAQAMS, _resolve_audio_input_mono, _write_wav_pcm16,
+    PLATFORM_LUFS_TARGETS, QUARTER_TONE_EASTERN_MAQAMS, _resolve_audio_input_mono, _write_wav_pcm16,
     audit_rendered_audio, butter_filter, estimate_singer_tonic_root_hz,
     extract_reference_audio_profile, measure_vocal_forward_waqar_balance,
     read_wav_any_depth,
@@ -736,6 +736,76 @@ def audit_latmiya_audio_ground_truth(
     }
 
 
+def measure_husseini_dramatic_and_spectral_authenticity(
+    wav_path: str,
+    platform_target: str = "streaming",
+    aud_report: dict = None,
+) -> dict:
+    """Measure reference-calibrated LUFS accuracy, intro-to-climax lift, breath rests & 1.2-3.8 kHz presence (NC115)."""
+    p_key = (platform_target or "streaming").strip().lower()
+    if p_key not in PLATFORM_LUFS_TARGETS:
+        p_key = "streaming"
+    aud = aud_report if aud_report is not None else audit_rendered_audio(wav_path, platform_target=p_key)
+    target_lufs = float(PLATFORM_LUFS_TARGETS[p_key]["target_lufs"])
+    sr, stereo, _, _ = read_wav_any_depth(wav_path, return_stereo=True)
+    mono = np.mean(stereo, axis=1) if stereo.ndim == 2 else stereo.astype(np.float64)
+    dur_sec = float(len(mono)) / max(1.0, float(sr))
+
+    win_1s = max(64, int(sr))
+    n_w = max(1, len(mono) // win_1s)
+    rms_1s = []
+    for i_w in range(n_w):
+        seg = mono[i_w * win_1s : (i_w + 1) * win_1s]
+        val = float(np.sqrt(np.mean(seg ** 2) + 1e-12))
+        if val > 1e-5:
+            rms_1s.append(20.0 * math.log10(val))
+    rms_arr = np.asarray(rms_1s, dtype=np.float64) if rms_1s else np.asarray([-60.0], dtype=np.float64)
+    dyn_p95_p15 = round(float(np.percentile(rms_arr, 95) - np.percentile(rms_arr, 15)), 2)
+    if dur_sec >= 40.0 and len(rms_arr) >= 30:
+        open_rms = float(np.mean(rms_arr[:25]))
+        body_rms = float(np.percentile(rms_arr[25:], 85))
+        intro_lift_db = round(body_rms - open_rms, 2)
+    else:
+        intro_lift_db = 0.0
+
+    f_len = max(64, int(0.2 * sr))
+    n_fr = max(1, len(mono) // f_len)
+    f_rms = np.asarray(
+        [20.0 * math.log10(float(np.sqrt(np.mean(mono[j * f_len : (j + 1) * f_len] ** 2) + 1e-12))) for j in range(n_fr)],
+        dtype=np.float64,
+    )
+    active_med = float(np.percentile(f_rms, 65))
+    breath_pause_pct = round(float(np.mean((f_rms < (active_med - 9.0)) & (f_rms > -65.0)) * 100.0), 2)
+
+    spec_len = min(len(mono), int(90 * sr))
+    spec = np.abs(np.fft.rfft(mono[:spec_len])) ** 2 if spec_len >= 64 else np.ones(2, dtype=np.float64)
+    freqs = np.fft.rfftfreq(max(2, spec_len), d=1.0 / max(1.0, float(sr)))
+    tot_e = float(np.sum(spec[(freqs >= 35.0) & (freqs <= min(12000.0, 0.48 * sr))])) + 1e-12
+
+    def _band_pct(f1: float, f2: float) -> float:
+        hi_f = min(f2, 0.48 * sr)
+        if hi_f <= f1:
+            return 0.0
+        return round(100.0 * float(np.sum(spec[(freqs >= f1) & (freqs < hi_f)])) / tot_e, 2)
+
+    return {
+        "platform_target": p_key,
+        "target_lufs": target_lufs,
+        "integrated_lufs": float(aud["integrated_lufs"]),
+        "lufs_deviation_lu": round(float(aud["integrated_lufs"]) - target_lufs, 2),
+        "lra_lu": float(aud["lra_lu"]),
+        "duration_sec": round(dur_sec, 3),
+        "dyn_p95_p15_db": dyn_p95_p15,
+        "intro_to_climax_lift_db": intro_lift_db,
+        "breath_pause_pct": breath_pause_pct,
+        "band_40_160_sub_pct": _band_pct(40.0, 160.0),
+        "band_160_400_body_pct": _band_pct(160.0, 400.0),
+        "band_400_1200_warmth_pct": _band_pct(400.0, 1200.0),
+        "band_1200_3800_pharyngeal_cry_pct": _band_pct(1200.0, 3800.0),
+        "band_900_10000_broadband_pct": _band_pct(900.0, 10000.0),
+    }
+
+
 def evaluate_six_pillars_hussaini_work(
     wav_path: str,
     poem_text: str = "",
@@ -748,8 +818,9 @@ def evaluate_six_pillars_hussaini_work(
     latmiya_style: str | None = None,
     auto_microscope_065x: bool = True,
     microscope_output_dir: str | None = None,
+    platform_target: str = "streaming",
 ) -> dict:
-    """Genre-Calibrated Comprehensive 6-Pillar Evaluation across all 5 Sacred Genres (48 kHz Lyria 4)."""
+    """Genre-Calibrated Reference-Grounded Zero-Flattery 6-Pillar Evaluation across all 5 Sacred Genres (NC115)."""
     g_key = (genre or "latmiya").strip().lower()
     eff_style = latmiya_style if latmiya_style is not None else style
     st_key = (eff_style or "traditional_majlis").strip().lower()
@@ -758,7 +829,10 @@ def evaluate_six_pillars_hussaini_work(
     cal = GENRE_DSP_CALIBRATION_PROFILES[cal_key]
     eff_bpm = _resolve_default_target_bpm(g_key, st_key, target_bpm)
 
-    aud = audit_rendered_audio(wav_path)
+    aud = audit_rendered_audio(wav_path, platform_target=platform_target)
+    auth = measure_husseini_dramatic_and_spectral_authenticity(
+        wav_path, platform_target=platform_target, aud_report=aud
+    )
     stab = measure_vocal_stability_and_throat_quality(
         wav_path,
         max_wobble_cents=float(cal.get("max_held_note_wobble_cents", 28.0)),
@@ -955,6 +1029,47 @@ def evaluate_six_pillars_hussaini_work(
         p6_ceil = min(p6_ceil, 5.5)
         gate_findings.append(f"mono_or_true_peak_issue (corr={lr_corr}, tp={aud['true_peak_dbtp']})")
 
+    # NC115: Reference-Calibrated Zero-Flattery Authenticity Gates (active on full >=60s real productions)
+    is_broadband = auth["band_900_10000_broadband_pct"] >= 1.5
+    if dur_sec >= 60.0 and is_broadband:
+        tgt_lufs = auth["target_lufs"]
+        meas_lufs = auth["integrated_lufs"]
+        if meas_lufs < tgt_lufs - 2.5 or meas_lufs > tgt_lufs + 4.8:
+            p6_ceil = min(p6_ceil, 6.4)
+            gate_findings.append(
+                f"loudness_outside_release_window (LUFS={meas_lufs:.2f} vs target={tgt_lufs:.1f})"
+            )
+        if g_key in ("latmiya", "nai", "tawashih", "ibtihalat", "muwashah") and auth["band_1200_3800_pharyngeal_cry_pct"] < 11.5:
+            p3_ceil = min(p3_ceil, 6.6)
+            p6_ceil = min(p6_ceil, 6.6)
+            gate_findings.append(
+                f"muffled_pharyngeal_presence_1_2_to_3_8khz ({auth['band_1200_3800_pharyngeal_cry_pct']:.1f}% < 11.5%)"
+            )
+        if g_key == "latmiya" and (eff_bpm or 60.0) <= 95.0 and auth["band_40_160_sub_pct"] > 36.0:
+            p6_ceil = min(p6_ceil, 6.6)
+            gate_findings.append(
+                f"excessive_sub_bass_swamp_40_160hz ({auth['band_40_160_sub_pct']:.1f}% > 36.0%)"
+            )
+        if dur_sec >= 90.0 and g_key == "latmiya":
+            if auth["breath_pause_pct"] < 1.6 and lra < 5.2:
+                p3_ceil = min(p3_ceil, 6.5)
+                p4_ceil = min(p4_ceil, 6.5)
+                gate_findings.append(
+                    f"robotic_nonstop_pacing_crushed_breath_pauses (pause={auth['breath_pause_pct']:.1f}%, LRA={lra:.2f})"
+                )
+            if auth["intro_to_climax_lift_db"] < 2.0:
+                p2_ceil = min(p2_ceil, 6.6)
+                gate_findings.append(
+                    f"flat_opening_missing_talqeen_to_jawab_lift (lift={auth['intro_to_climax_lift_db']:+.2f} dB < +2.0 dB)"
+                )
+        # Earned continuous nuance scoring (eliminates automatic 9.75/10 ceiling inflation on mediocre tracks)
+        if abs(meas_lufs - tgt_lufs) > 1.3 and p6_ceil >= 7.0:
+            p6_ceil = max(7.0, p6_ceil - 0.35)
+        if lra < 5.8 and p6_ceil >= 7.0:
+            p6_ceil = max(7.0, p6_ceil - 0.30)
+        if dur_sec >= 90.0 and g_key == "latmiya" and auth["intro_to_climax_lift_db"] < 4.5 and p2_ceil >= 7.0:
+            p2_ceil = max(7.0, p2_ceil - 0.35)
+
     ceilings = {
         "pillar_1_poetry_and_doctrine": round(p1_ceil, 2),
         "pillar_2_melody_and_maqamat": round(p2_ceil, 2),
@@ -1022,6 +1137,7 @@ def evaluate_six_pillars_hussaini_work(
         "pillars": final_pillars, "artifact_telemetry": art,
         "vocal_stability_telemetry": stab, "vocal_forward_telemetry": vf,
         "synth_wall_telemetry": synth_wall, "ground_truth_telemetry": gt,
+        "authenticity_telemetry": auth,
         "pitch_contour_24edo_telemetry": pitch_contour,
         "microscope_065x": microscope_info,
     }
@@ -1221,6 +1337,7 @@ __all__ = [
     "GENRE_DSP_CALIBRATION_PROFILES", "SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC",
     "audit_latmiya_audio_ground_truth", "detect_piano_and_pop_snare_transients",
     "detect_sustained_synth_pad_and_rush", "evaluate_six_pillars_hussaini_work",
-    "extract_24edo_maqam_pitch_contour", "measure_vocal_stability_and_throat_quality",
+    "extract_24edo_maqam_pitch_contour", "measure_husseini_dramatic_and_spectral_authenticity",
+    "measure_vocal_stability_and_throat_quality",
     "render_phoneme_microscope_065x", "resolve_genre_calibration_key",
 ]

@@ -8,7 +8,14 @@ import shutil
 import subprocess
 
 from scripts import SKILL_VERSION
-from scripts.dsp_mastering import PLATFORM_LUFS_TARGETS, audit_rendered_audio
+from scripts.dsp_mastering import (
+    PLATFORM_LUFS_TARGETS,
+    _write_wav_float32,
+    _write_wav_pcm16,
+    audit_rendered_audio,
+    normalize_lufs_and_true_peak,
+    read_wav_any_depth,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 SOUNDCRAFT_MIN_VERSION = "0.21.0"
@@ -67,7 +74,7 @@ SOUNDCRAFT_FOUR_BUSES = {
         "mono_safe": True,
         "inserts": [
             {"id": "hpf_35hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 35.0, "slope_db_oct": 12},
-            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 220.0, "slope_db_oct": 24},
+            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 2400.0, "slope_db_oct": 18},
         ],
     },
     "bus_solemn_bed": {
@@ -338,8 +345,10 @@ def _build_real_soundcraft_batch(
     eff_bit: str,
     clap_vst3_plugins: list = None,
     ceiling_dbtp: float = -1.0,
+    source_lufs: float = -16.0,
+    target_lufs: float = -14.0,
 ) -> list:
-    """Compile real SoundCraft v0.21.0 8-Stage LRA-safe commands (32f -> gain staging -> EQ/Comp/DeEss -> aux reverb -> transparent ceiling)."""
+    """Compile real SoundCraft v0.21.0 8-Stage LRA-safe & Target-Locked LUFS commands (NC112/NC113)."""
     calls = [
         {"command": "session.new", "params": {"name": f"{stem_name}_{genre}", "sample_rate": 48000, "bit_depth": 24}},
         {"command": "setup.session", "params": {"bit_depth": eff_bit}},
@@ -347,10 +356,23 @@ def _build_real_soundcraft_batch(
     for bus_id in buses:
         calls.append({"command": "mix.new_bus", "params": {"name": bus_id, "format": "stereo"}})
     calls.append({"command": "mix.new_bus", "params": {"name": "bus_shrine_reverb", "format": "stereo"}})
+    # Clean 100-400 Hz reverb mud from shrine aux bus (NC112 — Mid-Side/Aux Reverb Clarity)
+    calls.append(
+        {
+            "command": "mix.insert",
+            "params": {
+                "track": "bus_shrine_reverb",
+                "slot": 0,
+                "plugin": "eq_7band",
+                "params": {"hpf_on": 1.0, "hpf_freq": 260.0, "lpf_on": 1.0, "lpf_freq": 6800.0},
+            },
+        }
+    )
 
     active_tracks = [t for t in tracks if t.get("audio_source_path")]
     is_single_full_mix = len(active_tracks) == 1
     ext_plugins = [str(p).strip() for p in (clap_vst3_plugins or []) if str(p).strip()]
+    base_trim_db = -1.5 if is_single_full_mix else -3.5
 
     for trk in active_tracks:
         t_name = trk["label_ar"]
@@ -362,12 +384,11 @@ def _build_real_soundcraft_batch(
             }
         )
         # Stage 1: Gain Staging Input Trim (prevents hot limiting & preserves 6.0-11.5 LU natural LRA)
-        trim_db = -1.5 if is_single_full_mix else -3.5
-        calls.append({"command": "mix.trim", "params": {"tracks": [t_name], "db": trim_db}})
+        calls.append({"command": "mix.trim", "params": {"tracks": [t_name], "db": base_trim_db}})
 
         slot_idx = 0
         if trk["target_bus"] == "bus_radood_lead":
-            # Stage 2: Subtractive + Velvet Tonal EQ (45 Hz HPF if full mix else 85 Hz, -1.8 dB @ 290 Hz mud, -1.6 dB @ 3.1 kHz glare)
+            # Stage 2: Subtractive Mud Cleanup + Pharyngeal Cry Presence Preservation (NC112 — zero blind 3.1 kHz cut)
             calls.append(
                 {
                     "command": "mix.insert",
@@ -382,12 +403,12 @@ def _build_real_soundcraft_batch(
                             "low_mid_freq": 290.0,
                             "low_mid_gain": -1.8,
                             "low_mid_q": 1.8,
-                            "mid_freq": 1400.0,
-                            "mid_gain": 0.9,
+                            "mid_freq": 1450.0,
+                            "mid_gain": 1.1,
                             "mid_q": 1.2,
-                            "high_mid_freq": 3100.0,
-                            "high_mid_gain": -1.6,
-                            "high_mid_q": 2.2,
+                            "high_mid_freq": 2350.0,
+                            "high_mid_gain": 0.6,
+                            "high_mid_q": 1.6,
                             "high_shelf_freq": 9500.0,
                             "high_shelf_gain": 0.5,
                         },
@@ -431,6 +452,7 @@ def _build_real_soundcraft_batch(
             )
             slot_idx += 1
         elif trk["target_bus"] == "bus_latm_percussion":
+            # Dual-Band Bare-Palm Chest-Latm (NC112): 55-160 Hz thoracic thud + 450-1,650 Hz skin-on-chest impact
             calls.append(
                 {
                     "command": "mix.insert",
@@ -442,9 +464,11 @@ def _build_real_soundcraft_batch(
                             "hpf_on": 1.0,
                             "hpf_freq": 38.0,
                             "lpf_on": 1.0,
-                            "lpf_freq": 1000.0,
-                            "low_mid_freq": 280.0,
+                            "lpf_freq": 2400.0,
+                            "low_mid_freq": 260.0,
                             "low_mid_gain": -2.5,
+                            "mid_freq": 850.0,
+                            "mid_gain": 1.2,
                         },
                     },
                 }
@@ -476,7 +500,9 @@ def _build_real_soundcraft_batch(
             }
         )
 
-    # Stage 8: Master Bus Transparent True-Peak Safety Limiter (threshold=0.0 dB, ceiling=-1.0 dBTP -> zero LRA crush!)
+    # Stage 8: Target-Calibrated Master Limiter (NC113: reaches target_lufs cleanly without brickwall LRA crush)
+    makeup_need = float(target_lufs) - (float(source_lufs) + base_trim_db)
+    max_thresh = round(-min(8.5, max(0.0, makeup_need)), 2)
     calls.append({"command": "track.new", "params": {"kind": "master", "format": "stereo"}})
     calls.append(
         {
@@ -484,7 +510,7 @@ def _build_real_soundcraft_batch(
             "params": {
                 "slot": 0,
                 "plugin": "maximizer",
-                "params": {"threshold": 0.0, "ceiling": round(float(ceiling_dbtp), 2), "release": 120.0},
+                "params": {"threshold": max_thresh, "ceiling": round(float(ceiling_dbtp), 2), "release": 120.0},
             },
         }
     )
@@ -550,7 +576,7 @@ def export_soundcraft_session(
     buses = json.loads(json.dumps(SOUNDCRAFT_FOUR_BUSES))
     buses["bus_latm_percussion"]["enabled"] = not free_meter
     buses["bus_latm_percussion"]["inserts"][1]["cutoff_hz"] = (
-        160.0 if (genre == "latmiya" and latmiya_style == "modern_studio") else 340.0
+        2200.0 if (genre == "latmiya" and latmiya_style == "modern_studio") else 2400.0
     )
     buses["bus_solemn_bed"]["enabled"] = not pure_vocal
     if pure_vocal:
@@ -577,6 +603,8 @@ def export_soundcraft_session(
         eff_bit=eff_bit,
         clap_vst3_plugins=clap_vst3_plugins,
         ceiling_dbtp=ceiling_dbtp,
+        source_lufs=float(aud["integrated_lufs"]),
+        target_lufs=target_lufs,
     )
 
     scscript_lines = [
@@ -624,11 +652,11 @@ def export_soundcraft_session(
         },
         "eight_stage_mix_metadata": {
             "stage_1_gain_staging_trim_db": -1.5 if len([t for t in tracks if t.get("audio_source_path")]) == 1 else -3.5,
-            "stage_2_subtractive_eq": "eq_7band (HPF + -1.8 dB @ 290 Hz mud + -1.6 dB @ 3.1 kHz glare)",
+            "stage_2_subtractive_eq": "eq_7band (HPF + -1.6 dB @ 280 Hz mud + +0.6 dB @ 2.35 kHz pharyngeal clarity; dual-band latm 38-2400 Hz)",
             "stage_3_parallel_comp": "compressor (ratio 1.8:1, threshold -18 dB, mix 55%, sc_hpf 110 Hz)",
             "stage_4_arabic_deesser": "de_esser (6.8 kHz, threshold -24 dB, range 3.5 dB)",
-            "stage_6_shrine_reverb_aux": "bus_shrine_reverb (-20 dB aux send, zero dry double-summing)",
-            "stage_8_transparent_ceiling": f"maximizer (threshold 0.0 dB, ceiling {ceiling_dbtp:.1f} dBTP, release 120 ms)",
+            "stage_6_shrine_reverb_aux": "bus_shrine_reverb (260 Hz HPF + -20 dB aux send, zero dry double-summing)",
+            "stage_8_transparent_ceiling": f"maximizer (target-calibrated to {target_lufs:.1f} LUFS + 32f linear LUFS calibration, ceiling {ceiling_dbtp:.1f} dBTP, release 120 ms)",
         },
         "artcraft_mcp_batch_payload": {
             "app": "soundcraft",
@@ -697,6 +725,24 @@ def execute_soundcraft_session(
         if bounce_path.is_file() and bounce_path.stat().st_size > 44
         else None
     )
+    lufs_calibrated = False
+    target_lufs = float(sess["master_bus"]["target_lufs"])
+    ceiling_dbtp = float(sess["master_bus"]["true_peak_ceiling_dbtp"])
+    if (
+        proc.returncode == 0
+        and bounce_audit is not None
+        and float(bounce_audit["duration_sec"]) >= 3.0
+        and abs(float(bounce_audit["integrated_lufs"]) - target_lufs) > 0.8
+    ):
+        sr_b, st_b, _, _ = read_wav_any_depth(str(bounce_path), return_stereo=True)
+        cal_res = normalize_lufs_and_true_peak(st_b, sr_b, target_lufs=target_lufs, ceiling_dbtp=ceiling_dbtp)
+        cal_st = cal_res[0] if isinstance(cal_res, tuple) else cal_res
+        if sess["bit_depth_code"] == "32f":
+            _write_wav_float32(str(bounce_path), sr_b, cal_st)
+        else:
+            _write_wav_pcm16(str(bounce_path), sr_b, cal_st)
+        bounce_audit = audit_rendered_audio(str(bounce_path), platform_target=platform_target)
+        lufs_calibrated = True
     return {
         "skill_version": SKILL_VERSION,
         "executed_headless": proc.returncode == 0 and bounce_path.is_file(),
@@ -707,6 +753,7 @@ def execute_soundcraft_session(
         "bounced_wav_exists": bounce_path.is_file(),
         "bounced_wav_path": str(bounce_path),
         "bounced_bit_depth": sess["bit_depth"],
+        "lufs_target_calibrated": lufs_calibrated,
         "bounced_audio_audit": bounce_audit,
         "stdout_tail": (proc.stdout or "")[-600:],
         "stderr_tail": (proc.stderr or "")[-400:],

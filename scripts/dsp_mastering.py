@@ -244,6 +244,24 @@ def _write_wav_pcm16(output_path, sample_rate, stereo_float):
         wav_out.writeframes(pcm16.tobytes())  # pylint: disable=no-member
 
 
+def _write_wav_float32(output_path, sample_rate, stereo_float):
+    """Write a float64 [-1, 1] stereo/mono array cleanly to IEEE 32-bit Float stereo RIFF/WAVE."""
+    clipped = np.clip(np.asarray(stereo_float, dtype=np.float64), -1.0, 1.0)
+    if clipped.ndim == 1:
+        clipped = np.column_stack((clipped, clipped))
+    f32 = clipped[:, :2].astype("<f4")
+    raw_bytes = f32.tobytes()
+    n_ch = int(f32.shape[1])
+    sr_i = int(sample_rate)
+    byte_rate = sr_i * n_ch * 4
+    block_align = n_ch * 4
+    fmt_chunk = struct.pack("<HHIIHH", 3, n_ch, sr_i, byte_rate, block_align, 32)
+    with open(output_path, "wb") as fh_out:
+        fh_out.write(b"RIFF" + struct.pack("<I", 4 + 8 + len(fmt_chunk) + 8 + len(raw_bytes)) + b"WAVE")
+        fh_out.write(b"fmt " + struct.pack("<I", len(fmt_chunk)) + fmt_chunk)
+        fh_out.write(b"data" + struct.pack("<I", len(raw_bytes)) + raw_bytes)
+
+
 def _decode_audio_with_ffmpeg(input_path, return_stereo=False, target_sr=48000):
     """Decode compressed audio (.mp3/.m4a/.ogg/.flac) natively at 48 kHz via FFmpeg."""
     ffmpeg_bin = shutil.which("ffmpeg")
@@ -1876,9 +1894,16 @@ def apply_eight_stage_husseini_mix_chain(
     )
     side_s6 = side_hpf * side_duck
 
-    # Stage 7: Harmonic Glue & 2.4-3.8 kHz Neural Harshness Guard
+    # Stage 7: Harmonic Glue & Conditional 2.4-3.8 kHz Glare Guard (NC112: preserve 1.2-3.8 kHz pharyngeal cry)
     rebuilt = np.column_stack((mid_s5 + side_s6, mid_s5 - side_s6))
-    tamed = apply_lyria_harshness_tamer_2_4khz(rebuilt, sample_rate, max_cut_db=2.6)
+    warm_rms = float(np.sqrt(np.mean(butter_filter(mid_s5, [180.0, min(700.0, 0.42 * sample_rate)], sample_rate, btype="band") ** 2))) + 1e-9
+    glare_rms = float(np.sqrt(np.mean(butter_filter(mid_s5, [min(2200.0, 0.35 * sample_rate), min(4200.0, 0.45 * sample_rate)], sample_rate, btype="band") ** 2))) + 1e-9
+    harsh_vs_warm_db = 20.0 * math.log10(glare_rms / warm_rms)
+    tamed = (
+        apply_lyria_harshness_tamer_2_4khz(rebuilt, sample_rate, max_cut_db=2.2)
+        if harsh_vs_warm_db > -8.5
+        else rebuilt
+    )
     glued = apply_master_glue_compressor(
         np.column_stack((tape_saturate(tamed[:, 0], drive=1.06), tape_saturate(tamed[:, 1], drive=1.06))),
         ratio=1.28,
@@ -1978,7 +2003,11 @@ def harvest_organic_percussion_kit(
         seg = mono_drums[i0:i1].astype(np.float64)
         if seg.size < int(0.08 * sr):
             continue
-        seg = butter_filter(seg, [38.0, 360.0], sr, btype="band", order=2)
+        # Dual-Band Bare-Palm Chest-Latm (NC112): preserve 55-160 Hz thoracic thud + 450-1,650 Hz palm-on-chest flesh transient
+        seg = butter_filter(seg, [38.0, min(2400.0, 0.44 * sr)], sr, btype="band", order=2)
+        if 260.0 < 0.44 * sr:
+            b_hm, a_hm = iirnotch(260.0, 1.8, sr)
+            seg = 0.78 * seg + 0.22 * lfilter(b_hm, a_hm, seg)
         if seg.size > fade_n:
             seg[-fade_n:] *= fade_curve
         pk = float(np.max(np.abs(seg))) + 1e-12
@@ -3217,6 +3246,7 @@ __all__ = [
     "_extract_24edo_maqam_profile",
     "_fast_boxcar_mean",
     "_resolve_audio_input_mono",
+    "_write_wav_float32",
     "_write_wav_pcm16",
     "apply_arabic_deesser",
     "apply_dramatic_audio_drop",

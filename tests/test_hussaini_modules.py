@@ -183,7 +183,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V83.0 HUSSEINI-MASTERY-ARCHITECTURE"
+    assert ver_text == "V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -445,7 +445,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V83.0 HUSSEINI-MASTERY-ARCHITECTURE" in proc.stdout
+        assert "V84.0 HUSSEINI-LIVING-MAJLIS-ARCHITECTURE" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -2255,3 +2255,161 @@ def test_v83_husseini_mastery_architecture_ontology_8stage_lra_and_organic_kits(
     assert hds.main(["--harvest-organic-percussion-kit", str(wav_lra), "--scratch-dir", str(tmp_path / "kit_cli")]) == 0
     monkeypatch.undo()
     assert json.loads(capsys.readouterr().out)["hits_harvested_count"] >= 1
+
+
+def test_v84_living_majlis_talqeen_jawab_dualband_latm_32f_lufs_and_zero_flattery_qa(tmp_path, monkeypatch, capsys):
+    """V84 Living Majlis: Talqeen->Jawab arc, 55-145 BPM matrices, Bug Fixes A/B, dual-band latm, 32f LUFS & NC115 QA."""
+    # 1. NC110: Default Living Majlis Talqeen->Jawab 5-part arc on Arabic [المستهل] poem vs explicit direct_chorus
+    ar_poem = (
+        "[المستهل]\n"
+        "يا حسين بضمايرنا .. هواك أبد ما يغيب\n"
+        "دمع العيون يجري .. والجرح ما يطيب\n"
+        "[النزلة 1]\n"
+        "على باب المأتم ضلوعي تنادي\n"
+        "وشوق الحرم يسري بكل فؤادي\n"
+    )
+    pkg_tj = hds.build_omni_sacred_vocal_package(
+        ar_poem, genre="latmiya", latmiya_style="modern_studio", dialect="iraqi", bpm=62
+    )
+    assert pkg_tj["mustahal_mode"] == "talqeen_jawab"
+    assert pkg_tj["primary_compose_ready"]["structure"].startswith("[Intro] -> [Verse 1] -> [Chorus]")
+    secs_tj = pkg_tj["secondary_json_ready"]["sections"]
+    assert secs_tj[0]["canonical_lyria_tag"] == "[Verse 1]"
+    assert secs_tj[1]["canonical_lyria_tag"] == "[Chorus]"
+    assert "Talqeen" in secs_tj[0]["performer"]
+
+    pkg_dc = hds.build_omni_sacred_vocal_package(
+        ar_poem, genre="latmiya", latmiya_style="modern_studio", dialect="iraqi", bpm=62, mustahal_mode="direct_chorus"
+    )
+    assert pkg_dc["mustahal_mode"] == "direct_chorus"
+    assert pkg_dc["primary_compose_ready"]["structure"].startswith("[Intro] -> [Chorus]")
+
+    # CLI smoke for --mustahal-mode
+    assert hds.main([
+        "--build-lyria4-song-plan",
+        ar_poem,
+        "--genre",
+        "latmiya",
+        "--latmiya-style",
+        "modern_studio",
+        "--mustahal-mode",
+        "talqeen_jawab",
+        "--bpm",
+        "88",
+    ]) == 0
+    cli_sp = json.loads(capsys.readouterr().out)
+    assert cli_sp["mustahal_mode"] == "talqeen_jawab" and cli_sp["bpm"] == 88
+
+    # 2. NC114: 5 Research-Guide Prosodic Matrices & 55-145 BPM unlocked in modern_studio
+    assert hds.resolve_husseini_rhythm_matrix(62)["matrix_key"] == "heavy_slow"
+    assert hds.resolve_husseini_rhythm_matrix(88, meter_hint="faizi")["matrix_key"] == "faizi"
+    assert hds.resolve_husseini_rhythm_matrix(98)["matrix_key"] == "muwashah_wahdat_bandariyah"
+    assert hds.resolve_husseini_rhythm_matrix(128)["matrix_key"] == "disciplined_shoor"
+    shoor_pkg = hds.build_omni_sacred_vocal_package(
+        ar_poem, genre="latmiya", latmiya_style="modern_studio", dialect="iraqi", bpm=128
+    )
+    assert shoor_pkg["bpm"] == 128
+    assert shoor_pkg["rhythm_matrix"]["matrix_key"] == "disciplined_shoor"
+
+    # 3. Bug Fix A: format_clean_lyrics_for_lyria4 never rewrites چ -> تش & audit detects ch_tsh_digraph_traps
+    ch_line = "يبچي الگلب وبچفك السيف"
+    cleaned = hds.format_clean_lyrics_for_lyria4(ch_line, dialect="iraqi")
+    assert "تش" not in cleaned["clean_lyria4_lyrics"]
+    mk_audit = hds.audit_iraqi_makharij_and_dialect(ch_line)
+    assert mk_audit["ch_tsh_digraph_traps"]
+
+    # 4. Bug Fix B: WAVE_FORMAT_EXTENSIBLE (0xFFFE) 32-bit Float WAV works in _probe_wav_duration_for_lyrics & validate_instrumental_audio_reference
+    sr = 48000
+    t_4 = np.arange(4 * sr, dtype=np.float64) / float(sr)
+    sig_32f = (0.18 * np.sin(2.0 * np.pi * 88.0 * t_4)).astype("<f4")
+    raw_32f = np.column_stack((sig_32f, sig_32f)).tobytes()
+    subfmt_float = struct.pack("<H", 3) + b"\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71"
+    fmt_ext = struct.pack("<HHIIHH", 0xFFFE, 2, sr, sr * 8, 8, 32) + struct.pack("<HHI", 22, 32, 3) + subfmt_float
+    ext_32f_wav = tmp_path / "ext_v84_32f.wav"
+    with open(ext_32f_wav, "wb") as fh_w:
+        fh_w.write(b"RIFF" + struct.pack("<I", 4 + 8 + len(fmt_ext) + 8 + len(raw_32f)) + b"WAVE")
+        fh_w.write(b"fmt " + struct.pack("<I", len(fmt_ext)) + fmt_ext)
+        fh_w.write(b"data" + struct.pack("<I", len(raw_32f)) + raw_32f)
+
+    ref_chk = hds.validate_instrumental_audio_reference(str(ext_32f_wav))
+    assert ref_chk["valid_window"] is True and abs(ref_chk["duration_sec"] - 4.0) < 0.05
+    timed_32f = hds.export_timed_lyrics_manifest(ar_poem, str(ext_32f_wav), output_dir=str(tmp_path / "timed_32f"))
+    assert abs(timed_32f["total_duration_sec"] - 4.0) < 0.05
+
+    # 5. NC112 & NC113: SoundCraft 2400 Hz dual-band latm, unmuffled vocal clarity, 260 Hz reverb HPF & 32f LUFS target calibration
+    sess_v84 = scb.export_soundcraft_session(
+        str(ext_32f_wav),
+        genre="latmiya",
+        latmiya_style="modern_studio",
+        output_session_path=str(tmp_path / "sc_v84" / "sess.json"),
+        bit_depth="32f",
+    )
+    assert sess_v84["buses"]["bus_latm_percussion"]["inserts"][1]["cutoff_hz"] >= 2200.0
+    assert "260 Hz HPF" in sess_v84["eight_stage_mix_metadata"]["stage_6_shrine_reverb_aux"]
+    scscript_v84 = Path(sess_v84["scscript_path"]).read_text(encoding="utf-8")
+    assert '"hpf_freq": 260.0' in scscript_v84
+    assert '"high_mid_gain": -1.6' not in scscript_v84
+    assert '"high_mid_gain": 0.6' in scscript_v84
+
+    # Mock SoundCraft bouncing a quiet -22 LUFS 32-bit float file -> NC113 auto-calibrates linearly to -14.0 +/- 0.8 LUFS in 32f!
+    quiet_sig = (0.04 * np.sin(2.0 * np.pi * 220.0 * t_4)).astype(np.float32)
+
+    def _fake_quiet_sc_run(cmd, capture_output=True, text=True, check=False):
+        _ = (capture_output, text, check)
+        for ln in Path(cmd[2]).read_text(encoding="utf-8").splitlines():
+            if ln.startswith("session.save "):
+                Path(json.loads(ln.split(" ", 1)[1])["path"]).write_text('{"version":1}', encoding="utf-8")
+            elif ln.startswith("file.bounce_mix "):
+                _write_float32_wav(
+                    Path(json.loads(ln.split(" ", 1)[1])["path"]),
+                    sr,
+                    np.column_stack((quiet_sig, quiet_sig)),
+                )
+        return types.SimpleNamespace(returncode=0, stdout='{"bit_depth":"Float32"}', stderr="")
+
+    monkeypatch.setattr(scb, "discover_soundcraft_cli", lambda cli_path=None: "soundcraft-cli")
+    monkeypatch.setattr(subprocess, "run", _fake_quiet_sc_run)
+    cal_exec = scb.execute_soundcraft_session(
+        str(ext_32f_wav), genre="latmiya", latmiya_style="modern_studio", platform_target="streaming", output_dir=str(tmp_path / "sc_cal"), bit_depth="32f"
+    )
+    monkeypatch.undo()
+    assert cal_exec["executed_headless"] is True
+    assert cal_exec["lufs_target_calibrated"] is True
+    assert abs(cal_exec["bounced_audio_audit"]["integrated_lufs"] - (-14.0)) <= 0.8
+    assert dm.read_wav_any_depth(cal_exec["bounced_wav_path"])[3] == "32-bit Float"
+
+    # 6. NC115: Zero-Flattery Reference-Calibrated 6-Pillar Evaluator vetoes a 95s quiet, muffled, sub-swamped, flat mix!
+    rng = np.random.default_rng(84)
+    n_95 = 95 * sr
+    t_95 = np.arange(n_95, dtype=np.float64) / float(sr)
+    # Build a constant quiet (-20 LUFS) sub-heavy (85 Hz) mix with tiny 2 kHz broadband presence (5%) and zero lift/pauses
+    sub_swamp = 0.055 * np.sin(2.0 * np.pi * 85.0 * t_95)
+    body_hum = 0.032 * np.sin(2.0 * np.pi * 240.0 * t_95)
+    weak_broad = dm.butter_filter(rng.normal(0.0, 0.040, n_95), [1300.0, 3200.0], sr, btype="band", order=2)
+    muffled_sig = sub_swamp + body_hum + weak_broad
+    muffled_wav = tmp_path / "v83_muffled_flat_95s.wav"
+    _write_pcm16_wav(muffled_wav, sr, np.column_stack((muffled_sig, muffled_sig)))
+
+    auth_m = hds.measure_husseini_dramatic_and_spectral_authenticity(str(muffled_wav), platform_target="streaming")
+    assert auth_m["integrated_lufs"] < -17.0
+    assert auth_m["band_40_160_sub_pct"] > 36.0
+    assert auth_m["band_1200_3800_pharyngeal_cry_pct"] < 11.5
+    assert auth_m["band_900_10000_broadband_pct"] >= 1.5
+
+    ev_muffled = spe.evaluate_six_pillars_hussaini_work(
+        str(muffled_wav),
+        genre="latmiya",
+        style="modern_studio",
+        expected_maqam="lami",
+        target_bpm=60.0,
+        auto_microscope_065x=False,
+        platform_target="streaming",
+    )
+    assert ev_muffled["veto_triggered"] is True
+    assert ev_muffled["overall_six_pillar_score_10"] <= 6.9
+    assert ev_muffled["verdict"] == "REJECTED_DO_NOT_REPLACE_OR_EXTEND"
+    findings_blob = " ".join(ev_muffled["gate_findings"])
+    assert "loudness_outside_release_window" in findings_blob
+    assert "muffled_pharyngeal_presence_1_2_to_3_8khz" in findings_blob
+    assert "excessive_sub_bass_swamp_40_160hz" in findings_blob
+    assert "flat_opening_missing_talqeen_to_jawab_lift" in findings_blob

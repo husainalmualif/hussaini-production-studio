@@ -96,6 +96,7 @@ from scripts.sacred_genres import (
     get_maqam_modulation_blueprint,
     load_constitution, log_generation_session, plan_poem_extend_stages,
     plan_staged_word_budget, recommend_tor_and_rhythm_for_poem,
+    resolve_husseini_rhythm_matrix,
     select_melodic_fingerprint, validate_maqam_orchestration_compatibility,
     validate_spectral_occupancy,
 )
@@ -107,7 +108,8 @@ from scripts.six_pillar_evaluator import (
     GENRE_DSP_CALIBRATION_PROFILES, SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC,
     audit_latmiya_audio_ground_truth, detect_piano_and_pop_snare_transients,
     detect_sustained_synth_pad_and_rush, evaluate_six_pillars_hussaini_work,
-    extract_24edo_maqam_pitch_contour, measure_vocal_stability_and_throat_quality,
+    extract_24edo_maqam_pitch_contour, measure_husseini_dramatic_and_spectral_authenticity,
+    measure_vocal_stability_and_throat_quality,
     render_phoneme_microscope_065x, resolve_genre_calibration_key,
 )
 from scripts.soundcraft_bridge import (
@@ -189,6 +191,12 @@ def parse_args(argv=None):
         default="traditional_majlis",
         choices=["traditional_majlis", "modern_studio", "both"],
         help="Select Traditional Karbalaei Majlis or Contemporary Modern Studio Latmiya style",
+    )
+    parser.add_argument(
+        "--mustahal-mode",
+        default="auto",
+        choices=["auto", "talqeen_jawab", "direct_chorus"],
+        help="Mustahal opening mode for Latmiya Song Plans (auto -> talqeen_jawab for Arabic poems, or direct_chorus)",
     )
     parser.add_argument(
         "--style",
@@ -430,6 +438,7 @@ def _dispatch_poetry_and_package(args, eff_bpm):
             bpm=eff_bpm,
             latmiya_style=args.latmiya_style,
             nasheed_style=args.nasheed_style,
+            mustahal_mode=args.mustahal_mode,
         )
     elif args.build_lyria4_song_plan is not None:
         out = build_lyria4_5min_full_song_plan(
@@ -440,6 +449,7 @@ def _dispatch_poetry_and_package(args, eff_bpm):
             latmiya_style=args.latmiya_style,
             genre=args.genre or "latmiya",
             nasheed_style=args.nasheed_style,
+            mustahal_mode=args.mustahal_mode,
         )
     elif args.build_session_bootstrap is not None:
         out = build_session_bootstrap_json(
@@ -537,6 +547,7 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
             expected_maqam=args.maqam_drone,
             target_bpm=args.bpm,
             microscope_output_dir=args.scratch_dir,
+            platform_target=args.platform_target,
         )
     elif args.extract_profile is not None:
         out = extract_reference_audio_profile(args.extract_profile)
@@ -799,7 +810,8 @@ __all__ = [
     "get_skill_version", "harvest_organic_percussion_kit", "heal_nc21_short_clause_pauses", "lint_poem",
     "load_constitution", "load_dotenv_if_present", "load_session_state",
     "load_soundcraft_mcp_config", "log_generation_session", "main",
-    "mashup_two_atwar_tracks", "master_lyria_studio_latmiya", "measure_ebu_r128_loudness", "measure_vocal_forward_waqar_balance",
+    "mashup_two_atwar_tracks", "master_lyria_studio_latmiya", "measure_ebu_r128_loudness",
+    "measure_husseini_dramatic_and_spectral_authenticity", "measure_vocal_forward_waqar_balance",
     "measure_vocal_stability_and_throat_quality", "normalize_daad_dhaa_homographs", "normalize_demonstrative_hal",
     "normalize_iraqi_orthographic_gaf", "normalize_lufs_and_true_peak", "parse_args",
     "plan_lyria4_coproduction_edit", "plan_lyria4_edit", "plan_poem_extend_stages",
@@ -807,7 +819,7 @@ __all__ = [
     "recommend_tor_and_rhythm_for_poem", "reinforce_husseiniya_chest_latm",
     "remix_archive_radood_vocal", "render_lyric_preview_video",
     "render_phoneme_microscope_065x", "repair_word_initial_sukun_and_diphthongs",
-    "resolve_dialectal_and_prosodic_tanween", "resolve_genre_calibration_key",
+    "resolve_dialectal_and_prosodic_tanween", "resolve_genre_calibration_key", "resolve_husseini_rhythm_matrix",
     "restore_outdoor_majlis_recording", "route_quality_first_studio_plan", "route_surgical_rescue_plan", "sanitize_poem_decorations", "save_session_state",
     "segment_arabic_prosodic_syllables", "select_melodic_fingerprint", "shape_token_morphologically",
     "shape_unseen_corpus_tokens", "shape_words_by_boundary", "split_long_lines_for_steady_pacing",

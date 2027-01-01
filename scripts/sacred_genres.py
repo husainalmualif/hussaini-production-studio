@@ -1177,6 +1177,59 @@ def get_flowmusic_custom_instructions(
     return result
 
 
+def resolve_husseini_rhythm_matrix(bpm: float | None = None, meter_hint: str = None) -> dict:
+    """Map metered Latmiya BPM (54-145 BPM) or meter hint to one of the 5 Research-Guide Table 1 matrices (NC114)."""
+    hint = (meter_hint or "").strip().lower()
+    if bpm is None or float(bpm) <= 0.0:
+        return {
+            "matrix_key": "free_rubato_minbar",
+            "label_ar": "إرسال منبري حرّ الوزن (Free-Meter Rubato)",
+            "time_signature": "rubato",
+            "bpm_range": None,
+            "prompt_cue_ar": "أداء منبري مرسل حرّ الوزن بلا إيقاع منتظم مع وقفات تنفس درامية وعُرب شرقية ممتدة",
+        }
+    val = float(bpm)
+    if hint == "faizi" or (hint == "" and 72.0 <= val <= 84.0 and abs(val - 78.0) <= 6.0):
+        return {
+            "matrix_key": "faizi",
+            "label_ar": "الوزن الفائزي التراثي (3/4 ثلاثي)",
+            "time_signature": "3/4",
+            "bpm_range": [72, 102],
+            "prompt_cue_ar": "إيقاع فائزي ثلاثي تراثي رصين (3/4) يجمع بين الدكّة الصدرية العميقة ونقرة الكفّ الطبيعية بمساحة للعُرب الشرقية",
+        }
+    if hint == "nasari" or (hint == "" and 66.0 <= val <= 71.9):
+        return {
+            "matrix_key": "nasari",
+            "label_ar": "الوزن النصاري السردي",
+            "time_signature": "4/4",
+            "bpm_range": [65, 95],
+            "prompt_cue_ar": "إيقاع نصاري وجداني سردي مرن يحتضن التحول بين النعي واللطم بوقفات تنفّس درامية واضحة",
+        }
+    if hint in ("shoor", "disciplined_shoor") or val >= 115.0:
+        return {
+            "matrix_key": "disciplined_shoor",
+            "label_ar": "الإيقاع السريع / الشور الحسيني المنضبط (2/4)",
+            "time_signature": "2/4",
+            "bpm_range": [115, 145],
+            "prompt_cue_ar": "إيقاع شور حسيني موكبي منضبط (2/4) بطاقة انفعالية جماعية متماسكة مع الحفاظ الصارم على وقار المجلس ووضوح مخارج الحروف",
+        }
+    if hint in ("muwashah", "wahdat", "bandariyah", "muwashah_wahdat_bandariyah") or val >= 85.0:
+        return {
+            "matrix_key": "muwashah_wahdat_bandariyah",
+            "label_ar": "الموشح والوحدات والبندرية الموكبية (4/4 و 6/8)",
+            "time_signature": "4/4 or 6/8",
+            "bpm_range": [85, 114],
+            "prompt_cue_ar": "إيقاع موكبي وحدات/بندرية متماسك (4/4 أو 6/8) يوازن بين السرد الشعري القوي وترديد الجمهور المهيب مع مدود قوافٍ شجية",
+        }
+    return {
+        "matrix_key": "heavy_slow",
+        "label_ar": "اللطم البطيء الثقيل (3/4 أو 6/8 بطيء)",
+        "time_signature": "3/4 or slow 6/8",
+        "bpm_range": [55, 75],
+        "prompt_cue_ar": "لطم بطيء ثقيل فجائعي بوقفات ممتدة تمنح مساحة واسعة للعُرب الصوتية والمدود البكائية والآهات البشرية",
+    }
+
+
 def build_lyria4_arabic_positive_prompts(
     genre: str = "latmiya",
     dialect: str = "iraqi",
@@ -1243,49 +1296,54 @@ def build_lyria4_arabic_positive_prompts(
     )
 
     if g_key == "latmiya" and st_key == "modern_studio":
-        bpm_val = max(56, eff_bpm or 60)
+        bpm_val = max(55, min(145, eff_bpm or 60))
+        r_mat = resolve_husseini_rhythm_matrix(bpm_val)
         base_ar = (
-            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين نبض لطم الصدر البشري العميق وخلفية موسيقية حزينة وقورة — "
-            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية ونطق دقيق، تبدأ بهدوء خاشع مع تنفّس قصير ثم تتدرج بوقار "
-            f"عبر {mq_cue} من قرار دافئ حميمي في النزلات إلى انكسار نعي هامس دامع في الكسرة وذروة وجدانية جماعية في الجواب خلال "
-            f"المستهل، مع مرافقة موسيقية حزينة وقورة (legato cello and low bowed strings, mournful breathy ney, subtle atmospheric "
-            f"dark harmonic bed, organic deep bare-palm chest-latm thud) بسرعة {bpm_val} BPM، بصوت رادود باريتون دافئ جهوري مهيمن "
-            "بوضوح في المقدمة المركزية (Male Baritone lead vocal) بثبات طبقة راسخ وتنفس حجابي متزن وبلا صراخ حاد، مع ترديد ردّادة "
-            "رجالية متزامنة 100% بصوت واحد في جميع مقاطع المستهل بما فيها المستهل الختامي دون أي صيحات إيكو متأخرة، وصدى قبة حسينية "
-            "متسعة بمدى ديناميكي حي يتنفس (6-10 LU) وتنتهي بهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام؛ avoid upbeat "
-            f"dance grooves, fast club tempo, commercial pop backbeats, commercial pop styling, or autotune phrasing. المدة المستهدفة: "
-            f"{target_duration_str}. Structure: {structure_outline}"
+            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين لطم الصدر البشري الحي ثنائي النطاق وخلفية موسيقية حزينة وقورة — "
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية وحضور صوتي ناصع في مقدمة المزيج، على {r_mat['prompt_cue_ar']} "
+            f"بسرعة {bpm_val} BPM، وفق القوس الدرامي الخماسي للمجلس الحي عبر {mq_cue}: تبدأ بتمهيد هادئ ثم تلقين فردي دافئ حميمي من الرادود "
+            f"للمستهل في طبقة القرار الصدري بالتنفس الحجابي وبحّة الشجن الصادق والعُرب الشرقية ومدّ القوافي ووقفات تنفّس واضحة بلا إيقاع ثقيل، "
+            f"ثم ينزل لطم الصدر الجماعي (دكّة صدر عميقة مع نقرة كفّ بشرية طبيعية في فضاء المجلس بلا تصفيق حاد) وجواب الردّادة المتحد في [Chorus]، "
+            f"مع مرافقة موسيقية حزينة وقورة (legato cello and low bowed strings, mournful breathy ney, subtle atmospheric dark harmonic bed, "
+            f"organic bare-palm chest-latm) بصوت رادود باريتون دافئ جهوري مهيمن بوضوح في المقدمة المركزية (Male Baritone lead vocal) "
+            "يتدرج من القرار إلى الوسط فكسر إيقاعي وتحويل مقامي عبر جنس الغمّاز في [Bridge] فذروة الجواب الجماعي المتزامن 100% بصوت واحد "
+            "في جميع مقاطع [Chorus] دون تداخل كانون متأخر، وصدى قبة حسينية متسعة بمدى ديناميكي حي يتنفس (6-10 LU) وتنتهي بقفلة نعي خاشعة "
+            "وهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام؛ avoid upbeat dance grooves, fast club tempo, commercial pop backbeats, "
+            f"commercial pop styling, or autotune phrasing. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
-            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين نبض لطم الصدر البشري العميق بسرعة {bpm_val} BPM "
-            f"وخلفية موسيقية حزينة وقورة على قرار مقام {mq_ar} في هذا المرجع الصوتي — تُؤدَّى {dialect_ar} بمخارج حروف "
-            f"عربية صافية عبر {mq_cue} (legato cello and low bowed strings, mournful breathy ney, subtle atmospheric dark "
-            "harmonic bed, organic deep bare-palm chest-latm thud) بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone "
-            "lead vocal) مع ترديد ردّادة رجالية متزامنة 100% بصوت واحد في جميع مقاطع المستهل دون أي صيحات إيكو متأخرة، وختام همهمة "
-            "شفاه مطبقة مغلقة الفم تتلاشى للصمت التام؛ avoid upbeat dance grooves, commercial pop backbeats, or commercial pop "
-            f"styling. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين لطم الصدر البشري الحي ({bpm_val} BPM، {r_mat['label_ar']}) "
+            f"وخلفية موسيقية حزينة وقورة على قرار مقام {mq_ar} في هذا المرجع الصوتي — تُؤدَّى {dialect_ar} بمخارج حروف عربية صافية "
+            f"وحضور حلقي دافئ عبر {mq_cue} مع تلقين فردي خاشع في القرار بالتنفس الحجابي وبحّة الشجن والعُرب الشرقية ووقفات تنفّس درامية "
+            "(legato cello and low bowed strings, mournful breathy ney, subtle atmospheric dark harmonic bed, organic bare-palm chest-latm) "
+            "بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) وترديد ردّادة رجالية متزامنة 100% بصوت واحد في "
+            "جميع مقاطع [Chorus] دون تداخل كانون متأخر، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام؛ avoid upbeat dance grooves, "
+            f"commercial pop backbeats, or commercial pop styling. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key == "latmiya":
-        bpm_val = max(54, eff_bpm or 58)
+        bpm_val = max(54, min(145, eff_bpm or 58))
+        r_mat = resolve_husseini_rhythm_matrix(bpm_val)
         base_ar = (
             f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
-            f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع تقتصر كلياً على الحناجر البشرية ونبض لطم الصدور باليد حصراً، "
-            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية واضحة ونطق أصيل متقن، تبدأ بتمهيد هادئ وزنة بشرية خاشعة ثم تتدرج "
-            f"عبر {mq_cue} من طبقة القرار الدافئة في النزلات إلى وقفة تنفّس قصيرة فمستهل جماعي مهيب في الجواب وانكسار نعي هامس "
-            f"في الكسرة، على نبض لطم صدر بشري عميق ومكتوم باليد منخفض التردد بلا تصفيق كفوف حاد وبلا نقرات عالية التردد فقط "
-            f"بسرعة {bpm_val} BPM، بصوت رادود باريتون دافئ جهوري راسخ الطبقة في المقدمة المركزية (Male Baritone lead vocal) بلا صراخ حاد، "
-            "مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع المستهل بما فيها المستهل الختامي دون "
-            "أي صيحات إيكو متأخرة أو تداخل خلفي، وزَنّة قرار بشرية هادئة بالحناجر فقط، وصدى قبة حسينية كربلائية واسعة بمدى ديناميكي "
-            f"طبيعي رحب، وتنتهي بهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام بلا كلمات مضافة. المدة المستهدفة: {target_duration_str}. "
-            f"Structure: {structure_outline}"
+            f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع تقتصر كلياً على الطبقات البشرية الأربع (البيس البشري والزنّة المقامية "
+            f"والكوردات الميكروتونية وهواء الآهات) ولطم الصدور بالكَفّ العاري حصراً على {r_mat['prompt_cue_ar']} بسرعة {bpm_val} BPM، "
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية وحضور صوتي متصدر، تبدأ بتمهيد زنّة وآهات خاشعة ثم تلقين فردي دافئ "
+            f"من الرادود للمستهل في طبقة القرار الصدري بالتنفس الحجابي وبحّة الشجن الصادق والعُرب الشرقية ومدود القوافي ووقفات تنفّس واضحة، "
+            f"ثم ينزل لطم الصدر الجماعي الحيّ (دكّة صدر عميقة مع نقرة كفّ بشرية طبيعية في فضاء المجلس بلا تصفيق كفوف حاد وبلا نقرات معدنية) "
+            f"وردّ الردّادة المتحد في [Chorus] عبر {mq_cue} مع كسر إيقاعي وتحويل مقامي عبر جنس الغمّاز في [Bridge] وذروة جماعية في الجواب، "
+            "بصوت رادود باريتون دافئ جهوري راسخ الطبقة في المقدمة المركزية (Male Baritone lead vocal) بلا صراخ حاد، "
+            "مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع [Chorus] دون أي تداخل خلفي متأخر، "
+            "وصدى قبة حسينية كربلائية واسعة بمدى ديناميكي طبيعي رحب (6-10 LU)، وتنتهي بقفلة نعي خاشعة وهمهمة شفاه مطبقة مغلقة الفم (ممم) "
+            f"تتلاشى للصمت التام بلا كلمات مضافة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
             f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
-            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ونبض لطم الصدر البشري المكتوم باليد منخفض التردد بسرعة {bpm_val} BPM "
+            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ولطم الصدر البشري الحيّ بالكَفّ العاري بسرعة {bpm_val} BPM ({r_mat['label_ar']}) "
             f"في هذا المرجع الصوتي، أدِّ لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بالحناجر البشرية وحدها {dialect_ar} "
-            f"عبر {mq_cue} بصوت رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% "
-            "بصوت واحد في جميع مقاطع المستهل دون أي صيحات إيكو متأخرة، وانكسار نعي هامس في الكسرة، وختام همهمة شفاه مطبقة مغلقة الفم "
-            f"تتلاشى للصمت التام. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            f"عبر {mq_cue} بتلقين فردي خاشع في القرار بالتنفس الحجابي وبحّة الشجن والعُرب الشرقية ووقفات تنفّس درامية بصوت رادود باريتون "
+            "دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد في جميع مقاطع [Chorus] دون "
+            "تداخل متأخر، وكسر إيقاعي وتحويل مقامي في [Bridge]، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام. "
+            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key in ("nai", "ibtihalat"):
         is_ibt = g_key == "ibtihalat"
@@ -2560,12 +2618,16 @@ def build_lyria4_5min_full_song_plan(
     latmiya_style: str = "traditional_majlis",
     genre: str = "latmiya",
     nasheed_style: str = "accompanied",
+    mustahal_mode: str = "auto",
 ) -> dict:
-    """Compile multi-stanza poem (<=28 lines) into a single-pass Lyria 4 48 kHz Song Plan."""
+    """Compile multi-stanza poem (<=28 lines) into a single-pass Lyria 4 48 kHz Living Majlis Song Plan (NC110)."""
     g_key = (genre or "latmiya").strip().lower()
     eff_dialect = (dialect or ("fusha" if g_key in ("tawashih", "ibtihalat", "muwashah", "nasheed") else "iraqi")).strip().lower()
     eff_style = (latmiya_style or "traditional_majlis").strip().lower()
     eff_ns_style = (nasheed_style or "accompanied").strip().lower()
+    m_mode_in = (mustahal_mode or "auto").strip().lower()
+    if m_mode_in not in ("auto", "talqeen_jawab", "direct_chorus"):
+        raise ValueError(f"Unsupported mustahal_mode '{mustahal_mode}'. Use 'auto', 'talqeen_jawab', or 'direct_chorus'.")
     if g_key == "latmiya" and eff_style == "both":
         return {
             "skill_version": SKILL_VERSION,
@@ -2583,6 +2645,7 @@ def build_lyria4_5min_full_song_plan(
                 latmiya_style="traditional_majlis",
                 genre="latmiya",
                 nasheed_style=nasheed_style,
+                mustahal_mode=m_mode_in,
             ),
             "modern_studio": build_lyria4_5min_full_song_plan(
                 poem_text=poem_text,
@@ -2593,6 +2656,7 @@ def build_lyria4_5min_full_song_plan(
                 latmiya_style="modern_studio",
                 genre="latmiya",
                 nasheed_style=nasheed_style,
+                mustahal_mode=m_mode_in,
             ),
         }
     default_mq = "kurd" if (g_key == "latmiya" and eff_style == "modern_studio") else "saba_zamzam"
@@ -2651,13 +2715,38 @@ def build_lyria4_5min_full_song_plan(
     ]
     body_secs = filtered_body_secs if filtered_body_secs else raw_body_secs
 
-    structure_tags = ["[Intro]", "[Chorus]"]
-    compose_blocks = ["[Chorus]\n" + "\n".join(chorus_lines)] if chorus_lines else []
+    has_explicit_en_chorus = any(re.fullmatch(r"\[chorus\]", ln, re.I) for ln in raw_lines)
+    base_sung_count = len(chorus_lines) + sum(len(ls) for _, ls in body_secs) + (len(chorus_lines) if body_secs else 0)
+    use_talqeen_jawab = (
+        g_key == "latmiya"
+        and bool(chorus_lines)
+        and (
+            m_mode_in == "talqeen_jawab"
+            or (
+                m_mode_in == "auto"
+                and not has_explicit_en_chorus
+                and (base_sung_count + len(chorus_lines) <= 28)
+            )
+        )
+    )
+    eff_mustahal_mode = "talqeen_jawab" if use_talqeen_jawab else "direct_chorus"
+
+    if use_talqeen_jawab:
+        structure_tags = ["[Intro]", "[Verse 1]", "[Chorus]"]
+        compose_blocks = [
+            "[Verse 1]\n" + "\n".join(chorus_lines),
+            "[Chorus]\n" + "\n".join(chorus_lines),
+        ]
+        verse_idx = 2
+    else:
+        structure_tags = ["[Intro]", "[Chorus]"]
+        compose_blocks = ["[Chorus]\n" + "\n".join(chorus_lines)] if chorus_lines else []
+        verse_idx = 1
+
     bridge_indices = [
         idx_b for idx_b, (h_b, _) in enumerate(body_secs) if any(k in h_b.lower() for k in ("كسر", "bridge"))
     ]
     final_bridge_idx = bridge_indices[-1] if bridge_indices else -1
-    verse_idx = 1
     for idx_s, (hdr, b_lines) in enumerate(body_secs):
         is_kasra = any(k in hdr.lower() for k in ("كسر", "bridge"))
         if idx_s == final_bridge_idx:
@@ -2742,28 +2831,37 @@ def build_lyria4_5min_full_song_plan(
 
     plan_json_sections = []
     tempo_lbl = "Free-Meter Rubato" if eff_bpm is None else f"{eff_bpm} BPM"
-    for p_tag, p_lns in parsed_plan_secs:
+    rhythm_mat = resolve_husseini_rhythm_matrix(eff_bpm)
+    for sec_i, (p_tag, p_lns) in enumerate(parsed_plan_secs):
         is_ch = "chorus" in p_tag.lower()
         is_br = "bridge" in p_tag.lower()
+        is_talqeen_v1 = use_talqeen_jawab and sec_i == 0 and p_tag == "[Verse 1]"
         if is_br:
             if g_key == "latmiya":
-                br_maqam = f"Hushed Iraqi Maqam Lami & {maqam_lbl} Qa'da — {tempo_lbl}"
+                br_maqam = f"Kasra Rhythmic Break & Ghammaz Maqam Modulation (Iraqi Maqam Lami / {maqam_lbl}) — {tempo_lbl}"
             elif g_key in ("tawashih", "ibtihalat", "muwashah"):
                 br_maqam = f"Classical Fusha Solo Transition on Maqam {maqam_lbl} — {tempo_lbl}"
             elif g_key == "nai":
                 br_maqam = f"Hushed Solo Rubato Maqam {maqam_lbl} Break — {tempo_lbl}"
             else:
                 br_maqam = f"Reflective Bridge Modulation on Maqam {maqam_lbl} — {tempo_lbl}"
+        elif is_talqeen_v1:
+            br_maqam = f"Hushed Solo Qarar Talqeen (Intimate Mustahal Opening, Minimal/No Heavy Beat) — 24-EDO Maqam {maqam_lbl}"
         else:
-            br_maqam = f"24-EDO Maqam {maqam_lbl} — {tempo_lbl}"
+            br_maqam = f"24-EDO Maqam {maqam_lbl} — {tempo_lbl} ({rhythm_mat['matrix_key']})"
+        if is_talqeen_v1:
+            sec_perf = (
+                "Solo Hushed Grief-Inflected Baritone Radood Talqeen in Qarar Register "
+                "(Intimate Solo Mustahal Intonation Before Congregation Drop — NC110)"
+            )
+        elif is_ch:
+            sec_perf = "100% Simultaneous Time-Aligned Unison Male Raddada Congregation + Dual-Band Bare-Palm Chest-Latm Drop"
+        else:
+            sec_perf = "Solo Commanding Grief-Inflected Baritone Radood Lead (Diaphragmatic Urab, Rhyme Holds & Breathing Rests)"
         plan_json_sections.append(
             {
                 "canonical_lyria_tag": p_tag,
-                "performer": (
-                    "100% Simultaneous Time-Aligned Unison Male Choir + Foreground Baritone Lead Anchor"
-                    if is_ch
-                    else "Solo Commanding Baritone Lead in Foreground (sing each line ONCE only)"
-                ),
+                "performer": sec_perf,
                 "tor_and_maqam": br_maqam,
                 "instrumentation_rule": inst_rule,
                 "lyrics_arabic": p_lns,
@@ -2821,6 +2919,8 @@ def build_lyria4_5min_full_song_plan(
         "maqam": eff_maqam,
         "bpm": eff_bpm,
         "tempo_mode": "free_rubato" if eff_bpm is None else "metered",
+        "mustahal_mode": eff_mustahal_mode,
+        "rhythm_matrix": rhythm_mat,
         "estimated_duration": dur_str,
         "estimated_duration_sec": est_dur_sec,
         "fits_single_5min_lyria4_pass": not overload_chk["single_pass_overload_blocked"],
@@ -2903,8 +3003,9 @@ def build_omni_sacred_vocal_package(
     bpm=None,
     latmiya_style: str = "traditional_majlis",
     nasheed_style: str = "accompanied",
+    mustahal_mode: str = "auto",
 ) -> dict:
-    """Unified Lyria 4-First 48 kHz Production Package Engine across all 5 Sacred Genres (NC95-NC105)."""
+    """Unified Lyria 4-First 48 kHz Production Package Engine across all 5 Sacred Genres (NC95-NC115)."""
     g_key = (genre or "latmiya").strip().lower()
     st_key = (latmiya_style or "traditional_majlis").strip().lower()
     ns_key = (nasheed_style or "accompanied").strip().lower()
@@ -2926,6 +3027,7 @@ def build_omni_sacred_vocal_package(
                 bpm=bpm,
                 latmiya_style="traditional_majlis",
                 nasheed_style=nasheed_style,
+                mustahal_mode=mustahal_mode,
             ),
             "modern_studio": build_omni_sacred_vocal_package(
                 poem_text=poem_text,
@@ -2936,6 +3038,7 @@ def build_omni_sacred_vocal_package(
                 bpm=bpm,
                 latmiya_style="modern_studio",
                 nasheed_style=nasheed_style,
+                mustahal_mode=mustahal_mode,
             ),
         }
 
@@ -2968,6 +3071,7 @@ def build_omni_sacred_vocal_package(
             bpm=eff_bpm,
             latmiya_style=st_key,
             genre="latmiya",
+            mustahal_mode=mustahal_mode,
         )
         p0_boot = build_session_bootstrap_json(
             "track_a_modern" if st_key == "modern_studio" else "track_a",
@@ -3007,6 +3111,8 @@ def build_omni_sacred_vocal_package(
             "husseini_4layer_ontology_lock": HUSSEINI_4LAYER_ONTOLOGY,
             "bpm": eff_bpm,
             "tempo_mode": "metered",
+            "mustahal_mode": song_plan_5min["mustahal_mode"],
+            "rhythm_matrix": song_plan_5min["rhythm_matrix"],
             "target_duration": song_plan_5min["estimated_duration"],
             "fits_single_5min_lyria4_pass": song_plan_5min["fits_single_5min_lyria4_pass"],
             "overload_audit": song_plan_5min["overload_audit"],
@@ -3520,6 +3626,7 @@ __all__ = [
     "plan_poem_extend_stages",
     "plan_staged_word_budget",
     "recommend_tor_and_rhythm_for_poem",
+    "resolve_husseini_rhythm_matrix",
     "select_melodic_fingerprint",
     "validate_maqam_orchestration_compatibility",
     "validate_spectral_occupancy",

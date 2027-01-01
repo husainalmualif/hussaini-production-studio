@@ -2843,7 +2843,7 @@ def format_clean_lyrics_for_lyria4(
         stripped = re.sub(r"([\u0600-\u06FF]+\u0652)[،,؛;]", r"\1", sanitized.replace("\u0640", ""))
     else:
         stripped = re.sub(r"[\u064B-\u0652\u0670]", "", sanitized)
-    ch_converted = stripped.count("چ")
+    ch_converted = 0
 
     fusha_phrase_fixes = (
         ("في الدنا", "في الدُّنا"),
@@ -2913,30 +2913,22 @@ def format_clean_lyrics_for_lyria4(
         cleaned = cleaned.replace("فاظل", "فاضل")
 
     token_map = {
-        "تبچي": "تبتشي",
-        "يبچي": "يبتشي",
-        "أحچي": "أحتشي",
-        "احچي": "أحتشي",
-        "واحچيله": "واحتشيله",
-        "البچي": "البَتْشِي",
-        "الحچي": "الحَتْشِي",
-        "البتشي": "البَتْشِي",
-        "الحتشي": "الحَتْشِي",
-        "باچر": "باتشر",
-        "باتشر": "باتشر",
-        "وچني": "وتشني",
-        "چتف": "تشتف",
-        "چم": "تشم",
-        "چنت": "تشنت",
-        "چنه": "تشنه",
-        "چنها": "تشنها",
-        "چفوفك": "تشفوفك",
-        "چفوفه": "تشفوفه",
-        "چفوف": "تشفوف",
-        "چفي": "تشفي",
-        "چفك": "تشفك",
-        "يچوي": "يتشوي",
-        "مچوي": "متشوي",
+        "يبتشي": "يبكي",
+        "تبتشي": "تبكي",
+        "البتشي": "البَچي",
+        "الحتشي": "الحَچي",
+        "باچر": "باچِر",
+        "باتشر": "باچِر",
+        "چفوفك": "كفوفك",
+        "تشفوفك": "كفوفك",
+        "چفوفه": "كفوفه",
+        "تشفوفه": "كفوفه",
+        "چفوف": "كفوف",
+        "تشفوف": "كفوف",
+        "چفي": "كَفّي",
+        "تشفي": "كَفّي",
+        "چفك": "كَفّك",
+        "تشفك": "كَفّك",
         "چبدي": "چَبْدي",
         "تشبدي": "چَبْدي",
         "چدي": "چِذي",
@@ -2944,8 +2936,8 @@ def format_clean_lyrics_for_lyria4(
         "تشدي": "چِذي",
         "مچان": "مَكان",
         "متشان": "مَكان",
-        "چبير": "تشِبير",
-        "تشبير": "تشِبير",
+        "چبير": "چِبير",
+        "تشبير": "چِبير",
         "غناتي": "غَنَاتِي",
         "إهني": "إهْني",
         "إهنيّ": "إهْني",
@@ -2969,12 +2961,12 @@ def format_clean_lyrics_for_lyria4(
         "شحوالك": "إشحوالَك",
         "اشحوالك": "إشحوالَك",
         "إشحوالك": "إشحوالَك",
-        "حچي": "حَتشِي",
-        "وحچي": "وحَتشِي",
-        "حتشي": "حَتشِي",
-        "وحتشي": "وحَتشِي",
-        "ملچوم": "مَلتشوم",
-        "ملتشوم": "مَلتشوم",
+        "حچي": "حَچي",
+        "وحچي": "وحَچي",
+        "حتشي": "حَچي",
+        "وحتشي": "وحَچي",
+        "ملچوم": "مَلچوم",
+        "ملتشوم": "مَلچوم",
         "بلهيبه": "بِلَهيبه",
         "ولهيب": "ولَهيب",
         "عشت": "عِشت",
@@ -3166,10 +3158,7 @@ def format_clean_lyrics_for_lyria4(
                 core = core[:-1]
             bare_core = re.sub(r"[\u064B-\u0652\u0670]", "", core)
             if detected != "fusha":
-                if bare_core in token_map:
-                    core = token_map[bare_core]
-                elif "چ" in core:
-                    core = core.replace("چ", "تش")
+                core = token_map.get(bare_core, core)
             new_words.append(f"{prefix}{core}{suffix}")
         joined_line = " ".join(new_words)
         if strip_chorus_parentheses:
@@ -4425,6 +4414,7 @@ def audit_iraqi_makharij_and_dialect(poem_text: str, auto_heal: bool = False) ->
     lunar_kunyah_duplication_traps = []
     maqtuah_solar_liaison_traps = []
     mashraah_epenthesis_traps = []
+    ch_tsh_digraph_traps = []
 
     for raw_ln in [ln.strip() for ln in working.splitlines() if ln.strip() and not ln.strip().startswith("[")]:
         bare_ln = re.sub(r"[\u064B-\u0652\u0670]", "", raw_ln)
@@ -4460,6 +4450,10 @@ def audit_iraqi_makharij_and_dialect(poem_text: str, auto_heal: bool = False) ->
             mashraah_epenthesis_traps.append(
                 f"{raw_ln}: un-sukun'd 'المشرعه' opens into 'المَشَرعه' (NC86) -> lock Sukun 'المَشْرَعه'"
             )
+        if re.search(r"(?:يبتشي|تبتشي|تشفك|تشفي|تشفوف|حتشي|ملتشوم|يبچي|تبچي|چفك)", bare_ln):
+            ch_tsh_digraph_traps.append(
+                f"{raw_ln}: Lyria 4 sings literal 'تش' digraph or ambiguous 'يبچي/چفك' -> replace with 'يبكي/تبكي/كَفّك' (V84)"
+            )
 
     healed_out = working
     if auto_heal:
@@ -4489,6 +4483,10 @@ def audit_iraqi_makharij_and_dialect(poem_text: str, auto_heal: bool = False) ->
             ),
             (rf"م{diac}ق{diac}ط{diac}و{diac}ع{diac}[هة]{diac}\s+ا{diac}ل{diac}ز{diac}ن{diac}و{diac}د", "مَگطوع الزنود"),
             (rf"ا{diac}ل{diac}م{diac}ش{diac}ر{diac}ع{diac}[هة]", "المَشْرَعه"),
+            (rf"ي{diac}ب{diac}(?:ت{diac}ش|چ){diac}ي", "يبكي"),
+            (rf"ت{diac}ب{diac}(?:ت{diac}ش|چ){diac}ي", "تبكي"),
+            (rf"(?:ت{diac}ش|چ){diac}ف{diac}ك", "كَفّك"),
+            (rf"(?:ت{diac}ش|چ){diac}ف{diac}و{diac}ف{diac}ك", "كفوفك"),
         )
         for pat_s, dst_p in regex_heals:
             healed_out = re.sub(pat_s, dst_p, healed_out)
@@ -4508,6 +4506,7 @@ def audit_iraqi_makharij_and_dialect(poem_text: str, auto_heal: bool = False) ->
         + len(lunar_kunyah_duplication_traps)
         + len(maqtuah_solar_liaison_traps)
         + len(mashraah_epenthesis_traps)
+        + len(ch_tsh_digraph_traps)
     )
     return {
         "nc81_makharij_and_dialect_clean": issue_count == 0,
@@ -4522,6 +4521,7 @@ def audit_iraqi_makharij_and_dialect(poem_text: str, auto_heal: bool = False) ->
         "lunar_kunyah_duplication_traps": lunar_kunyah_duplication_traps,
         "maqtuah_solar_liaison_traps": maqtuah_solar_liaison_traps,
         "mashraah_epenthesis_traps": mashraah_epenthesis_traps,
+        "ch_tsh_digraph_traps": ch_tsh_digraph_traps,
         "phonotactics_report": base_ph,
         "auto_healed": False,
         "healed_poem": healed_out,
@@ -4542,8 +4542,13 @@ def _probe_wav_duration_for_lyrics(audio_path: str) -> float:
     if not audio_path or not os.path.isfile(audio_path):
         raise FileNotFoundError(f"Master audio file not found: {audio_path}")
     if audio_path.lower().endswith(".wav"):
-        with wave.open(audio_path, "rb") as wf:
-            return float(wf.getnframes()) / max(1.0, float(wf.getframerate()))
+        try:
+            with wave.open(audio_path, "rb") as wf:
+                return float(wf.getnframes()) / max(1.0, float(wf.getframerate()))
+        except (wave.Error, EOFError, ValueError):
+            from scripts.dsp_mastering import read_wav_any_depth  # pylint: disable=import-outside-toplevel
+            sr_w, mono_w, _, _ = read_wav_any_depth(audio_path, return_stereo=False)
+            return float(len(mono_w)) / max(1.0, float(sr_w))
     ffprobe_bin = shutil.which("ffprobe")
     if ffprobe_bin:
         cmd_probe = [ffprobe_bin, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio_path]
