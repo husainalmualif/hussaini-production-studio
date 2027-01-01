@@ -356,16 +356,24 @@ def _build_real_soundcraft_batch(
     for bus_id in buses:
         calls.append({"command": "mix.new_bus", "params": {"name": bus_id, "format": "stereo"}})
     calls.append({"command": "mix.new_bus", "params": {"name": "bus_shrine_reverb", "format": "stereo"}})
-    # Clean 100-400 Hz reverb mud from shrine aux bus (NC112 — Mid-Side/Aux Reverb Clarity)
+    calls.append({"command": "track.new", "params": {"name": "aux_shrine_reverb", "kind": "aux", "format": "stereo"}})
+    calls.append({"command": "track.input", "params": {"tracks": ["aux_shrine_reverb"], "input": "bus_shrine_reverb"}})
+    # Clean 100-400 Hz reverb mud & instantiate wet-only shrine room reverb on aux return (NC112)
     calls.append(
         {
             "command": "mix.insert",
             "params": {
-                "track": "bus_shrine_reverb",
+                "track": "aux_shrine_reverb",
                 "slot": 0,
                 "plugin": "eq_7band",
                 "params": {"hpf_on": 1.0, "hpf_freq": 260.0, "lpf_on": 1.0, "lpf_freq": 6800.0},
             },
+        }
+    )
+    calls.append(
+        {
+            "command": "mix.insert",
+            "params": {"track": "aux_shrine_reverb", "slot": 1, "plugin": "room_reverb", "params": {"mix": 100.0}},
         }
     )
 

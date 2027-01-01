@@ -2348,6 +2348,7 @@ def test_v84_living_majlis_talqeen_jawab_dualband_latm_32f_lufs_and_zero_flatter
     assert "260 Hz HPF" in sess_v84["eight_stage_mix_metadata"]["stage_6_shrine_reverb_aux"]
     scscript_v84 = Path(sess_v84["scscript_path"]).read_text(encoding="utf-8")
     assert '"hpf_freq": 260.0' in scscript_v84
+    assert '"name": "aux_shrine_reverb"' in scscript_v84 and '"plugin": "room_reverb"' in scscript_v84
     assert '"high_mid_gain": -1.6' not in scscript_v84
     assert '"high_mid_gain": 0.6' in scscript_v84
 
