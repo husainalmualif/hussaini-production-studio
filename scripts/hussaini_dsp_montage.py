@@ -48,9 +48,10 @@ from scripts.dsp_mastering import (
     apply_mid_side_vocal_stacking_enhancer, apply_noise_print_restoration,
     apply_optical_vocal_compressor, apply_track01_dammam_eq,
     apply_vintage_telephone_intro_fx, apply_vocal_eq, audit_rendered_audio,
-    build_rhythm_bed, build_vocal_pulse_locked_chest_latm, butter_filter,
+    build_melody_locked_raddada_congregation, build_rhythm_bed,
+    build_tonic_locked_responsive_ahaat_and_sfx, build_vocal_pulse_locked_chest_latm, butter_filter,
     compute_mono_compatibility, compute_smart_sidechain_ducking,
-    compute_tempo_synced_delay_ms, detect_extend_restart_loop,
+    compute_tempo_synced_delay_ms, detect_extend_restart_loop, detect_live_cadence_tonic_hz,
     detect_vocal_onset_offset_samples, estimate_singer_tonic_root_hz,
     export_lyria4_instrumental_guide_stem, extract_reference_audio_profile,
     extract_safe_instrumental_guide, harvest_organic_percussion_kit, mashup_two_atwar_tracks,
@@ -60,7 +61,8 @@ from scripts.dsp_mastering import (
     remix_archive_radood_vocal, restore_outdoor_majlis_recording,
     separate_lead_radood_and_raddada_choir,
     strip_ai_percussion_from_vocal, suppress_whip_snap_transients,
-    synthesize_ahaat_drone, synthesize_contextual_foley, synthesize_percussion_hit,
+    synthesize_ahaat_drone, synthesize_contextual_foley,
+    synthesize_ensemble_husseini_percussion_kit, synthesize_percussion_hit,
     synthesize_vocal_synth_strings_pad, tape_saturate,
 )
 from scripts.lyria4_contracts import (
@@ -109,6 +111,7 @@ from scripts.loopcraft_bridge import (
 )
 from scripts.six_pillar_evaluator import (
     GENRE_DSP_CALIBRATION_PROFILES, SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC,
+    audit_husseini_latm_choir_and_ahaat_authenticity,
     audit_latmiya_audio_ground_truth, detect_piano_and_pop_snare_transients,
     detect_sustained_synth_pad_and_rush, evaluate_six_pillars_hussaini_work,
     extract_24edo_maqam_pitch_contour, measure_husseini_dramatic_and_spectral_authenticity,
@@ -256,6 +259,11 @@ def parse_args(argv=None):
     parser.add_argument("--harvest-organic-percussion-kit", default=None, help="Harvest organic multi-velocity chest-latm/dammam 32-bit float one-shots via GPU Demucs")
     parser.add_argument("--guide-duration", type=float, default=24.0, help="Duration (sec) for --export-lyria4-guide-stem")
     parser.add_argument("--guide-mode", default="style_ref", choices=["style_ref", "timeline_lock"], help="Guide reference mode")
+    parser.add_argument("--full-band-guide", action="store_true", help="Emit NC128 full-band 24-EDO Talqeen + stereo ensemble chest-latm Guide Stem")
+    parser.add_argument("--build-melody-locked-choir", default=None, help="Build 18-voice (14 unison + 4 -12st Qarar octave) melody-locked Raddada congregation & clean lead (NC129)")
+    parser.add_argument("--build-responsive-ahaat-sfx", default=None, help="Build live-tonic responsive breath-gap Maqam Ahaat, full-band stereo latm & Waqfa drop SFX (NC130)")
+    parser.add_argument("--chorus-windows", default=None, help="Comma-separated START:END chorus/Jawab windows for --build-melody-locked-choir")
+    parser.add_argument("--drop-times", default=None, help="Comma-separated section drop timestamps (sec) for --build-responsive-ahaat-sfx")
     parser.add_argument(
         "--plan-lyria4-edit",
         nargs=3,
@@ -372,6 +380,7 @@ def _dispatch_simple_payload(args, eff_bpm):
             genre=args.genre or "latmiya",
             style=args.latmiya_style,
             nasheed_style=args.nasheed_style,
+            full_band_ensemble_guide=args.full_band_guide,
         )
     elif args.plan_lyria4_edit is not None:
         int_id, act_name, spec_str = args.plan_lyria4_edit
@@ -574,6 +583,31 @@ def _dispatch_audio_and_dsp(args, eff_bpm):
             target_bpm=args.bpm,
             microscope_output_dir=args.scratch_dir,
             platform_target=args.platform_target,
+            stems_dir=args.stems_dir,
+        )
+    elif args.build_melody_locked_choir is not None:
+        c_wins = None
+        if args.chorus_windows:
+            c_wins = [
+                (float(p.split(":", 1)[0]), float(p.split(":", 1)[1]))
+                for p in args.chorus_windows.split(",")
+                if ":" in p
+            ]
+        out = build_melody_locked_raddada_congregation(
+            lead_wav_path=args.build_melody_locked_choir,
+            output_dir=args.scratch_dir,
+            chorus_windows_sec=c_wins,
+            bit_depth=args.bit_depth,
+        )
+    elif args.build_responsive_ahaat_sfx is not None:
+        d_times = [float(x.strip()) for x in args.drop_times.split(",") if x.strip()] if args.drop_times else None
+        out = build_tonic_locked_responsive_ahaat_and_sfx(
+            lead_wav_path=args.build_responsive_ahaat_sfx,
+            maqam=args.maqam_drone,
+            bpm=args.bpm or 60.0,
+            output_dir=args.scratch_dir,
+            section_drop_times_sec=d_times,
+            bit_depth=args.bit_depth,
         )
     elif args.extract_profile is not None:
         out = extract_reference_audio_profile(args.extract_profile)
@@ -846,21 +880,24 @@ __all__ = [
     "apply_vintage_telephone_intro_fx", "apply_vocal_eq", "assert_zero_arabic_presentation_forms",
     "attenuate_unwanted_melodic_interlude",
     "audit_arabic_singing_phonotactics",
-    "audit_fusha_shadda_wasl_and_makharij", "audit_iraqi_latmiya_preflight", "audit_iraqi_makharij_and_dialect",
+    "audit_fusha_shadda_wasl_and_makharij", "audit_husseini_latm_choir_and_ahaat_authenticity",
+    "audit_iraqi_latmiya_preflight", "audit_iraqi_makharij_and_dialect",
     "audit_latmiya_audio_ground_truth", "audit_rendered_audio",
     "audit_single_pass_poem_overload", "audit_sung_lyrics_asr_and_makharij", "audit_syllable_density", "build_four_stage_latmiya_plan",
     "build_hussaini_loopcraft_project",
     "build_lyria4_5min_full_song_plan", "build_lyria4_arabic_positive_prompts", "build_lyria4_dual_api_payloads",
     "build_lyria4_song_plan", "build_mashup_transition_automation",
+    "build_melody_locked_raddada_congregation",
     "build_multi_tor_melodic_bridge",
     "build_omni_sacred_vocal_package", "build_rhythm_bed", "build_sacred_package",
     "build_session_bootstrap", "build_session_bootstrap_json", "build_soundcraft_bus_automation",
+    "build_tonic_locked_responsive_ahaat_and_sfx",
     "build_vocal_pulse_locked_chest_latm", "build_wav_bytes_duration_check", "butter_filter",
     "call_lyria4_generate_content_api", "call_lyria4_interactions_api", "classify_section_tag",
     "compute_mono_compatibility", "compute_smart_sidechain_ducking", "compute_strict_production_score",
     "compute_tempo_synced_delay_ms", "compute_vocal_sidechain_ducking_points", "count_arabic_syllables", "de_cliticize_and_separate_words",
     "derive_auto_healing_plan_from_audit", "detect_and_shape_dialect",
-    "detect_extend_restart_loop", "detect_piano_and_pop_snare_transients", "detect_sustained_synth_pad_and_rush",
+    "detect_extend_restart_loop", "detect_live_cadence_tonic_hz", "detect_piano_and_pop_snare_transients", "detect_sustained_synth_pad_and_rush",
     "detect_vocal_onset_offset_samples", "diagnose_lyria_api_response",
     "discover_loopcraft_cli", "discover_soundcraft_cli",
     "estimate_lyria4_production_cost", "estimate_singer_tonic_root_hz", "evaluate_six_pillars_hussaini_work",
@@ -890,7 +927,8 @@ __all__ = [
     "shape_token_morphologically",
     "shape_unseen_corpus_tokens", "shape_words_by_boundary", "split_long_lines_for_steady_pacing",
     "strip_ai_percussion_from_vocal", "suppress_whip_snap_transients", "synthesize_ahaat_drone",
-    "synthesize_contextual_foley", "synthesize_percussion_hit", "synthesize_vocal_synth_strings_pad",
+    "synthesize_contextual_foley", "synthesize_ensemble_husseini_percussion_kit",
+    "synthesize_percussion_hit", "synthesize_vocal_synth_strings_pad",
     "tape_saturate", "transplant_clean_chorus_anchor", "validate_abudhiyah_jinas", "validate_darmi_couplet",
     "validate_faizi_stanza", "validate_instrumental_audio_reference", "validate_lyria4_request_payload",
     "validate_maqam_orchestration_compatibility", "validate_mimar_stanza", "validate_spectral_occupancy",

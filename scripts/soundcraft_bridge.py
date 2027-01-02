@@ -140,13 +140,15 @@ SOUNDCRAFT_FOUR_BUSES = {
         "bus_id": "bus_latm_percussion",
         "label_ar": "اللطم / الإيقاع الوقور (Chest-Latm & Frame Pulse)",
         "pan": 0.0,
+        "stereo_width": 0.55,
         "gain_db": -2.0,
         "mono_safe": True,
         "inserts": [
             {"id": "hpf_38hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 38.0, "slope_db_oct": 12},
-            {"id": "chest_weight_75hz", "soundcraft_plugin": "eq_7band", "band_hz": [65.0, 85.0], "gain_db": 2.5},
-            {"id": "palm_touch_260hz", "soundcraft_plugin": "eq_7band", "band_hz": [220.0, 300.0], "gain_db": 2.0},
-            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 450.0, "slope_db_oct": 12},
+            {"id": "chest_weight_78hz", "soundcraft_plugin": "eq_7band", "band_hz": [65.0, 90.0], "gain_db": 2.0},
+            {"id": "boxiness_carve_330hz", "soundcraft_plugin": "eq_7band", "band_hz": [280.0, 380.0], "gain_db": -2.0},
+            {"id": "palm_slap_presence_1650hz", "soundcraft_plugin": "eq_7band", "band_hz": [1200.0, 2200.0], "gain_db": 2.2},
+            {"id": "lpf_chest_latm_guard", "soundcraft_plugin": "eq_7band", "cutoff_hz": 4200.0, "slope_db_oct": 12},
         ],
     },
     "bus_solemn_bed": {
@@ -156,7 +158,7 @@ SOUNDCRAFT_FOUR_BUSES = {
         "stereo_width": 0.65,
         "gain_db": -6.0,
         "sidechain_source": "bus_radood_lead",
-        "sidechain_duck_db": -3.2,
+        "sidechain_duck_db": -4.5,
         "mono_safe": True,
         "inserts": [
             {"id": "hpf_160hz", "soundcraft_plugin": "eq_7band", "cutoff_hz": 160.0, "slope_db_oct": 12},
@@ -257,7 +259,7 @@ SOUNDCRAFT_FOUR_SPATIAL_REVERBS = {
 
 def compute_vocal_sidechain_ducking_points(
     lead_wav_path: str,
-    duck_db: float = -3.2,
+    duck_db: float = -4.5,
     threshold_dbfs: float = -33.0,
     attack_ms: float = 18.0,
     hold_ms: float = 25.0,
@@ -477,10 +479,10 @@ def _discover_stem_tracks(
 ) -> list:
     """Resolve multitrack stem layout (Demucs/Lyria stems + optional LoopCraft rhythm stem) read-only."""
     stem_specs = [
-        ("radood_lead", "الرادود المنفرد", "bus_radood_lead", ("radood_lead.wav", "vocals.wav", "vocals.m4a", "vocals.flac")),
-        ("raddada_choir", "الكورس والردّادة", "bus_raddada_choir", ("raddada_choir.wav", "backing_vocals.wav", "choir.wav")),
-        ("latm_percussion", "اللطم والإيقاع الوقور", "bus_latm_percussion", ("drums.wav", "drums.m4a", "latm.wav")),
-        ("solemn_bed", "الخلفية الوقورة والآهات", "bus_solemn_bed", ("other.wav", "other.m4a", "bass.wav", "no_vocals.wav")),
+        ("radood_lead", "الرادود المنفرد", "bus_radood_lead", ("radood_lead_clean.wav", "radood_lead.wav", "vocals.wav", "vocals.m4a", "vocals.flac")),
+        ("raddada_choir", "الكورس والردّادة", "bus_raddada_choir", ("raddada_choir_melody_locked.wav", "raddada_choir.wav", "backing_vocals.wav", "choir.wav")),
+        ("latm_percussion", "اللطم والإيقاع الوقور", "bus_latm_percussion", ("latm_ensemble_stereo.wav", "drums.wav", "drums.m4a", "latm.wav")),
+        ("solemn_bed", "الخلفية الوقورة والآهات", "bus_solemn_bed", ("ahaat_bed_tonic_locked.wav", "ahaat_bed.wav", "other.wav", "other.m4a", "bass.wav", "no_vocals.wav")),
     ]
     found_any = False
     tracks = []
@@ -588,7 +590,7 @@ def _build_real_soundcraft_batch(
     ]
     active_tracks = [t for t in tracks if t.get("audio_source_path")]
     is_single_full_mix = len(active_tracks) == 1
-    latm_lpf_hz = 450.0 if (str(genre).strip().lower() == "latmiya" and str(latmiya_style).strip().lower() == "traditional_majlis") else 1800.0
+    latm_lpf_hz = 4200.0 if (str(genre).strip().lower() == "latmiya" and str(latmiya_style).strip().lower() == "traditional_majlis") else 4800.0
 
     # 1. Create the 4 Submix Buses (+ stereo aux submix return tracks in multitrack mode for true 4-Bus routing)
     for bus_id in buses:
@@ -772,7 +774,7 @@ def _build_real_soundcraft_batch(
             )
             slot_idx += 1
         elif t_bus == "bus_latm_percussion":
-            # Bus 3 Interlocking EQ: HPF 38 Hz, +2.5 dB @ 75 Hz weight, +2.0 dB @ 260 Hz phone palm touch, Style LPF (450 Hz trad / 1800 Hz modern)
+            # Bus 3 Interlocking EQ (NC128): HPF 38 Hz, +2.0 dB @ 78 Hz thoracic weight, -2.0 dB @ 330 Hz anti-boxiness, +2.2 dB @ 1650 Hz ensemble palm slap, open LPF (4200 Hz trad / 4800 Hz modern)
             calls.append(
                 {
                     "command": "mix.insert",
@@ -784,12 +786,15 @@ def _build_real_soundcraft_batch(
                             "hpf_on": 1.0,
                             "hpf_freq": 38.0,
                             "hpf_slope": 1.0,
-                            "low_shelf_freq": 75.0,
-                            "low_shelf_gain": 2.5,
+                            "low_shelf_freq": 78.0,
+                            "low_shelf_gain": 2.0,
                             "low_shelf_q": 0.75,
-                            "low_mid_freq": 260.0,
-                            "low_mid_gain": 2.0,
-                            "low_mid_q": 1.4,
+                            "low_mid_freq": 330.0,
+                            "low_mid_gain": -2.0,
+                            "low_mid_q": 1.5,
+                            "mid_freq": 1650.0,
+                            "mid_gain": 2.2,
+                            "mid_q": 1.1,
                             "lpf_on": 1.0,
                             "lpf_freq": latm_lpf_hz,
                             "lpf_slope": 1.0,
@@ -864,10 +869,10 @@ def _build_real_soundcraft_batch(
             }
         )
 
-    # 3. Sample-Accurate Lead-Triggered Sidechain Ducking on Bus 4 Submix (NC126)
+    # 3. Sample-Accurate Lead-Triggered Sidechain Ducking on Bus 4 Submix (NC126 / NC130: -4.5 dB)
     duck_pts = []
     if (not is_single_full_mix) and lead_source_path and has_solemn_bed_track:
-        duck_pts = compute_vocal_sidechain_ducking_points(lead_source_path, duck_db=-3.2)
+        duck_pts = compute_vocal_sidechain_ducking_points(lead_source_path, duck_db=-4.5)
         for pt in duck_pts:
             calls.append(
                 {
@@ -964,10 +969,13 @@ def export_soundcraft_session(
     buses = json.loads(json.dumps(SOUNDCRAFT_FOUR_BUSES))
     buses["bus_latm_percussion"]["enabled"] = not free_meter
     buses["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] = (
-        450.0 if (genre == "latmiya" and latmiya_style == "traditional_majlis") else 1800.0
+        4200.0 if (genre == "latmiya" and latmiya_style == "traditional_majlis") else 4800.0
     )
-    buses["bus_solemn_bed"]["enabled"] = not pure_vocal
-    if pure_vocal:
+    has_explicit_bed_stem = any(
+        t["track_id"] == "solemn_bed" and t.get("audio_source_path") for t in tracks
+    )
+    buses["bus_solemn_bed"]["enabled"] = (not pure_vocal) or has_explicit_bed_stem
+    if not buses["bus_solemn_bed"]["enabled"]:
         buses["bus_solemn_bed"]["gain_db"] = -96.0
 
     stem_name = Path(mastered_wav_path).stem
@@ -1046,8 +1054,8 @@ def export_soundcraft_session(
             "stage_2_interlocking_4bus_eq": (
                 f"Lead(HPF 100Hz, -2dB@300Hz, +1dB@1.55kHz, +2.5dB@3.6kHz) | "
                 f"Choir(HPF 140Hz, -3dB@3.5kHz, +1.5dB@11kHz) | "
-                f"Latm(HPF 38Hz, +2.5dB@75Hz, +2dB@260Hz, LPF {int(batch_meta['latm_lpf_hz'])}Hz) | "
-                f"Bed(HPF 160Hz, -3.5dB@2.2kHz Q=0.75, LPF 9kHz)"
+                f"Latm(HPF 38Hz, +2dB@78Hz, -2dB@330Hz, +2.2dB@1.65kHz, LPF {int(batch_meta['latm_lpf_hz'])}Hz) | "
+                f"Bed(HPF 160Hz, -3.5dB@2.2kHz Q=0.75, LPF 9kHz, Sidechain -4.5dB)"
             ),
             "stage_3_parallel_comp": "Lead(2.0:1, 15ms/130ms, mix 60%, sc_hpf 110Hz) | Latm(2.2:1, 30ms/160ms, mix 65%)",
             "stage_4_arabic_deesser": "de_esser (7.2 kHz, threshold -24 dB, range 3.0 dB)",

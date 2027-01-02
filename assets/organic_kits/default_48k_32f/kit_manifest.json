@@ -1,90 +1,122 @@
 {
-  "skill_version": "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT",
+  "skill_version": "V87.0 HUSSEINI-AUTHENTIC-MAJLIS-RECONSTRUCTION",
   "kit_id": "default_48k_32f",
   "sample_rate_hz": 48000,
   "bit_depth": "32-bit float",
-  "dual_band_chest_latm_hz": [
-    38,
-    2200
+  "channels": 2,
+  "full_band_ensemble_chest_latm_hz": [
+    45,
+    4200
   ],
-  "total_size_bytes": 236566,
+  "total_size_bytes": 1233036,
   "hits": [
     {
       "kind": "sub_chest",
       "file": "sub_chest.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.22,
-      "crest_factor_db": 10.19,
-      "size_bytes": 42298,
-      "description": "Thoracic deep chest cavity thud (50-180 Hz)"
+      "channels": 2,
+      "duration_sec": 0.26,
+      "crest_factor_db": 15.39,
+      "stereo_side_mid_ratio": 0.552,
+      "size_bytes": 99884,
+      "description": "Mono-tight deep thoracic chest cavity thud (45-160 Hz) + warm stereo chest body"
     },
     {
       "kind": "palm_thud",
       "file": "palm_thud.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.15,
-      "crest_factor_db": 10.93,
-      "size_bytes": 28858,
-      "description": "Dual-band bare-palm chest-latm (38-2200 Hz, -2.5 dB @ 260 Hz)"
+      "channels": 2,
+      "duration_sec": 0.3,
+      "crest_factor_db": 19.75,
+      "stereo_side_mid_ratio": 0.576,
+      "size_bytes": 115244,
+      "description": "38-palm full-band stereo ensemble bare-palm chest-latm (55 Hz-4.2 kHz, FWHM ~65ms, Side/Mid ~0.52)"
     },
     {
       "kind": "body_room",
       "file": "body_room.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.24,
-      "crest_factor_db": 8.74,
-      "size_bytes": 46138,
-      "description": "Husseiniya majlis hall resonance bloom"
+      "channels": 2,
+      "duration_sec": 0.32,
+      "crest_factor_db": 18.12,
+      "stereo_side_mid_ratio": 0.979,
+      "size_bytes": 122924,
+      "description": "Wide stereo Husseiniya majlis hall resonance & congregation reflection bloom"
+    },
+    {
+      "kind": "majlis_breath_sigh",
+      "file": "majlis_breath_sigh.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 2,
+      "duration_sec": 0.4,
+      "crest_factor_db": 18.53,
+      "stereo_side_mid_ratio": 0.47,
+      "size_bytes": 153644,
+      "description": "Synchronized 18-voice collective Majlis mournful breath exhale"
+    },
+    {
+      "kind": "husseini_transition_boom",
+      "file": "husseini_transition_boom.wav",
+      "sample_rate_hz": 48000,
+      "bit_depth": "32f",
+      "channels": 2,
+      "duration_sec": 1.08,
+      "crest_factor_db": 23.38,
+      "stereo_side_mid_ratio": 0.514,
+      "size_bytes": 414764,
+      "description": "Reverse-breath swell -> 180 ms Waqfa vacuum -> sub-chest & 48-palm congregation drop slam"
     },
     {
       "kind": "dammam_low",
       "file": "dammam_low.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.22,
-      "crest_factor_db": 9.14,
-      "size_bytes": 42298,
-      "description": "Processional Iraqi/Southern Dammam deep skin pulse"
+      "channels": 2,
+      "duration_sec": 0.28,
+      "crest_factor_db": 21.27,
+      "stereo_side_mid_ratio": 0.539,
+      "size_bytes": 107564,
+      "description": "Full-band stereo Iraqi/Southern processional Dammam deep skin pulse"
     },
     {
       "kind": "frame_soft",
       "file": "frame_soft.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.12,
-      "crest_factor_db": 9.88,
-      "size_bytes": 23098,
-      "description": "Muted solemn frame accent"
+      "channels": 2,
+      "duration_sec": 0.18,
+      "crest_factor_db": 21.89,
+      "stereo_side_mid_ratio": 0.649,
+      "size_bytes": 69164,
+      "description": "Full-band muted solemn goat-skin frame accent"
     },
     {
       "kind": "daf_doum",
       "file": "daf_doum.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.18,
-      "crest_factor_db": 9.63,
-      "size_bytes": 34618,
-      "description": "Natural Islamic Nasheed/Tawashih frame Daf Doum"
+      "channels": 2,
+      "duration_sec": 0.24,
+      "crest_factor_db": 20.31,
+      "stereo_side_mid_ratio": 0.551,
+      "size_bytes": 92204,
+      "description": "Full-band stereo Islamic Nasheed/Tawashih frame Daf Doum"
     },
     {
       "kind": "daf_tak",
       "file": "daf_tak.wav",
       "sample_rate_hz": 48000,
       "bit_depth": "32f",
-      "channels": 1,
-      "duration_sec": 0.1,
-      "crest_factor_db": 9.68,
-      "size_bytes": 19258,
-      "description": "Natural Islamic Nasheed/Tawashih frame Daf soft Tak"
+      "channels": 2,
+      "duration_sec": 0.15,
+      "crest_factor_db": 20.62,
+      "stereo_side_mid_ratio": 0.763,
+      "size_bytes": 57644,
+      "description": "Full-band stereo Islamic Nasheed/Tawashih fingertip frame Daf soft Tak"
     }
   ]
 }

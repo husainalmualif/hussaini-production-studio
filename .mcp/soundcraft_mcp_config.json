@@ -44,7 +44,7 @@
     }
   },
   "_template_docs": {
-    "skill_version": "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT",
+    "skill_version": "V87.0 HUSSEINI-AUTHENTIC-MAJLIS-RECONSTRUCTION",
     "soundcraft_min_version": "0.21.0",
     "antigravity_registration_hint": "Copy desired server entries from mcpServers into your local Antigravity mcp_config.json without hardcoding machine paths or secrets.",
     "supported_tools": [

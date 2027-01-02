@@ -17,8 +17,9 @@ from scripts.arabic_makharij import (
     validate_mimar_stanza, validate_zuhayri_mawal, verify_historical_narratives,
 )
 from scripts.dsp_mastering import (
-    PLATFORM_LUFS_TARGETS, QUARTER_TONE_EASTERN_MAQAMS, _resolve_audio_input_mono, _write_wav_pcm16,
-    audit_rendered_audio, butter_filter, estimate_singer_tonic_root_hz,
+    PLATFORM_LUFS_TARGETS, QUARTER_TONE_EASTERN_MAQAMS, _compute_12bin_chroma_agreement,
+    _resolve_audio_input_mono, _write_wav_pcm16, audit_rendered_audio, butter_filter,
+    detect_live_cadence_tonic_hz, estimate_singer_tonic_root_hz,
     extract_reference_audio_profile, measure_vocal_forward_waqar_balance,
     read_wav_any_depth,
 )
@@ -337,6 +338,8 @@ def detect_piano_and_pop_snare_transients(audio_path_or_mono, sample_rate=None, 
     k_hi = int(np.searchsorted(freqs, min(1800.0, 0.44 * work_sr)))
 
     s_wire = (freqs >= 2400.0) & (freqs <= min(7200.0, 0.46 * work_sr))
+    s_metallic = (freqs >= 4300.0) & (freqs <= min(7500.0, 0.46 * work_sr))
+    s_flesh = (freqs >= 800.0) & (freqs <= 2600.0)
     s_body = (freqs >= 170.0) & (freqs <= 520.0)
     s_sub = (freqs >= 45.0) & (freqs <= 155.0)
 
@@ -413,18 +416,25 @@ def detect_piano_and_pop_snare_transients(audio_path_or_mono, sample_rate=None, 
             ew = np.sqrt(np.mean(sw**2, axis=1))
             eb = np.sqrt(np.mean(sb**2, axis=1))
             es = np.sqrt(np.mean(sm**2, axis=1)) + 1e-10
+            # NC132: Distinguish metallic snare wire (>4.3 kHz) from warm crowd bare-palm chest-latm flesh (800-2,600 Hz)
+            if np.any(s_metallic) and np.any(s_flesh):
+                em_met = np.sqrt(np.mean(mag[:, s_metallic] ** 2, axis=1))
+                ef_fl = np.sqrt(np.mean(mag[:, s_flesh] ** 2, axis=1)) + 1e-10
+                metallic_mask = (em_met / ef_fl) >= 0.48
+            else:
+                metallic_mask = np.ones(len(ew), dtype=bool)
             flat_w = np.exp(np.mean(np.log(sw), axis=1)) / (np.mean(sw, axis=1) + 1e-10)
             dw = np.maximum(0.0, np.diff(ew, prepend=ew[0]))
             db = np.maximum(0.0, np.diff(eb, prepend=eb[0]))
             dw_thr = float(np.median(dw)) + 2.8 * float(np.std(dw))
             db_thr = float(np.median(db)) + 1.8 * float(np.std(db))
-            coinc = np.where((dw > dw_thr) & (db > db_thr) & (flat_w > 0.30) & (ew > 0.10 * es))[0]
+            coinc = np.where((dw > dw_thr) & (db > db_thr) & (flat_w > 0.30) & (ew > 0.10 * es) & metallic_mask)[0]
             deb = []
             for si in coinc:
                 if not deb or (si - deb[-1]) >= 10:
                     deb.append(si)
             snare_hits = len(deb)
-            sn_env = dw * np.where(flat_w > 0.28, 1.0, 0.0)
+            sn_env = dw * np.where((flat_w > 0.28) & metallic_mask, 1.0, 0.0)
             sn_env -= np.mean(sn_env)
             if float(np.std(sn_env)) > 1e-8 and len(sn_env) > backbeat_lo + 2:
                 ac = np.correlate(sn_env, sn_env, mode="full")[len(sn_env) - 1 :]
@@ -806,6 +816,127 @@ def measure_husseini_dramatic_and_spectral_authenticity(
     }
 
 
+def audit_husseini_latm_choir_and_ahaat_authenticity(
+    wav_path: str,
+    genre: str = "latmiya",
+    style: str = "traditional_majlis",
+    stems_dir: str | None = None,
+) -> dict:
+    """Measure real bare-palm chest-latm spectrum, stereo congregation width, choir melody-lock & live-tonic alignment (NC132)."""
+    from scipy.ndimage import median_filter  # pylint: disable=import-outside-toplevel
+    from scipy.signal import stft  # pylint: disable=import-outside-toplevel
+
+    sr, stereo, _, _ = read_wav_any_depth(wav_path, return_stereo=True)
+    if stereo.ndim == 1:
+        stereo = np.column_stack((stereo, stereo))
+    n_samp = stereo.shape[0]
+    dur_sec = n_samp / max(1.0, float(sr))
+    mono = 0.5 * (stereo[:, 0] + stereo[:, 1])
+    side = 0.5 * (stereo[:, 0] - stereo[:, 1])
+
+    # Analyze active body (20%-82%, capped at 55s for speed) skipping solo Talqeen intro
+    i0 = int(round(0.20 * n_samp)) if dur_sec >= 30.0 else 0
+    i1 = min(n_samp, i0 + int(round(55.0 * sr)), int(round(0.88 * n_samp)) if dur_sec >= 30.0 else n_samp)
+    seg_m = mono[i0:i1]
+    seg_s = side[i0:i1]
+
+    # 1. Fast STFT HPSS separation to isolate percussive chest-latm spectrum (45-160 / 160-700 / 700-4200 / >5000 Hz)
+    decim = max(1, int(round(sr / 16000.0))) if sr >= 28000 else 1
+    w_sr = int(round(sr / float(decim)))
+    w_seg = butter_filter(seg_m, 0.44 * w_sr, sr, btype="low", order=4)[::decim] if decim > 1 else seg_m
+
+    perc_sub_pct, perc_body_pct, perc_slap_pct, perc_hi_pct = 0.0, 0.0, 0.0, 0.0
+    if len(w_seg) >= 2048:
+        nperseg = 1024
+        freqs, _, z_st = stft(w_seg, fs=w_sr, nperseg=nperseg, noverlap=768)
+        mag = np.abs(z_st)
+        h_filt = median_filter(mag, size=(1, 17))
+        p_filt = median_filter(mag, size=(17, 1))
+        p_mask = (p_filt ** 2) / ((p_filt ** 2) + (h_filt ** 2) + 1e-12)
+        p_pow = np.mean((mag * p_mask) ** 2, axis=1)
+        tot_p = float(np.sum(p_pow[(freqs >= 40.0) & (freqs <= min(7500.0, 0.47 * w_sr))])) + 1e-12
+        perc_sub_pct = round(100.0 * float(np.sum(p_pow[(freqs >= 45.0) & (freqs < 160.0)])) / tot_p, 2)
+        perc_body_pct = round(100.0 * float(np.sum(p_pow[(freqs >= 160.0) & (freqs < 700.0)])) / tot_p, 2)
+        perc_slap_pct = round(100.0 * float(np.sum(p_pow[(freqs >= 700.0) & (freqs <= 4200.0)])) / tot_p, 2)
+        perc_hi_pct = round(100.0 * float(np.sum(p_pow[freqs > 5000.0])) / tot_p, 2)
+
+    # 2. Stereo congregation & palm-slap envelopment ratio (700-4,200 Hz Side/Mid; corpus median 0.54)
+    if len(seg_m) >= 512 and sr >= 10000:
+        sm_band = butter_filter(seg_m, [700.0, min(4200.0, 0.44 * sr)], sr, btype="band", order=2)
+        ss_band = butter_filter(seg_s, [700.0, min(4200.0, 0.44 * sr)], sr, btype="band", order=2)
+        stereo_sm = round(
+            float(np.sqrt(np.mean(ss_band ** 2)) + 1e-12) / float(np.sqrt(np.mean(sm_band ** 2)) + 1e-12),
+            3,
+        )
+        overall_sm = round(
+            float(np.sqrt(np.mean(seg_s ** 2)) + 1e-12) / float(np.sqrt(np.mean(seg_m ** 2)) + 1e-12),
+            3,
+        )
+    else:
+        stereo_sm, overall_sm = 0.0, 0.0
+
+    # 3. Optional stem-level Choir melody-lock & Ahaat live-tonic alignment checks
+    choir_chroma_agree = None
+    ahaat_tonic_err_cents = None
+    stems_audited = False
+    if stems_dir and os.path.isdir(stems_dir):
+        s_root = Path(stems_dir)
+        lead_f = next((s_root / c for c in ("radood_lead_clean.wav", "radood_lead.wav", "vocals.wav") if (s_root / c).is_file()), None)
+        choir_f = next((s_root / c for c in ("raddada_choir_melody_locked.wav", "raddada_choir.wav", "choir.wav") if (s_root / c).is_file()), None)
+        bed_f = next((s_root / c for c in ("ahaat_bed_tonic_locked.wav", "ahaat_bed.wav", "other.wav") if (s_root / c).is_file()), None)
+        if lead_f is not None:
+            sr_l, l_m, _, _ = read_wav_any_depth(str(lead_f), return_stereo=False, target_sr=48000)
+            stems_audited = True
+            if choir_f is not None:
+                _, c_m, _, _ = read_wav_any_depth(str(choir_f), return_stereo=False, target_sr=sr_l)
+                n_lc = min(len(l_m), len(c_m))
+                if n_lc >= 4096 and float(np.sqrt(np.mean(c_m[:n_lc] ** 2))) > 1e-4:
+                    choir_chroma_agree = _compute_12bin_chroma_agreement(l_m[:n_lc], c_m[:n_lc], sr_l)
+            if bed_f is not None:
+                _, b_m, _, _ = read_wav_any_depth(str(bed_f), return_stereo=False, target_sr=sr_l)
+                if len(b_m) >= 4096 and float(np.sqrt(np.mean(b_m ** 2))) > 1e-4:
+                    lead_t = detect_live_cadence_tonic_hz(l_m, sr_l)
+                    bed_t = detect_live_cadence_tonic_hz(b_m, sr_l)
+                    raw_c = abs(1200.0 * math.log2(max(40.0, bed_t) / max(40.0, lead_t))) % 1200.0
+                    ahaat_tonic_err_cents = round(min(raw_c, 1200.0 - raw_c), 2)
+
+    sub_to_slap_ratio = round(perc_sub_pct / max(perc_slap_pct, 1.0), 3)
+    muffled_sub_latm = bool(
+        (genre or "latmiya").strip().lower() == "latmiya"
+        and (
+            perc_slap_pct < 28.0
+            or (perc_sub_pct > 26.0 and perc_slap_pct < 48.0)
+            or sub_to_slap_ratio > 0.58
+        )
+    )
+    narrow_mono_collapse = bool(
+        (genre or "latmiya").strip().lower() == "latmiya"
+        and 0.04 <= overall_sm < 0.29
+        and stereo_sm < 0.29
+    )
+    choir_mismatch = bool(choir_chroma_agree is not None and choir_chroma_agree < 0.72)
+    ahaat_off_tonic = bool(ahaat_tonic_err_cents is not None and ahaat_tonic_err_cents > 42.0)
+
+    return {
+        "genre": genre,
+        "style": style,
+        "perc_sub_45_160_pct": perc_sub_pct,
+        "perc_body_160_700_pct": perc_body_pct,
+        "perc_palmslap_700_4200_pct": perc_slap_pct,
+        "perc_sub_to_slap_ratio": sub_to_slap_ratio,
+        "perc_above_5k_pct": perc_hi_pct,
+        "stereo_palmslap_side_mid": stereo_sm,
+        "stereo_overall_side_mid": overall_sm,
+        "stems_audited": stems_audited,
+        "choir_to_lead_chroma_agreement": choir_chroma_agree,
+        "ahaat_tonic_error_cents": ahaat_tonic_err_cents,
+        "muffled_sub_sine_latm_detected": muffled_sub_latm,
+        "narrow_mono_collapsed_detected": narrow_mono_collapse,
+        "discordant_choir_melody_mismatch": choir_mismatch,
+        "ahaat_bed_off_tonic_clash": ahaat_off_tonic,
+    }
+
+
 def evaluate_six_pillars_hussaini_work(
     wav_path: str,
     poem_text: str = "",
@@ -819,6 +950,7 @@ def evaluate_six_pillars_hussaini_work(
     auto_microscope_065x: bool = True,
     microscope_output_dir: str | None = None,
     platform_target: str = "streaming",
+    stems_dir: str | None = None,
 ) -> dict:
     """Genre-Calibrated Reference-Grounded Zero-Flattery 6-Pillar Evaluation across all 5 Sacred Genres (NC115)."""
     g_key = (genre or "latmiya").strip().lower()
@@ -996,12 +1128,40 @@ def evaluate_six_pillars_hussaini_work(
             p4_ceil = min(p4_ceil, 4.5)
             gate_findings.append(f"compressed_pop_wall_in_nasheed (LRA={lra:.2f} < {cal['min_lra_lu_when_pop_snare']})")
 
-    # Pillar 5: Choral / Accompaniment & SFX
+    # Pillar 5: Choral / Accompaniment, Stereo Majlis Envelopment, Melody-Lock & Tonic-Lock (NC132)
+    majlis_auth = audit_husseini_latm_choir_and_ahaat_authenticity(
+        wav_path, genre=g_key, style=st_key, stems_dir=stems_dir
+    )
     p5_ceil = 9.6
     if p4_ceil <= 4.0:
         p5_ceil = min(p5_ceil, 4.5)
     if p2_ceil <= 4.0:
         p5_ceil = min(p5_ceil, 4.5)
+
+    is_broadband_chk = auth["band_900_10000_broadband_pct"] >= 1.5
+    if ((dur_sec >= 45.0 and is_broadband_chk) or stems_dir is not None) and g_key == "latmiya":
+        if majlis_auth["muffled_sub_sine_latm_detected"]:
+            p4_ceil = min(p4_ceil, 4.8)
+            p5_ceil = min(p5_ceil, 5.2)
+            gate_findings.append(
+                f"muffled_sub_sine_latm_missing_palm_slap_700_4200hz "
+                f"(slap={majlis_auth['perc_palmslap_700_4200_pct']:.1f}%, sub={majlis_auth['perc_sub_45_160_pct']:.1f}%)"
+            )
+        if majlis_auth["narrow_mono_collapsed_detected"]:
+            p5_ceil = min(p5_ceil, 5.0)
+            gate_findings.append(
+                f"narrow_mono_collapsed_congregation_and_latm (side_mid={majlis_auth['stereo_palmslap_side_mid']:.3f} < 0.29)"
+            )
+        if majlis_auth["discordant_choir_melody_mismatch"]:
+            p5_ceil = min(p5_ceil, 4.8)
+            gate_findings.append(
+                f"discordant_choir_melody_mismatch (chroma_agree={majlis_auth['choir_to_lead_chroma_agreement']:.3f} < 0.72)"
+            )
+        if majlis_auth["ahaat_bed_off_tonic_clash"]:
+            p5_ceil = min(p5_ceil, 5.2)
+            gate_findings.append(
+                f"ahaat_bed_off_tonic_clash (err={majlis_auth['ahaat_tonic_error_cents']:.1f}c > 42.0c)"
+            )
 
     # Pillar 6: Mixing, Mastering, LRA & Vocal-Forward Sovereignty
     p6_ceil = 9.8
@@ -1138,6 +1298,7 @@ def evaluate_six_pillars_hussaini_work(
         "vocal_stability_telemetry": stab, "vocal_forward_telemetry": vf,
         "synth_wall_telemetry": synth_wall, "ground_truth_telemetry": gt,
         "authenticity_telemetry": auth,
+        "majlis_authenticity_telemetry": majlis_auth,
         "pitch_contour_24edo_telemetry": pitch_contour,
         "microscope_065x": microscope_info,
     }
@@ -1291,7 +1452,11 @@ def extract_24edo_maqam_pitch_contour(
         f0_vals = _extract_f0_autocorr_fallback(mono, sr, time_step_sec=time_step_sec)
         backend_used = "scipy_autocorr"
 
-    eff_tonic = float(tonic_hz) if (tonic_hz and float(tonic_hz) > 40.0) else float(estimate_singer_tonic_root_hz(mono, sr))
+    eff_tonic = (
+        float(tonic_hz)
+        if (tonic_hz and float(tonic_hz) > 40.0)
+        else float(detect_live_cadence_tonic_hz(mono, sr, fallback_hz=estimate_singer_tonic_root_hz(mono, sr)))
+    )
     if f0_vals.size == 0:
         return {
             "wav_path": str(wav_path),
@@ -1299,6 +1464,7 @@ def extract_24edo_maqam_pitch_contour(
             "backend_used": backend_used,
             "tonic_hz": round(eff_tonic, 2),
             "voiced_frames_count": 0,
+            "stationary_plateau_frames_count": 0,
             "quarter_tone_24edo_hit_ratio": 0.0,
             "within_18c_of_12tet_ratio": 0.0,
             "mean_24edo_grid_error_cents": 0.0,
@@ -1307,7 +1473,21 @@ def extract_24edo_maqam_pitch_contour(
             "maqam_24edo_verified": True,
         }
 
-    cents_mod = (1200.0 * np.log2(f0_vals / max(40.0, eff_tonic))) % 1200.0
+    # NC132: Filter stationary held-note plateaus (>= 4 frames with <= 28c step) to avoid counting vibrato/glissando noise
+    plateau_vals = []
+    if f0_vals.size >= 8:
+        run_start = 0
+        for idx_p in range(1, f0_vals.size):
+            step_c = abs(1200.0 * math.log2(f0_vals[idx_p] / max(40.0, f0_vals[idx_p - 1])))
+            if step_c > 28.0:
+                if (idx_p - run_start) >= 4:
+                    plateau_vals.extend(f0_vals[run_start:idx_p].tolist())
+                run_start = idx_p
+        if (f0_vals.size - run_start) >= 4:
+            plateau_vals.extend(f0_vals[run_start:].tolist())
+    eval_f0 = np.asarray(plateau_vals, dtype=np.float64) if len(plateau_vals) >= 12 else f0_vals
+
+    cents_mod = (1200.0 * np.log2(eval_f0 / max(40.0, eff_tonic))) % 1200.0
     qt_dist = np.min(np.abs(cents_mod[:, None] - np.asarray(_QUARTER_TONE_24EDO_CENT_CENTERS)[None, :]), axis=1)
     qt_hits = float(np.mean(qt_dist <= 22.0))
 
@@ -1316,14 +1496,15 @@ def extract_24edo_maqam_pitch_contour(
     within_12tet = float(np.mean(err_12 <= 18.0))
 
     requires_qt = mq_key in QUARTER_TONE_EASTERN_MAQAMS
-    collapse_12tet = bool(requires_qt and f0_vals.size >= 25 and qt_hits < 0.06 and within_12tet > 0.78)
+    collapse_12tet = bool(requires_qt and eval_f0.size >= 25 and qt_hits < 0.06 and within_12tet > 0.78)
     return {
         "wav_path": str(wav_path),
         "expected_maqam": mq_key,
         "backend_used": backend_used,
         "tonic_hz": round(eff_tonic, 2),
         "voiced_frames_count": int(f0_vals.size),
-        "median_f0_hz": round(float(np.median(f0_vals)), 2),
+        "stationary_plateau_frames_count": int(len(plateau_vals)),
+        "median_f0_hz": round(float(np.median(eval_f0)), 2),
         "quarter_tone_24edo_hit_ratio": round(qt_hits, 4),
         "within_18c_of_12tet_ratio": round(within_12tet, 4),
         "mean_24edo_grid_error_cents": round(float(np.mean(err_24)), 2),
@@ -1335,6 +1516,7 @@ def extract_24edo_maqam_pitch_contour(
 
 __all__ = [
     "GENRE_DSP_CALIBRATION_PROFILES", "SIX_PILLAR_HUSSAINI_EVALUATION_RUBRIC",
+    "audit_husseini_latm_choir_and_ahaat_authenticity",
     "audit_latmiya_audio_ground_truth", "detect_piano_and_pop_snare_transients",
     "detect_sustained_synth_pad_and_rush", "evaluate_six_pillars_hussaini_work",
     "extract_24edo_maqam_pitch_contour", "measure_husseini_dramatic_and_spectral_authenticity",

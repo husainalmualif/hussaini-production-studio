@@ -769,14 +769,32 @@ def audit_syllable_density(lyrics_text, target_bpm=None, max_syl_per_sec=4.2):
     }
 
 
+def _smart_preserve_colloquial_author_tashkeel(text: str) -> str:
+    """Preserve author-supplied disambiguating stem vowels & Shaddas while obeying NC45/NC56 (NC131)."""
+    out = text.replace("\u0640", "")
+    # Normalize spaced colloquial preposition "عَ الـ..." into smooth sung liaison ("عالتُّربه", "عالتُّرب")
+    out = re.sub(r"(?<!\w)عَ?\s+التُّ?رْ?بَ?[ةه](?!\w)", "عالتُّربه", out)
+    out = re.sub(r"(?<!\w)عَ?\s+التُّ?رْ?ب(?!\w)", "عالتُّرب", out)
+    out = re.sub(r"(?<!\w)عَ?\s+التُّ?رْ?بَ?ان(?!\w)", "عالتُّربان", out)
+    # 1. Strip redundant Sukuns (prevents NC45 Sukun spam while preserving vowels & Shaddas)
+    out = out.replace("\u0652", "")
+    # 2. Strip word-final Fusha short vowels & Tanween (NC56: colloquial lines pause on quiescent consonants)
+    out = re.sub(r"[\u064B-\u0650\u0670]+(?=$|[\s\.\،\؟\!\:\)\]])", "", out)
+    # 3. Strip redundant pre-glide short vowels before explicit long vowels ا/ى/و/ي (keeps diacritic ratio <= 0.38)
+    out = re.sub(r"\u064E(?=[اى])", "", out)
+    out = re.sub(r"\u064F(?=و)", "", out)
+    out = re.sub(r"\u0650(?=ي)", "", out)
+    return out
+
+
 def format_clean_lyrics_for_lyria4(
     raw_poem,
     dialect=None,
     target_bpm=None,
-    preserve_surgical_vowels=False,
+    preserve_surgical_vowels=True,
     strip_chorus_parentheses=False,
 ):
-    """Compile clean natural Arabic lyrics for Lyria 4 with affricate & 0.65x Makharij locks."""
+    """Compile clean natural Arabic lyrics for Lyria 4 preserving author Tashkeel & 0.65x Makharij locks (NC131)."""
     sanitized = sanitize_poem_decorations(raw_poem.replace("\\n", "\n"))
     bahrani_hits, iraqi_hits = _count_dialect_markers(sanitized)
     qatifi_hits = _count_qatifi_markers(sanitized)
@@ -792,8 +810,10 @@ def format_clean_lyrics_for_lyria4(
         detected = "iraqi_bahrani"
 
     illegal_tsh_fixed = len(re.findall(r"(?:^|[\s(\[]|[اوي\u0652])تْش|بْ?تْش", sanitized))
-    if detected == "fusha" or preserve_surgical_vowels:
+    if detected == "fusha":
         stripped = re.sub(r"([\u0600-\u06FF]+\u0652)[،,؛;]", r"\1", sanitized.replace("\u0640", ""))
+    elif preserve_surgical_vowels:
+        stripped = _smart_preserve_colloquial_author_tashkeel(sanitized)
     else:
         stripped = re.sub(r"[\u064B-\u0652\u0670]", "", sanitized)
     ch_converted = 0
@@ -1077,6 +1097,17 @@ def format_clean_lyrics_for_lyria4(
                 "مگطوعه": "مَگطوعه",
                 "مگطوعة": "مَگطوعه",
                 "صيوان": "صِيوان",
+                "بيسر": "بيَسِر",
+                "ليه": "ليَّه",
+                "سرمد": "سَرمَد",
+                "بحرگه": "بحُرگه",
+                "بحرگة": "بحُرگه",
+                "تگعد": "تگَعِد",
+                "وجنتك": "وِجنِتَك",
+                "المهر": "المُهَر",
+                "عالترب": "عالتُّرب",
+                "عالتربه": "عالتُّربه",
+                "عالتربة": "عالتُّربه",
             }
         )
         cleaned = re.sub(r"(?<!\w)ما\s+ظلّ?ي(?=\s)", "ما ظَل لي", cleaned)

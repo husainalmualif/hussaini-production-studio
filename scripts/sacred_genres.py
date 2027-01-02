@@ -1299,50 +1299,58 @@ def build_lyria4_arabic_positive_prompts(
         bpm_val = max(55, min(145, eff_bpm or 60))
         r_mat = resolve_husseini_rhythm_matrix(bpm_val)
         base_ar = (
-            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين لطم الصدر البشري الحي ثنائي النطاق وخلفية موسيقية حزينة وقورة — "
-            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية وحضور صوتي ناصع في مقدمة المزيج، على {r_mat['prompt_cue_ar']} "
-            f"بسرعة {bpm_val} BPM، وفق القوس الدرامي الخماسي للمجلس الحي عبر {mq_cue}: تبدأ بتمهيد هادئ ثم تلقين فردي دافئ حميمي من الرادود "
-            f"للمستهل في طبقة القرار الصدري بالتنفس الحجابي وبحّة الشجن الصادق والعُرب الشرقية ومدّ القوافي ووقفات تنفّس واضحة بلا إيقاع ثقيل، "
-            f"ثم ينزل لطم الصدر الجماعي (دكّة صدر عميقة مع نقرة كفّ بشرية طبيعية في فضاء المجلس بلا تصفيق حاد) وجواب الردّادة المتحد في [Chorus]، "
-            f"مع مرافقة موسيقية حزينة وقورة (legato cello and low bowed strings, mournful breathy ney, subtle atmospheric dark harmonic bed, "
-            f"organic bare-palm chest-latm) بصوت رادود باريتون دافئ جهوري مهيمن بوضوح في المقدمة المركزية (Male Baritone lead vocal) "
-            "يتدرج من القرار إلى الوسط فكسر إيقاعي وتحويل مقامي عبر جنس الغمّاز في [Bridge] فذروة الجواب الجماعي المتزامن 100% بصوت واحد "
-            "في جميع مقاطع [Chorus] دون تداخل كانون متأخر، وصدى قبة حسينية متسعة بمدى ديناميكي حي يتنفس (6-10 LU) وتنتهي بقفلة نعي خاشعة "
-            "وهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام؛ avoid upbeat dance grooves, fast club tempo, commercial pop backbeats, "
-            f"commercial pop styling, or autotune phrasing. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين لطم الصدر البشري الجماعي كامل النطاق وخلفية موسيقية حزينة وقورة — "
+            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية وحضور صوتي ناصع في مقدمة المزيج على لزمة طور حسيني دوري محفور "
+            f"و{r_mat['prompt_cue_ar']} بسرعة {bpm_val} BPM، وفق القوس الدرامي الخماسي للمجلس الحي عبر {mq_cue}: تبدأ بتمهيد هادئ ثم تلقين "
+            f"فردي دافئ حميمي من الرادود للمستهل في طبقة القرار الصدري بالتنفس الحجابي وبحّة الشجن الصادق والعُرب الشرقية ومدّ القوافي "
+            f"ووقفات تنفّس واضحة بلا إيقاع ثقيل، ثم وقفة صمت خاطفة ونزول لطم الصدر الجماعي بعشرات الأكفّ العارية (دكّة صدر عميقة مع صفعة "
+            f"كفوف جلدية دافئة واسعة في فضاء المجلس وزفير جماعي بلا تصفيق حاد) وجواب الردّادة المتحد بالأونيسون وأوكتاف القرار في [Chorus]، "
+            f"مع مرافقة موسيقية حزينة وقورة (legato cello and low bowed strings, mournful breathy ney, static modal tonic pedal drone, "
+            f"responsive breath-gap Maqam Ahaat, wide ensemble bare-palm chest-latm — monophonic/heterophonic male unison and octave choir, "
+            f"zero Western triad chords or Ooooh pop choir) بصوت رادود باريتون دافئ جهوري مهيمن بوضوح في المقدمة المركزية "
+            "(Male Baritone lead vocal) يتدرج من القرار إلى الوسط فكسر إيقاعي وتحويل مقامي عبر جنس الغمّاز في [Bridge] فذروة الجواب "
+            "الجماعي المتزامن 100% بصوت واحد في جميع مقاطع [Chorus] دون تداخل كانون متأخر، وصدى قبة حسينية متسعة بمدى ديناميكي حي "
+            "يتنفس (6-10 LU) وتنتهي بقفلة نعي خاشعة على درجة القرار وهمهمة شفاه مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام؛ "
+            "avoid upbeat dance grooves, fast club tempo, commercial pop backbeats, commercial pop styling, or autotune phrasing. "
+            f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
-            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين لطم الصدر البشري الحي ({bpm_val} BPM، {r_mat['label_ar']}) "
+            f"لطمية حسينية استوديوية حديثة وقورة ومؤثرة تجمع بين لطم الصدر البشري الجماعي كامل النطاق ({bpm_val} BPM، {r_mat['label_ar']}) "
             f"وخلفية موسيقية حزينة وقورة على قرار مقام {mq_ar} في هذا المرجع الصوتي — تُؤدَّى {dialect_ar} بمخارج حروف عربية صافية "
             f"وحضور حلقي دافئ عبر {mq_cue} مع تلقين فردي خاشع في القرار بالتنفس الحجابي وبحّة الشجن والعُرب الشرقية ووقفات تنفّس درامية "
-            "(legato cello and low bowed strings, mournful breathy ney, subtle atmospheric dark harmonic bed, organic bare-palm chest-latm) "
-            "بصوت رادود باريتون دافئ جهوري متصدر في المقدمة (Male Baritone lead vocal) وترديد ردّادة رجالية متزامنة 100% بصوت واحد في "
-            "جميع مقاطع [Chorus] دون تداخل كانون متأخر، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام؛ avoid upbeat dance grooves, "
+            "(legato cello and low bowed strings, mournful breathy ney, static modal tonic pedal drone, responsive breath-gap Maqam Ahaat, "
+            "wide ensemble bare-palm chest-latm — monophonic/heterophonic unison male choir, zero Western chords) بصوت رادود باريتون دافئ "
+            "جهوري متصدر في المقدمة (Male Baritone lead vocal) وترديد ردّادة رجالية متزامنة 100% بالأونيسون بصوت واحد في جميع مقاطع "
+            "[Chorus] دون تداخل كانون متأخر، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام؛ avoid upbeat dance grooves, "
             f"commercial pop backbeats, or commercial pop styling. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key == "latmiya":
         bpm_val = max(54, min(145, eff_bpm or 58))
         r_mat = resolve_husseini_rhythm_matrix(bpm_val)
         base_ar = (
-            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
-            f"لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع تقتصر كلياً على الطبقات البشرية الأربع (البيس البشري والزنّة المقامية "
-            f"والكوردات الميكروتونية وهواء الآهات) ولطم الصدور بالكَفّ العاري حصراً على {r_mat['prompt_cue_ar']} بسرعة {bpm_val} BPM، "
-            f"تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية وحضور صوتي متصدر، تبدأ بتمهيد زنّة وآهات خاشعة ثم تلقين فردي دافئ "
-            f"من الرادود للمستهل في طبقة القرار الصدري بالتنفس الحجابي وبحّة الشجن الصادق والعُرب الشرقية ومدود القوافي ووقفات تنفّس واضحة، "
-            f"ثم ينزل لطم الصدر الجماعي الحيّ (دكّة صدر عميقة مع نقرة كفّ بشرية طبيعية في فضاء المجلس بلا تصفيق كفوف حاد وبلا نقرات معدنية) "
-            f"وردّ الردّادة المتحد في [Chorus] عبر {mq_cue} مع كسر إيقاعي وتحويل مقامي عبر جنس الغمّاز في [Bridge] وذروة جماعية في الجواب، "
-            "بصوت رادود باريتون دافئ جهوري راسخ الطبقة في المقدمة المركزية (Male Baritone lead vocal) بلا صراخ حاد، "
-            "مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد على نفس المقطع الزمني في جميع مقاطع [Chorus] دون أي تداخل خلفي متأخر، "
-            "وصدى قبة حسينية كربلائية واسعة بمدى ديناميكي طبيعي رحب (6-10 LU)، وتنتهي بقفلة نعي خاشعة وهمهمة شفاه مطبقة مغلقة الفم (ممم) "
-            f"تتلاشى للصمت التام بلا كلمات مضافة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
+            f"أداء صوتي بشري خالص بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied Husseini Majlis human vocals — "
+            f"monophonic/heterophonic male unison and octave ONLY over a static pedal tonic drone; zero Western triad chords, "
+            f"zero boy-band pop harmonies, zero Ooooh backing) — لطمية حسينية كربلائية مجلسية أصيلة شديدة الحزن والخشوع "
+            f"تقتصر كلياً على الحناجر البشرية (الرادود الباريتون المتصدر وجوقة الردّادة الرجالية بالأونيسون وأوكتاف القرار وزنّة القرار "
+            f"الثابتة والآهات الحسينية الهابطة في فجوات التنفس) ولطم الصدر الجماعي بعشرات الأكفّ العارية حصراً على لزمة طور حسيني دوري "
+            f"و{r_mat['prompt_cue_ar']} بسرعة {bpm_val} BPM، تُؤدَّى {dialect_ar} بمخارج حروف عربية حلقية ولثوية صافية وحضور صوتي متصدر، "
+            f"تبدأ بتمهيد زنّة قرار خاشعة ثم تلقين فردي دافئ من الرادود للمستهل في طبقة القرار الصدري بالتنفس الحجابي وبحّة الشجن الصادق "
+            f"والعُرب الشرقية ومدود القوافي ووقفات تنفّس واضحة، ثم وقفة صمت خاطفة ونزول لطم الصدر الجماعي الحيّ (دكّة صدر عميقة مع صفعة "
+            f"عشرات الأكفّ الجلدية الدافئة الواسعة في فضاء الحسينية وزفير المجلس الجماعي بلا تصفيق كفوف حاد وبلا نقرات معدنية) وردّ "
+            f"الردّادة المتحد بالأونيسون في [Chorus] عبر {mq_cue} مع كسر إيقاعي وتحويل مقامي عبر جنس الغمّاز في [Bridge] وذروة جماعية "
+            "في الجواب، بصوت رادود باريتون دافئ جهوري راسخ الطبقة في المقدمة المركزية (Male Baritone lead vocal) بلا صراخ حاد، "
+            "مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد على نفس المقطع الزمني ولحن الرادود في جميع مقاطع [Chorus] دون أي تداخل خلفي "
+            "متأخر، وصدى قبة حسينية كربلائية واسعة بمدى ديناميكي طبيعي رحب (6-10 LU)، وتنتهي بقفلة نعي خاشعة على القرار وهمهمة شفاه "
+            f"مطبقة مغلقة الفم (ممم) تتلاشى للصمت التام بلا كلمات مضافة. المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
         ref_ar = (
-            f"أكابيلا صوتية بشرية خالصة بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied human vocal a cappella) — "
-            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ولطم الصدر البشري الحيّ بالكَفّ العاري بسرعة {bpm_val} BPM ({r_mat['label_ar']}) "
-            f"في هذا المرجع الصوتي، أدِّ لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بالحناجر البشرية وحدها {dialect_ar} "
-            f"عبر {mq_cue} بتلقين فردي خاشع في القرار بالتنفس الحجابي وبحّة الشجن والعُرب الشرقية ووقفات تنفّس درامية بصوت رادود باريتون "
-            "دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% بصوت واحد في جميع مقاطع [Chorus] دون "
-            "تداخل متأخر، وكسر إيقاعي وتحويل مقامي في [Bridge]، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام. "
+            f"أداء صوتي بشري خالص بدون موسيقى وبدون أي آلات عزف (Pure unaccompanied Husseini Majlis human vocals — "
+            f"monophonic/heterophonic male unison and octave over a static pedal tonic drone; zero Western triad chords or Ooooh backing) — "
+            f"اعتماداً على أرباع التون الصوتية لمقام {mq_ar} ولطم الصدر البشري الجماعي كامل النطاق بالكَفّ العاري بسرعة {bpm_val} BPM "
+            f"({r_mat['label_ar']}) في هذا المرجع الصوتي، أدِّ لطمية حسينية كربلائية مجلسية كاملة شديدة الحزن والخشوع بالحناجر البشرية وحدها "
+            f"{dialect_ar} عبر {mq_cue} بتلقين فردي خاشع في القرار بالتنفس الحجابي وبحّة الشجن والعُرب الشرقية ووقفات تنفّس درامية بصوت "
+            "رادود باريتون دافئ جهوري في المقدمة (Male Baritone lead vocal) مع ردّادة رجالية جماعية متزامنة 100% بالأونيسون بصوت واحد في "
+            "جميع مقاطع [Chorus] دون تداخل متأخر، وكسر إيقاعي وتحويل مقامي في [Bridge]، وختام همهمة شفاه مطبقة مغلقة الفم تتلاشى للصمت التام. "
             f"المدة المستهدفة: {target_duration_str}. Structure: {structure_outline}"
         )
     elif g_key in ("nai", "ibtihalat"):
@@ -2677,7 +2685,18 @@ def build_lyria4_5min_full_song_plan(
         eff_bpm = 58
 
     raw_in = (poem_text or "").replace("\\n", "\n").strip()
-    raw_lines = [ln.strip() for ln in raw_in.splitlines() if ln.strip()]
+    _sec_hdr_kw = (
+        "مستهل", "مُسْتَهَل", "مقطع", "نزلة", "نزله", "كسرة", "كسره", "ختام",
+        "لازمة", "لازمه", "مطلع", "موشح", "موال", "نعي", "للردة", "للرده", "الجوقة", "الوقفة",
+    )
+    raw_lines = []
+    for _raw_ln in raw_in.splitlines():
+        _s = _raw_ln.strip()
+        if not _s or re.fullmatch(r"[\.\-\*_=~،؛]+", _s):
+            continue
+        if _s.startswith("(") and _s.endswith(")") and any(k in _s for k in _sec_hdr_kw):
+            _s = f"[{_s[1:-1].strip()}]"
+        raw_lines.append(_s)
     secs = []
     cur_h, cur_ls = "[Chorus]", []
     for ln in raw_lines:
@@ -2711,22 +2730,19 @@ def build_lyria4_5min_full_song_plan(
         if not (
             any(k in h_s.lower() for k in ("chorus", "مستهل", "لازم", "مطلع"))
             or (bool(chorus_norm) and [x.strip() for x in l_s] == chorus_norm)
+            or (bool(chorus_norm) and all(x.strip() in chorus_norm for x in l_s))
         )
     ]
     body_secs = filtered_body_secs if filtered_body_secs else raw_body_secs
 
     has_explicit_en_chorus = any(re.fullmatch(r"\[chorus\]", ln, re.I) for ln in raw_lines)
-    base_sung_count = len(chorus_lines) + sum(len(ls) for _, ls in body_secs) + (len(chorus_lines) if body_secs else 0)
+    # NC129: Never silently disable Living Majlis Talqeen -> Jawab on long poems (>28 lines); route excess to Outpaint Extend
     use_talqeen_jawab = (
         g_key == "latmiya"
         and bool(chorus_lines)
         and (
             m_mode_in == "talqeen_jawab"
-            or (
-                m_mode_in == "auto"
-                and not has_explicit_en_chorus
-                and (base_sung_count + len(chorus_lines) <= 28)
-            )
+            or (m_mode_in == "auto" and not has_explicit_en_chorus)
         )
     )
     eff_mustahal_mode = "talqeen_jawab" if use_talqeen_jawab else "direct_chorus"
@@ -2827,7 +2843,10 @@ def build_lyria4_5min_full_song_plan(
             "zero chest-latm or elegy tropes (NC96)"
         )
     else:
-        inst_rule = "Strictly 100% unaccompanied human voices (a cappella) and authorized ritual bare-hand pulse ONLY (NC1/NC96)"
+        inst_rule = (
+            "Strictly 100% unaccompanied Husseini Majlis human voices (monophonic/heterophonic male unison & octave + "
+            "static pedal tonic drone) and full-band bare-palm chest-latm ONLY (NC1/NC96/NC129)"
+        )
 
     plan_json_sections = []
     tempo_lbl = "Free-Meter Rubato" if eff_bpm is None else f"{eff_bpm} BPM"

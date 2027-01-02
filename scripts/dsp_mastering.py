@@ -4,6 +4,7 @@
 
 import importlib
 import importlib.util
+import json
 import math
 import os
 from pathlib import Path
@@ -1211,8 +1212,326 @@ def _load_optional_sample_hit(samples_dir, name, sample_rate):
     return np.interp(x_new, x_old, mono_hit)
 
 
+def _synth_single_bare_palm_hit(
+    sample_rate: int,
+    rng: np.random.Generator,
+    body_scale: float = 1.0,
+    slap_scale: float = 1.0,
+    dur: float = 0.14,
+) -> np.ndarray:
+    """Synthesize one physical bare-palm-on-chest human impact (thorax + palm body + warm 700-3800 Hz flesh slap)."""
+    n_s = max(64, int(round(dur * sample_rate)))
+    t_ax = np.arange(n_s, dtype=np.float64) / float(sample_rate)
+    noise = rng.normal(0.0, 1.0, n_s)
+
+    # 1. Thoracic chest cavity resonance (damped 62-125 Hz)
+    f0 = rng.uniform(58.0, 78.0) * body_scale
+    f_sweep = f0 + rng.uniform(35.0, 58.0) * np.exp(-34.0 * t_ax)
+    thorax = np.sin(2.0 * math.pi * np.cumsum(f_sweep) / float(sample_rate))
+    thorax *= (1.0 - np.exp(-260.0 * t_ax)) * np.exp(-22.0 * t_ax)
+
+    # 2. Cupped palm & sternum body thump (170-680 Hz)
+    body_noise = butter_filter(noise * np.exp(-62.0 * t_ax), [170.0, min(680.0, 0.42 * sample_rate)], sample_rate, btype="band", order=2)
+    sternum_mode = np.sin(2.0 * math.pi * rng.uniform(210.0, 340.0) * t_ax) * np.exp(-48.0 * t_ax)
+    palm_body = 0.65 * body_noise + 0.35 * sternum_mode
+
+    # 3. Bare-skin-on-chest warm flesh slap (700-3,900 Hz, smooth roll-off > 4.1 kHz, zero metallic snare wire)
+    env_slap = (1.0 - np.exp(-1250.0 * t_ax)) * np.exp(-rng.uniform(78.0, 128.0) * t_ax)
+    slap_raw = noise * env_slap
+    nyq_safe = 0.44 * float(sample_rate)
+    slap_lo = butter_filter(slap_raw, [740.0, min(1480.0, nyq_safe)], sample_rate, btype="band", order=2)
+    slap_mid = butter_filter(slap_raw, [1350.0, min(2700.0, nyq_safe)], sample_rate, btype="band", order=2)
+    slap_hi = butter_filter(slap_raw, [2450.0, min(3900.0, nyq_safe)], sample_rate, btype="band", order=2)
+    flesh_slap = slap_scale * (0.46 * slap_lo + 0.68 * slap_mid + 0.32 * slap_hi)
+    flesh_slap = butter_filter(flesh_slap, min(4100.0, nyq_safe), sample_rate, btype="low", order=3)
+
+    return (0.28 * thorax) + (0.42 * palm_body) + (1.45 * flesh_slap)
+
+
+def _synth_ensemble_chest_latm_stereo(
+    sample_rate: int = 48000,
+    n_palms: int = 38,
+    dur: float = 0.30,
+    seed: int = 8701,
+    slap_weight: float = 1.0,
+    sub_weight: float = 1.0,
+) -> np.ndarray:
+    """Synthesize a wide stereo congregation bare-palm chest-latm strike (NC128: FWHM ~65ms, 700-4200Hz ~55%, Side/Mid ~0.52)."""
+    rng = np.random.default_rng(int(seed))
+    n_total = max(128, int(round(dur * sample_rate)))
+    left = np.zeros(n_total, dtype=np.float64)
+    right = np.zeros(n_total, dtype=np.float64)
+    t_center = 0.068
+
+    for _ in range(max(4, int(n_palms))):
+        dt = float(np.clip(rng.normal(0.0, 0.021), -0.046, 0.056))
+        pan = float(rng.uniform(-0.92, 0.92))
+        vel = float(rng.uniform(0.62, 1.08))
+        hit = _synth_single_bare_palm_hit(
+            sample_rate,
+            rng,
+            body_scale=float(rng.uniform(0.88, 1.14)),
+            slap_scale=float(rng.uniform(0.82, 1.22)) * slap_weight,
+            dur=0.125,
+        )
+        # Interaural time cue + equal-power stereo positioning across the Husseiniya semi-circle
+        itd_s = pan * 0.00065
+        t_l = max(0.0, t_center + dt - (0.5 * itd_s))
+        t_r = max(0.0, t_center + dt + (0.5 * itd_s))
+        g_l = vel * math.cos(0.25 * math.pi * (pan + 1.0))
+        g_r = vel * math.sin(0.25 * math.pi * (pan + 1.0))
+        i0_l = int(round(t_l * sample_rate))
+        i0_r = int(round(t_r * sample_rate))
+        e_l = min(n_total, i0_l + len(hit))
+        e_r = min(n_total, i0_r + len(hit))
+        if e_l > i0_l:
+            left[i0_l:e_l] += g_l * hit[: e_l - i0_l]
+        if e_r > i0_r:
+            right[i0_r:e_r] += g_r * hit[: e_r - i0_r]
+
+    # Add unified deep thoracic chest anchor centered strictly in Mono (48-155 Hz)
+    t_ax = np.arange(n_total, dtype=np.float64) / float(sample_rate)
+    t_sub = np.maximum(0.0, t_ax - 0.042)
+    active_sub = (t_ax >= 0.042).astype(np.float64)
+    f_sub = 56.0 + 42.0 * np.exp(-26.0 * t_sub)
+    sub_core = (
+        np.sin(2.0 * math.pi * np.cumsum(f_sub) / float(sample_rate))
+        * (1.0 - np.exp(-180.0 * t_sub))
+        * np.exp(-15.5 * t_sub)
+        * active_sub
+    )
+    sub_core = butter_filter(sub_core, [44.0, min(155.0, 0.4 * sample_rate)], sample_rate, btype="band", order=2)
+
+    # Subtle short Husseiniya hall early reflections (decorrelated L/R)
+    for tap_ms, tap_g_l, tap_g_r in ((14.0, 0.14, -0.09), (25.0, -0.11, 0.14), (39.0, 0.09, -0.08), (58.0, -0.06, 0.07)):
+        d_s = int(round((tap_ms / 1000.0) * sample_rate))
+        if 0 < d_s < n_total:
+            left[d_s:] += tap_g_l * right[:-d_s]
+            right[d_s:] += tap_g_r * left[:-d_s]
+
+    # 3-band physics calibration matching the 24-track real Husseini corpus medians (Sub ~12-16%, Body ~24%, PalmSlap 700-4200 ~55%, >5k <4%)
+    mid = 0.5 * (left + right)
+    side = 0.5 * (left - right)
+    # Keep <165 Hz strictly mono-centered for Mawkib PA phase safety, open Side wide on 350-4100 Hz palm slap
+    side = butter_filter(side, 165.0, sample_rate, btype="high", order=2)
+    side = butter_filter(side, min(4100.0, 0.44 * sample_rate), sample_rate, btype="low", order=3)
+
+    b_sub = butter_filter(mid, [45.0, min(160.0, 0.4 * sample_rate)], sample_rate, btype="band", order=2) + 0.55 * sub_core
+    b_body = butter_filter(mid, [160.0, min(700.0, 0.42 * sample_rate)], sample_rate, btype="band", order=2)
+    b_slap = butter_filter(mid, [700.0, min(4150.0, 0.44 * sample_rate)], sample_rate, btype="band", order=2)
+    if 320.0 < 0.42 * sample_rate:
+        b_box, a_box = iirnotch(320.0, 1.7, sample_rate)
+        b_body = 0.78 * b_body + 0.22 * lfilter(b_box, a_box, b_body)
+
+    # Normalize each physical band by RMS then blend to exact corpus energy shares
+    rms_sub = float(np.sqrt(np.mean(b_sub ** 2)) + 1e-12)
+    rms_body = float(np.sqrt(np.mean(b_body ** 2)) + 1e-12)
+    rms_slap = float(np.sqrt(np.mean(b_slap ** 2)) + 1e-12)
+    w_sub = math.sqrt(max(0.02, 0.14 * float(sub_weight)))
+    w_body = math.sqrt(0.26)
+    w_slap = math.sqrt(max(0.05, 0.58 * float(slap_weight)))
+    mid = (w_sub * (b_sub / rms_sub)) + (w_body * (b_body / rms_body)) + (w_slap * (b_slap / rms_slap))
+
+    # Calibrate Side/Mid ratio on 700-4200 Hz palm slap around 0.52 (matching 24-track corpus median 0.54)
+    slap_mid = butter_filter(mid, [700.0, min(4200.0, 0.44 * sample_rate)], sample_rate, btype="band", order=2)
+    slap_side = butter_filter(side, [700.0, min(4200.0, 0.44 * sample_rate)], sample_rate, btype="band", order=2)
+    cur_sm = float(np.sqrt(np.mean(slap_side ** 2)) + 1e-12) / float(np.sqrt(np.mean(slap_mid ** 2)) + 1e-12)
+    if cur_sm > 1e-6:
+        side = side * (0.52 / cur_sm)
+
+    stereo = np.column_stack((mid + side, mid - side))
+    fade_n = min(n_total // 6, int(0.025 * sample_rate))
+    if fade_n > 2:
+        stereo[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)[:, None]
+    pk = float(np.max(np.abs(stereo)) + 1e-12)
+    return (stereo / pk) * 0.89
+
+
+def synthesize_ensemble_husseini_percussion_kit(
+    output_dir: str = None,
+    sample_rate: int = 48000,
+) -> dict:
+    """Build & write the 9-file stereo 48 kHz 32-bit float authentic Husseini ensemble percussion & foley kit (NC128)."""
+    sr = int(sample_rate)
+    kit_root = (
+        Path(output_dir).resolve()
+        if output_dir
+        else (Path(__file__).resolve().parent.parent / "assets" / "organic_kits" / "default_48k_32f").resolve()
+    )
+    kit_root.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(8710)
+
+    def _norm_st(st_arr: np.ndarray, target_pk: float = 0.89) -> np.ndarray:
+        pk = float(np.max(np.abs(st_arr)) + 1e-12)
+        return (st_arr / pk) * target_pk
+
+    # 1. palm_thud.wav: 38-palm wide stereo full-band bare-palm chest-latm (55 Hz - 4.2 kHz, FWHM ~65ms, Side/Mid ~0.52)
+    palm_thud = _synth_ensemble_chest_latm_stereo(sr, n_palms=38, dur=0.30, seed=8701, slap_weight=1.12, sub_weight=0.90)
+
+    # 2. sub_chest.wav: deep mono-centered thoracic cavity anchor (45-160 Hz ~68%) + warm stereo chest-body halo
+    sub_base = _synth_ensemble_chest_latm_stereo(sr, n_palms=18, dur=0.26, seed=8702, slap_weight=0.22, sub_weight=6.5)
+    sub_chest = _norm_st(
+        np.column_stack(
+            (
+                butter_filter(sub_base[:, 0], min(2200.0, 0.42 * sr), sr, btype="low", order=2),
+                butter_filter(sub_base[:, 1], min(2200.0, 0.42 * sr), sr, btype="low", order=2),
+            )
+        )
+    )
+
+    # 3. body_room.wav: wide Husseiniya hall acoustic resonance & distant congregation reflections
+    room_src = _synth_ensemble_chest_latm_stereo(sr, n_palms=28, dur=0.32, seed=8703, slap_weight=0.88, sub_weight=0.95)
+    body_room = _norm_st(
+        np.column_stack(
+            (
+                apply_husseiniya_reverb(room_src[:, 0], sr, rt60_sec=1.35, pre_delay_ms=10.0, wet=0.62, seed=8704),
+                apply_husseiniya_reverb(room_src[:, 1], sr, rt60_sec=1.35, pre_delay_ms=14.0, wet=0.62, seed=8705),
+            )
+        )
+    )
+
+    # 4. majlis_breath_sigh.wav: synchronized 18-voice mournful crowd exhale accompanying chest-latm strikes
+    n_br = int(round(0.40 * sr))
+    t_br = np.arange(n_br, dtype=np.float64) / float(sr)
+    br_l = np.zeros(n_br, dtype=np.float64)
+    br_r = np.zeros(n_br, dtype=np.float64)
+    for _ in range(18):
+        dt_b = float(rng.uniform(0.0, 0.055))
+        pan_b = float(rng.uniform(-0.88, 0.88))
+        raw_air = rng.normal(0.0, 1.0, n_br)
+        f1_a = butter_filter(raw_air, [340.0, 640.0], sr, btype="band", order=2)
+        f2_a = butter_filter(raw_air, [950.0, 1650.0], sr, btype="band", order=2)
+        f3_a = butter_filter(raw_air, [2100.0, min(3200.0, 0.43 * sr)], sr, btype="band", order=2)
+        breath_v = 0.45 * f1_a + 0.42 * f2_a + 0.20 * f3_a
+        t_rel = np.maximum(0.0, t_br - dt_b)
+        env_b = (1.0 - np.exp(-26.0 * t_rel)) * np.exp(-8.5 * t_rel) * (t_br >= dt_b)
+        breath_v *= env_b
+        br_l += math.cos(0.25 * math.pi * (pan_b + 1.0)) * breath_v
+        br_r += math.sin(0.25 * math.pi * (pan_b + 1.0)) * breath_v
+    majlis_breath_sigh = _norm_st(np.column_stack((br_l, br_r)), target_pk=0.82)
+
+    # 5. husseini_transition_boom.wav: Reverse-Breath Swell (0.50s) -> 180ms Waqfa Vacuum -> Sub-Chest + 48-Palm Crowd Slam
+    n_tr = int(round(1.08 * sr))
+    t_tr = np.arange(n_tr, dtype=np.float64) / float(sr)
+    tr_st = np.zeros((n_tr, 2), dtype=np.float64)
+    n_sw = int(round(0.50 * sr))
+    sw_n_l = butter_filter(rng.normal(0.0, 1.0, n_sw), [220.0, 2600.0], sr, btype="band", order=2)
+    sw_n_r = butter_filter(rng.normal(0.0, 1.0, n_sw), [220.0, 2600.0], sr, btype="band", order=2)
+    sw_env = (np.linspace(0.0, 1.0, n_sw) ** 2.6) * (1.0 - np.exp(-40.0 * np.linspace(0.0, 0.50, n_sw)))
+    # Crisp 15ms drop into the 180ms Waqfa silence
+    tail_d = min(n_sw // 4, int(0.015 * sr))
+    sw_env[-tail_d:] *= np.linspace(1.0, 0.0, tail_d)
+    tr_st[:n_sw, 0] = 0.42 * sw_n_l * sw_env
+    tr_st[:n_sw, 1] = 0.42 * sw_n_r * sw_env
+    # Drop impact after 180ms Waqfa (at 0.68s)
+    drop_i = int(round(0.68 * sr))
+    slam = _synth_ensemble_chest_latm_stereo(sr, n_palms=48, dur=0.40, seed=8709, slap_weight=1.25, sub_weight=1.35)
+    n_copy = min(len(slam), n_tr - drop_i)
+    tr_st[drop_i : drop_i + n_copy] += slam[:n_copy]
+    # Deep sub boom tail at drop (calibrated to preserve crowd slap clarity)
+    t_bm = np.maximum(0.0, t_tr - 0.68)
+    bm_sig = np.sin(2.0 * math.pi * (46.0 + 38.0 * np.exp(-16.0 * t_bm)) * t_bm) * np.exp(-7.5 * t_bm) * (t_tr >= 0.68)
+    tr_st[:, 0] += 0.24 * bm_sig
+    tr_st[:, 1] += 0.24 * bm_sig
+    husseini_transition_boom = _norm_st(tr_st, target_pk=0.89)
+
+    def _blend_skin_hit(body_mono: np.ndarray, skin_l: np.ndarray, skin_r: np.ndarray, skin_rms_ratio: float) -> np.ndarray:
+        b_rms = float(np.sqrt(np.mean(body_mono ** 2)) + 1e-12)
+        s_rms = float(np.sqrt(np.mean((0.5 * (skin_l + skin_r)) ** 2)) + 1e-12)
+        scale_s = float(skin_rms_ratio) * (b_rms / s_rms)
+        return _norm_st(np.column_stack((body_mono + scale_s * skin_l, body_mono + scale_s * skin_r)))
+
+    # 6. dammam_low.wav: Full-band stereo Iraqi/Southern processional Dammam (48-2,600 Hz)
+    n_dm = int(round(0.28 * sr))
+    t_dm = np.arange(n_dm, dtype=np.float64) / float(sr)
+    f_dm = 54.0 + 62.0 * np.exp(-20.0 * t_dm)
+    dm_body = np.sin(2.0 * math.pi * np.cumsum(f_dm) / float(sr)) * (1.0 - np.exp(-240.0 * t_dm)) * np.exp(-11.5 * t_dm)
+    dm_skin_l = butter_filter(rng.normal(0.0, 1.0, n_dm) * np.exp(-42.0 * t_dm), [360.0, 2800.0], sr, btype="band", order=2)
+    dm_skin_r = butter_filter(rng.normal(0.0, 1.0, n_dm) * np.exp(-42.0 * t_dm), [360.0, 2800.0], sr, btype="band", order=2)
+    dammam_low = _blend_skin_hit(dm_body, dm_skin_l, dm_skin_r, skin_rms_ratio=0.58)
+
+    # 7. frame_soft.wav: Full-band solemn goat-skin frame accent (110-3,200 Hz)
+    n_fr = int(round(0.18 * sr))
+    t_fr = np.arange(n_fr, dtype=np.float64) / float(sr)
+    f_fr = 165.0 + 95.0 * np.exp(-34.0 * t_fr)
+    fr_body = np.sin(2.0 * math.pi * np.cumsum(f_fr) / float(sr)) * (1.0 - np.exp(-280.0 * t_fr)) * np.exp(-24.0 * t_fr)
+    fr_sl_l = butter_filter(rng.normal(0.0, 1.0, n_fr) * np.exp(-58.0 * t_fr), [650.0, 3400.0], sr, btype="band", order=2)
+    fr_sl_r = butter_filter(rng.normal(0.0, 1.0, n_fr) * np.exp(-58.0 * t_fr), [650.0, 3400.0], sr, btype="band", order=2)
+    frame_soft = _blend_skin_hit(fr_body, fr_sl_l, fr_sl_r, skin_rms_ratio=0.82)
+
+    # 8. daf_doum.wav: Resonant Islamic Nasheed/Tawashih frame Daf Doum (85-2,800 Hz)
+    n_dd = int(round(0.24 * sr))
+    t_dd = np.arange(n_dd, dtype=np.float64) / float(sr)
+    f_dd = 104.0 + 52.0 * np.exp(-24.0 * t_dd)
+    dd_body = np.sin(2.0 * math.pi * np.cumsum(f_dd) / float(sr)) * (1.0 - np.exp(-260.0 * t_dd)) * np.exp(-15.0 * t_dd)
+    dd_sk_l = butter_filter(rng.normal(0.0, 1.0, n_dd) * np.exp(-48.0 * t_dd), [420.0, 2900.0], sr, btype="band", order=2)
+    dd_sk_r = butter_filter(rng.normal(0.0, 1.0, n_dd) * np.exp(-48.0 * t_dd), [420.0, 2900.0], sr, btype="band", order=2)
+    daf_doum = _blend_skin_hit(dd_body, dd_sk_l, dd_sk_r, skin_rms_ratio=0.62)
+
+    # 9. daf_tak.wav: Organic fingertip frame rim Tak (240-4,000 Hz, zero metallic jingle)
+    n_dt = int(round(0.15 * sr))
+    t_dt = np.arange(n_dt, dtype=np.float64) / float(sr)
+    f_dt = 245.0 + 135.0 * np.exp(-42.0 * t_dt)
+    dt_body = np.sin(2.0 * math.pi * np.cumsum(f_dt) / float(sr)) * (1.0 - np.exp(-340.0 * t_dt)) * np.exp(-34.0 * t_dt)
+    dt_sk_l = butter_filter(rng.normal(0.0, 1.0, n_dt) * np.exp(-68.0 * t_dt), [780.0, 4000.0], sr, btype="band", order=2)
+    dt_sk_r = butter_filter(rng.normal(0.0, 1.0, n_dt) * np.exp(-68.0 * t_dt), [780.0, 4000.0], sr, btype="band", order=2)
+    daf_tak = _blend_skin_hit(dt_body, dt_sk_l, dt_sk_r, skin_rms_ratio=1.18)
+
+    specs = [
+        ("sub_chest", sub_chest, "Mono-tight deep thoracic chest cavity thud (45-160 Hz) + warm stereo chest body"),
+        ("palm_thud", palm_thud, "38-palm full-band stereo ensemble bare-palm chest-latm (55 Hz-4.2 kHz, FWHM ~65ms, Side/Mid ~0.52)"),
+        ("body_room", body_room, "Wide stereo Husseiniya majlis hall resonance & congregation reflection bloom"),
+        ("majlis_breath_sigh", majlis_breath_sigh, "Synchronized 18-voice collective Majlis mournful breath exhale"),
+        ("husseini_transition_boom", husseini_transition_boom, "Reverse-breath swell -> 180 ms Waqfa vacuum -> sub-chest & 48-palm congregation drop slam"),
+        ("dammam_low", dammam_low, "Full-band stereo Iraqi/Southern processional Dammam deep skin pulse"),
+        ("frame_soft", frame_soft, "Full-band muted solemn goat-skin frame accent"),
+        ("daf_doum", daf_doum, "Full-band stereo Islamic Nasheed/Tawashih frame Daf Doum"),
+        ("daf_tak", daf_tak, "Full-band stereo Islamic Nasheed/Tawashih fingertip frame Daf soft Tak"),
+    ]
+
+    hits_meta = []
+    total_bytes = 0
+    for kind, st_arr, desc in specs:
+        out_f = kit_root / f"{kind}.wav"
+        _write_wav_float32(str(out_f), sr, st_arr)
+        f_sz = out_f.stat().st_size
+        total_bytes += f_sz
+        mono_m = 0.5 * (st_arr[:, 0] + st_arr[:, 1])
+        side_m = 0.5 * (st_arr[:, 0] - st_arr[:, 1])
+        pk = float(np.max(np.abs(st_arr)) + 1e-12)
+        rms = float(np.sqrt(np.mean(mono_m ** 2)) + 1e-12)
+        sm_ratio = float(np.sqrt(np.mean(side_m ** 2)) + 1e-12) / rms
+        hits_meta.append(
+            {
+                "kind": kind,
+                "file": f"{kind}.wav",
+                "sample_rate_hz": sr,
+                "bit_depth": "32f",
+                "channels": 2,
+                "duration_sec": round(len(st_arr) / float(sr), 3),
+                "crest_factor_db": round(20.0 * math.log10(pk / rms), 2),
+                "stereo_side_mid_ratio": round(sm_ratio, 3),
+                "size_bytes": int(f_sz),
+                "description": desc,
+            }
+        )
+
+    manifest = {
+        "skill_version": SKILL_VERSION,
+        "kit_id": kit_root.name,
+        "sample_rate_hz": sr,
+        "bit_depth": "32-bit float",
+        "channels": 2,
+        "full_band_ensemble_chest_latm_hz": [45, 4200],
+        "total_size_bytes": int(total_bytes),
+        "hits": hits_meta,
+    }
+    (kit_root / "kit_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
 def synthesize_percussion_hit(sample_rate, kind="latm", variant_idx=0, samples_dir=None):
-    """Synthesize organic round-robin Husseini percussion hits (Latm, Dammam, Zanjeel, Tasa, Breath)."""
+    """Synthesize organic round-robin full-band Husseini percussion hits (Latm, Dammam, Zanjeel, Tasa, Breath)."""
     vel_jit = 0.94 + 0.06 * np.cos(float(variant_idx) * 1.3)
     ext = _load_optional_sample_hit(samples_dir, kind, sample_rate)
     if ext is not None:
@@ -1228,7 +1547,8 @@ def synthesize_percussion_hit(sample_rate, kind="latm", variant_idx=0, samples_d
     if kind == "dammam":
         freq_env = 88.0 * np.exp(-14.0 * t_vec) + 48.0
         body = np.sin(2.0 * np.pi * freq_env * t_vec) * np.exp(-10.5 * t_vec)
-        out_sig = vel_jit * apply_track01_dammam_eq(0.90 * body, sample_rate)
+        skin_hi = butter_filter(rng.normal(0.0, 1.0, num_samples) * np.exp(-46.0 * t_vec), [320.0, min(2600.0, 0.43 * sample_rate)], sample_rate, btype="band", order=2)
+        out_sig = vel_jit * (apply_track01_dammam_eq(0.86 * body, sample_rate) + 0.42 * skin_hi)
     elif kind == "zanjeel":
         noise = rng.normal(0.0, 1.0, num_samples)
         metallic = butter_filter(noise, 2100.0, sample_rate, btype="high", order=2)
@@ -1243,45 +1563,20 @@ def synthesize_percussion_hit(sample_rate, kind="latm", variant_idx=0, samples_d
         out_sig = vel_jit * 0.36 * ring * np.exp(-14.0 * t_vec)
     elif kind == "breath":
         air = rng.normal(0.0, 1.0, num_samples)
-        shaped_air = butter_filter(air, [240.0, 1400.0], sample_rate, btype="band", order=2)
+        shaped_air = butter_filter(air, [280.0, min(2400.0, 0.42 * sample_rate)], sample_rate, btype="band", order=2)
         env = np.sin(np.pi * np.linspace(0.0, 1.0, num_samples)) ** 1.5
-        out_sig = vel_jit * 0.16 * shaped_air * env
-    elif kind in ("heavy_clip", "thaqeel_muwazza", "bahrani_muthakkal"):
-        f_body = 54.0 + 26.0 * np.exp(-32.0 * t_vec)
-        phase_body = 2.0 * np.pi * np.cumsum(f_body) / float(sample_rate)
-        chest_low = np.sin(phase_body) * (1.0 - np.exp(-190.0 * t_vec)) * np.exp(-13.5 * t_vec)
-        cavity_2nd = np.sin(2.0 * np.pi * 108.0 * t_vec) * np.exp(-24.0 * t_vec)
-        palm_meat = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-44.0 * t_vec), [120.0, 340.0], sample_rate, btype="band", order=2
-        )
-        hall_air = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-14.0 * t_vec), [60.0, 190.0], sample_rate, btype="band", order=2
-        )
-        out_sig = vel_jit * (0.76 * chest_low + 0.24 * cavity_2nd + 0.34 * palm_meat + 0.14 * hall_air)
-    elif kind in ("bahrani_fast", "bahrani_haidari", "bahrani_waqfa", "fazzaiya"):
-        f_core = 62.0 + 24.0 * np.exp(-36.0 * t_vec)
-        phase_core = 2.0 * np.pi * np.cumsum(f_core) / float(sample_rate)
-        chest_core = np.sin(phase_core) * (1.0 - np.exp(-220.0 * t_vec)) * np.exp(-17.0 * t_vec)
-        palm_thump = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-42.0 * t_vec), [140.0, 380.0], sample_rate, btype="band", order=2
-        )
-        out_sig = vel_jit * (0.76 * chest_core + 0.38 * palm_thump)
-    elif kind in ("studio_arranged", "bahrani_thulathi", "bahrani_rubai"):
-        f_kick = 56.0 + 22.0 * np.exp(-30.0 * t_vec)
-        phase_kick = 2.0 * np.pi * np.cumsum(f_kick) / float(sample_rate)
-        sub_kick = np.sin(phase_kick) * (1.0 - np.exp(-210.0 * t_vec)) * np.exp(-16.0 * t_vec)
-        palm_body = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-46.0 * t_vec), [130.0, 360.0], sample_rate, btype="band", order=2
-        )
-        out_sig = vel_jit * (0.74 * sub_kick + 0.34 * palm_body)
+        out_sig = vel_jit * 0.18 * shaped_air * env
     else:
-        f_thud = 56.0 + 24.0 * np.exp(-34.0 * t_vec)
-        phase_thud = 2.0 * np.pi * np.cumsum(f_thud) / float(sample_rate)
-        sub_thud = np.sin(phase_thud) * (1.0 - np.exp(-210.0 * t_vec)) * np.exp(-16.5 * t_vec)
-        skin_slap = butter_filter(
-            rng.normal(0.0, 1.0, num_samples) * np.exp(-48.0 * t_vec), [135.0, 360.0], sample_rate, btype="band", order=2
+        # Full-band multi-palm ensemble bare-palm chest-latm (NC128: thoracic 54-160 Hz + body 180-680 Hz + 700-3800 Hz skin slap)
+        ens_st = _synth_ensemble_chest_latm_stereo(
+            sample_rate=int(sample_rate),
+            n_palms=16,
+            dur=dur,
+            seed=4850 + int(variant_idx) * 37,
+            slap_weight=0.95 if kind in ("heavy_clip", "thaqeel_muwazza", "bahrani_muthakkal") else 1.05,
+            sub_weight=1.18 if kind in ("heavy_clip", "thaqeel_muwazza", "bahrani_muthakkal") else 0.96,
         )
-        out_sig = vel_jit * (0.78 * sub_thud + 0.32 * skin_slap)
+        out_sig = vel_jit * (0.5 * (ens_st[:, 0] + ens_st[:, 1]))[:num_samples]
     return out_sig
 
 
@@ -1769,12 +2064,12 @@ def reinforce_husseiniya_chest_latm(
         bed_fallback, hits_fb = build_vocal_pulse_locked_chest_latm(
             mid_signal, sample_rate, mode="thaqeel_muwazza", target_bpm=target_bpm
         )
-        lp_cut = min(360.0, 0.42 * sample_rate)
+        lp_cut = min(3800.0, 0.44 * sample_rate)
         return butter_filter(bed_fallback, lp_cut, sample_rate, btype="low", order=2), int(hits_fb)
 
     chest_bed = np.zeros(n_samp, dtype=np.float64)
     bank = [synthesize_percussion_hit(sample_rate, kind="thaqeel_muwazza", variant_idx=k) for k in range(4)]
-    lp_cut = min(360.0, 0.42 * sample_rate)
+    lp_cut = min(3800.0, 0.44 * sample_rate)
     bank = [butter_filter(h, lp_cut, sample_rate, btype="low", order=2) for h in bank]
     for idx_h, fr in enumerate(peak_samples):
         pos = max(0, fr * hop - int(0.008 * sample_rate))
@@ -1962,9 +2257,14 @@ def harvest_organic_percussion_kit(
         sep_engine = f"demucs:{stem_dir.parent.name}"
     elif allow_spectral_fallback:
         _, raw_st, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr)
-        mono_raw = 0.5 * (raw_st[:, 0] + raw_st[:, 1])
-        mono_drums = butter_filter(mono_raw, [42.0, 320.0], sr, btype="band", order=3)
-        sep_engine = "spectral_sub320_fallback"
+        drums_st = np.column_stack(
+            (
+                butter_filter(raw_st[:, 0], [38.0, min(4600.0, 0.44 * sr)], sr, btype="band", order=3),
+                butter_filter(raw_st[:, 1], [38.0, min(4600.0, 0.44 * sr)], sr, btype="band", order=3),
+            )
+        )
+        mono_drums = 0.5 * (drums_st[:, 0] + drums_st[:, 1])
+        sep_engine = "spectral_fullband_fallback"
     else:
         raise RuntimeError("Demucs is required for organic percussion harvesting unless allow_spectral_fallback=True.")
 
@@ -1989,37 +2289,40 @@ def harvest_organic_percussion_kit(
     cand.sort(key=lambda item: item[1], reverse=True)
     selected = cand[: max(1, min(24, int(max_hits)))]
 
-    hit_len = int(0.28 * sr)
-    pre_s = int(0.015 * sr)
+    hit_len = int(0.30 * sr)
+    pre_s = int(0.025 * sr)
     fade_n = int(0.030 * sr)
     fade_curve = 0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fade_n)))
-
-    from scipy.io import wavfile as _scipy_wavfile  # pylint: disable=import-outside-toplevel
 
     harvested_hits = []
     for idx_h, (fr_i, score_val) in enumerate(selected):
         i0 = max(0, fr_i * hop - pre_s)
-        i1 = min(len(mono_drums), i0 + hit_len)
-        seg = mono_drums[i0:i1].astype(np.float64)
-        if seg.size < int(0.08 * sr):
+        i1 = min(len(drums_st), i0 + hit_len)
+        seg_st = drums_st[i0:i1].astype(np.float64)
+        if seg_st.shape[0] < int(0.08 * sr):
             continue
-        # Dual-Band Bare-Palm Chest-Latm (NC112): preserve 55-160 Hz thoracic thud + 450-1,650 Hz palm-on-chest flesh transient
-        seg = butter_filter(seg, [38.0, min(2400.0, 0.44 * sr)], sr, btype="band", order=2)
-        if 260.0 < 0.44 * sr:
-            b_hm, a_hm = iirnotch(260.0, 1.8, sr)
-            seg = 0.78 * seg + 0.22 * lfilter(b_hm, a_hm, seg)
-        if seg.size > fade_n:
-            seg[-fade_n:] *= fade_curve
-        pk = float(np.max(np.abs(seg))) + 1e-12
-        rms = float(np.sqrt(np.mean(seg**2))) + 1e-12
+        # Full-Band Stereo Bare-Palm Chest-Latm (NC128): preserve 38-4,600 Hz (sub + body + crowd palm slap), keep <160 Hz mono
+        seg_l = butter_filter(seg_st[:, 0], [38.0, min(4600.0, 0.44 * sr)], sr, btype="band", order=2)
+        seg_r = butter_filter(seg_st[:, 1], [38.0, min(4600.0, 0.44 * sr)], sr, btype="band", order=2)
+        mid_s = 0.5 * (seg_l + seg_r)
+        side_s = butter_filter(0.5 * (seg_l - seg_r), 160.0, sr, btype="high", order=2)
+        if 290.0 < 0.44 * sr:
+            b_hm, a_hm = iirnotch(290.0, 1.8, sr)
+            mid_s = 0.80 * mid_s + 0.20 * lfilter(b_hm, a_hm, mid_s)
+        seg_out = np.column_stack((mid_s + side_s, mid_s - side_s))
+        if seg_out.shape[0] > fade_n:
+            seg_out[-fade_n:] *= fade_curve[:, None]
+        pk = float(np.max(np.abs(seg_out))) + 1e-12
+        rms = float(np.sqrt(np.mean(seg_out ** 2))) + 1e-12
         crest_db = round(20.0 * math.log10(pk / rms), 2)
-        norm_seg = (seg / pk) * 0.89
+        norm_seg = (seg_out / pk) * 0.89
         hit_file = kit_root / f"organic_hit_{idx_h + 1:02d}.wav"
-        _scipy_wavfile.write(str(hit_file), sr, norm_seg.astype(np.float32))
+        _write_wav_float32(str(hit_file), sr, norm_seg)
         harvested_hits.append(
             {
                 "index": idx_h + 1,
                 "path": str(hit_file),
+                "channels": 2,
                 "source_time_sec": round((fr_i * hop) / float(sr), 3),
                 "crest_factor_db": crest_db,
                 "energy_score": round(score_val, 5),
@@ -2027,18 +2330,17 @@ def harvest_organic_percussion_kit(
         )
 
     if not harvested_hits:
-        fallback_sig = synthesize_percussion_hit(sr, kind="thaqeel_muwazza", variant_idx=0)
-        pk = float(np.max(np.abs(fallback_sig))) + 1e-12
-        norm_fb = (fallback_sig / pk) * 0.89
+        fallback_st = _synth_ensemble_chest_latm_stereo(sr, n_palms=32, dur=0.30, seed=8712)
         fb_file = kit_root / "organic_hit_01.wav"
-        _scipy_wavfile.write(str(fb_file), sr, norm_fb.astype(np.float32))
-        rms_fb = float(np.sqrt(np.mean(norm_fb**2))) + 1e-12
+        _write_wav_float32(str(fb_file), sr, fallback_st)
+        rms_fb = float(np.sqrt(np.mean(fallback_st ** 2))) + 1e-12
         harvested_hits.append(
             {
                 "index": 1,
                 "path": str(fb_file),
+                "channels": 2,
                 "source_time_sec": 0.0,
-                "crest_factor_db": round(20.0 * math.log10(0.89 / rms_fb), 2),
+                "crest_factor_db": round(20.0 * math.log10(float(np.max(np.abs(fallback_st))) / rms_fb), 2),
                 "energy_score": 1.0,
             }
         )
@@ -2061,6 +2363,7 @@ def harvest_organic_percussion_kit(
         "source_audio_read_only": str(src_path),
         "kit_directory": str(kit_root),
         "sample_rate_hz": sr,
+        "channels": 2,
         "bit_depth": "32-bit float",
         "separation_engine": sep_engine,
         "device_used": device,
@@ -2069,8 +2372,7 @@ def harvest_organic_percussion_kit(
         "canonical_sample_aliases": alias_paths,
         "hits": harvested_hits,
     }
-    import json as _json_mod  # pylint: disable=import-outside-toplevel
-    (kit_root / "kit_manifest.json").write_text(_json_mod.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    (kit_root / "kit_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return manifest
 
 
@@ -2410,8 +2712,9 @@ def export_lyria4_instrumental_guide_stem(
     duration_sec: float = 24.0,
     guide_mode: str = "style_ref",
     sample_rate: int = 48000,
+    full_band_ensemble_guide: bool = False,
 ) -> dict:
-    """Synthesize a clean 48 kHz vocal-free 24-EDO Maqam guide WAV tailored per genre & style."""
+    """Synthesize a clean 48 kHz vocal-free 24-EDO Maqam guide WAV tailored per genre & style (optional NC128 full-band ensemble mode)."""
     mq_key = (maqam or "saba_zamzam").strip().lower()
     if mq_key not in MAQAM_FREQS:
         raise ValueError(f"Unsupported Maqam '{maqam}'. Choose from {sorted(MAQAM_FREQS.keys())}.")
@@ -2454,10 +2757,33 @@ def export_lyria4_instrumental_guide_stem(
     f_root = float(freqs[0]) * 0.5
     f_char = float(freqs[min(1, len(freqs) - 1)]) * 0.5
     f_fifth = float(freqs[min(3, len(freqs) - 1)]) * 0.5
-    pure_majlis_no_drone = (g_key == "latmiya") and (st_key == "traditional_majlis")
+    pure_majlis_no_drone = (g_key == "latmiya") and (st_key == "traditional_majlis") and (not full_band_ensemble_guide)
     if pure_majlis_no_drone:
         drone_l = np.zeros(n_samples, dtype=np.float64)
         drone_r = np.zeros(n_samples, dtype=np.float64)
+    elif full_band_ensemble_guide and g_key == "latmiya":
+        # NC128 Full-Band Maqam Talqeen -> Waqfa -> Wide Stereo Ensemble Chest-Latm Guide Stem
+        slow_mod = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.14 * t_axis)
+        pedal_l = slow_mod * (0.62 * np.sin(2.0 * math.pi * f_root * t_axis) + 0.24 * np.sin(2.0 * math.pi * (f_root * 2.0) * t_axis + 0.15))
+        pedal_r = slow_mod * (0.62 * np.sin(2.0 * math.pi * (f_root * 1.001) * t_axis + 0.12) + 0.24 * np.sin(2.0 * math.pi * (f_root * 2.0) * t_axis + 0.45))
+        # Brief 24-EDO Maqam modal contour during Talqeen opening (first 30%, max 7.5s) to lock exact quarter-tone Sayr & Qarar
+        talqeen_end_sec = min(7.5, max(1.8, dur * 0.30))
+        contour_notes = [float(freqs[min(2, len(freqs) - 1)]), float(freqs[min(1, len(freqs) - 1)]), float(freqs[0])]
+        seg_d = talqeen_end_sec / float(len(contour_notes))
+        modal_l = np.zeros(n_samples, dtype=np.float64)
+        modal_r = np.zeros(n_samples, dtype=np.float64)
+        for idx_n, f_note in enumerate(contour_notes):
+            i0 = int(round(idx_n * seg_d * sr))
+            i1 = min(n_samples, int(round((idx_n + 1) * seg_d * sr)))
+            if i1 <= i0 + 8:
+                continue
+            tn = np.arange(i1 - i0, dtype=np.float64) / float(sr)
+            env_n = np.sin(math.pi * np.linspace(0.0, 1.0, i1 - i0)) ** 1.3
+            tone = (0.65 * np.sin(2.0 * math.pi * f_note * tn) + 0.25 * np.sin(2.0 * math.pi * (2.0 * f_note) * tn)) * env_n
+            modal_l[i0:i1] += 0.18 * tone
+            modal_r[i0:i1] += 0.18 * tone
+        drone_l = butter_filter(pedal_l * 0.14 + modal_l, min(1400.0, 0.42 * sr), sr, btype="low", order=3)
+        drone_r = butter_filter(pedal_r * 0.14 + modal_r, min(1400.0, 0.42 * sr), sr, btype="low", order=3)
     else:
         slow_mod = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.14 * t_axis)
         drone_l = slow_mod * (
@@ -2474,7 +2800,8 @@ def export_lyria4_instrumental_guide_stem(
         drone_l = butter_filter(drone_l, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
         drone_r = butter_filter(drone_r, min(drone_cut, 0.4 * sr), sr, btype="low", order=3) * 0.14
 
-    pulse = np.zeros(n_samples, dtype=np.float64)
+    pulse_l = np.zeros(n_samples, dtype=np.float64)
+    pulse_r = np.zeros(n_samples, dtype=np.float64)
     hit_count = 0
     wants_chest_latm = (g_key == "latmiya") and (eff_bpm is not None)
     wants_frame_pulse = (
@@ -2482,7 +2809,25 @@ def export_lyria4_instrumental_guide_stem(
         or g_key in ("tawashih", "muwashah", "mawlid", "jalwat", "zafah", "operetta")
     ) and (eff_bpm is not None)
 
-    if wants_chest_latm:
+    if wants_chest_latm and full_band_ensemble_guide:
+        beat_period = 60.0 / max(40.0, min(200.0, eff_bpm))
+        drop_start_sec = min(7.7, max(2.0, dur * 0.30 + 0.20))
+        ens_bank = [
+            _synth_ensemble_chest_latm_stereo(sr, n_palms=36, dur=0.30, seed=8720 + k * 7, slap_weight=1.15, sub_weight=0.95)
+            for k in range(4)
+        ]
+        t_cur = drop_start_sec
+        while t_cur + 0.10 < dur:
+            idx0 = int(round(t_cur * sr))
+            hit_st = ens_bank[hit_count % len(ens_bank)]
+            end0 = min(n_samples, idx0 + len(hit_st))
+            if end0 > idx0:
+                vel = 0.68 if (hit_count % 2 == 0) else 0.58
+                pulse_l[idx0:end0] += vel * hit_st[: end0 - idx0, 0]
+                pulse_r[idx0:end0] += vel * hit_st[: end0 - idx0, 1]
+                hit_count += 1
+            t_cur += beat_period
+    elif wants_chest_latm:
         beat_period = 60.0 / max(40.0, min(200.0, eff_bpm))
         hit_len = int(min(0.24, 0.45 * beat_period) * sr)
         h_t = np.arange(hit_len, dtype=np.float64) / float(sr)
@@ -2496,7 +2841,8 @@ def export_lyria4_instrumental_guide_stem(
             idx0 = int(round(t_cur * sr))
             end0 = min(n_samples, idx0 + hit_len)
             if end0 > idx0:
-                pulse[idx0:end0] += 0.58 * one_thud[: end0 - idx0]
+                pulse_l[idx0:end0] += 0.58 * one_thud[: end0 - idx0]
+                pulse_r[idx0:end0] += 0.58 * one_thud[: end0 - idx0]
                 hit_count += 1
             t_cur += beat_period
     elif wants_frame_pulse:
@@ -2516,12 +2862,13 @@ def export_lyria4_instrumental_guide_stem(
             idx0 = int(round(t_cur * sr))
             end0 = min(n_samples, idx0 + hit_len)
             if end0 > idx0:
-                pulse[idx0:end0] += 0.32 * one_frame[: end0 - idx0]
+                pulse_l[idx0:end0] += 0.32 * one_frame[: end0 - idx0]
+                pulse_r[idx0:end0] += 0.32 * one_frame[: end0 - idx0]
                 hit_count += 1
             t_cur += beat_period
 
-    mix_l = drone_l + pulse
-    mix_r = drone_r + pulse
+    mix_l = drone_l + pulse_l
+    mix_r = drone_r + pulse_r
     fade_n = min(int(0.35 * sr), n_samples // 6)
     if fade_n > 8:
         ramp = 0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, fade_n)))
@@ -2595,6 +2942,7 @@ def export_lyria4_instrumental_guide_stem(
         "chest_latm_hits_rendered": hit_count if wants_chest_latm else 0,
         "frame_pulse_hits_rendered": hit_count if wants_frame_pulse else 0,
         "drone_included": not pure_majlis_no_drone,
+        "full_band_ensemble_guide": bool(full_band_ensemble_guide),
         "guide_mode": g_mode,
         "contains_human_vocals": False,
         "gemini_api_lyria4_upload_safe": True,
@@ -3345,6 +3693,616 @@ def separate_lead_radood_and_raddada_choir(
     }
 
 
+def _ola_pitch_shift_preserve_len(mono: np.ndarray, sr: int, semitones: float) -> np.ndarray:
+    """Fast vectorized Hann-windowed OLA pitch shifter preserving exact sample length (zero external binaries)."""
+    n_samp = len(mono)
+    if n_samp < 256 or abs(float(semitones)) < 1e-4:
+        return mono.copy()
+    ratio = 2.0 ** (float(semitones) / 12.0)
+    is_octave = abs(float(semitones)) >= 3.0
+    win = int(round((0.072 if is_octave else 0.056) * sr))
+    win = max(128, win - (win % 4))
+    hop = win // (4 if is_octave else 2)
+    hann = np.hanning(win).astype(np.float64)
+    out = np.zeros(n_samp + win, dtype=np.float64)
+    norm = np.zeros(n_samp + win, dtype=np.float64)
+
+    # Resample each overlapping grain around its center so pitch shifts while timing stays locked
+    in_span = max(32, int(round(win * ratio)))
+    half_in = in_span // 2
+    padded = np.pad(mono, (half_in, half_in + win), mode="constant")
+    local_idx = np.linspace(0.0, float(in_span - 1), win)
+    base_x = np.arange(in_span, dtype=np.float64)
+
+    for pos in range(0, n_samp, hop):
+        c_in = pos + (win // 2) + half_in
+        g_in = padded[c_in - half_in : c_in - half_in + in_span]
+        if len(g_in) < in_span:
+            continue
+        grain = np.interp(local_idx, base_x, g_in) * hann
+        out[pos : pos + win] += grain
+        norm[pos : pos + win] += hann
+
+    norm = np.where(norm > 1e-6, norm, 1.0)
+    return out[:n_samp] / norm[:n_samp]
+
+
+def _compute_12bin_chroma_agreement(sig_a: np.ndarray, sig_b: np.ndarray, sr: int) -> float:
+    """Compute cosine similarity between 12-bin harmonic chroma profiles of two aligned mono signals."""
+    n = min(len(sig_a), len(sig_b))
+    if n < 2048:
+        return 1.0
+    nfft = 8192
+    hop = max(2048, n // 40)
+    freqs = np.fft.rfftfreq(nfft, d=1.0 / float(sr))
+    valid = (freqs >= 85.0) & (freqs <= 2400.0)
+    f_v = freqs[valid]
+    bins = np.rint(12.0 * np.log2(f_v / 440.0)).astype(np.int64) % 12
+    c_a = np.zeros(12, dtype=np.float64)
+    c_b = np.zeros(12, dtype=np.float64)
+    hann = np.hanning(nfft)
+    for start in range(0, n - nfft + 1, hop):
+        sa = np.abs(np.fft.rfft(sig_a[start : start + nfft] * hann)) ** 2
+        sb = np.abs(np.fft.rfft(sig_b[start : start + nfft] * hann)) ** 2
+        if float(sb.sum()) < 1e-8 or float(sa.sum()) < 1e-8:
+            continue
+        c_a += np.bincount(bins, weights=sa[valid], minlength=12)
+        c_b += np.bincount(bins, weights=sb[valid], minlength=12)
+    denom = float(np.linalg.norm(c_a) * np.linalg.norm(c_b)) + 1e-12
+    if denom <= 1e-10:
+        return 1.0
+    return round(float(np.clip(np.dot(c_a, c_b) / denom, 0.0, 1.0)), 4)
+
+
+def detect_live_cadence_tonic_hz(mono: np.ndarray, sample_rate: int, fallback_hz: float = 130.81) -> float:
+    """Detect the singer's real cadence tonic F0 (Qarar) directly from phrase endings & held plateaus (NC130)."""
+    if len(mono) < 1024:
+        return float(fallback_hz)
+    voc = butter_filter(mono, [85.0, min(2800.0, 0.44 * sample_rate)], sample_rate, btype="band", order=3)
+    win = max(512, int(0.10 * sample_rate))
+    hop = max(256, int(0.05 * sample_rate))
+    nfft = 16384
+    if len(voc) < win:
+        return float(fallback_hz)
+
+    freqs = np.fft.rfftfreq(nfft, d=1.0 / float(sample_rate))
+    lo = int(np.searchsorted(freqs, 82.0))
+    hi = int(np.searchsorted(freqs, min(380.0, 0.40 * sample_rate)))
+    hann = np.hanning(win)
+    nf = (len(voc) - win) // hop + 1
+    starts = np.arange(nf) * hop
+    rms = np.array([float(np.sqrt(np.mean(voc[s : s + win] ** 2))) for s in starts], dtype=np.float64)
+    gate = max(1e-4, 0.28 * float(np.percentile(rms, 90))) if nf > 0 else 1e-4
+
+    f0_seq = np.zeros(nf, dtype=np.float64)
+    for i in range(nf):
+        if rms[i] < gate:
+            continue
+        spec = np.abs(np.fft.rfft(voc[starts[i] : starts[i] + win] * hann, n=nfft))
+        lim = max(1, len(spec) // 3)
+        s1 = spec[:lim]
+        mx = float(np.max(s1)) + 1e-12
+        hs = s1 * (0.35 + 0.45 * (spec[::2][:lim] / mx)) * (0.45 + 0.35 * (spec[::3][:lim] / mx))
+        hi_lim = min(hi, len(hs) - 1)
+        if hi_lim <= lo:
+            continue
+        k = lo + int(np.argmax(hs[lo:hi_lim]))
+        f0_seq[i] = max(70.0, float(freqs[k]))
+
+    valid_idx = np.where(f0_seq > 70.0)[0]
+    if valid_idx.size == 0:
+        return estimate_singer_tonic_root_hz(mono, sample_rate, fallback_hz=fallback_hz)
+
+    # Weight stationary held plateaus & phrase endings heavily (Qarar resting note)
+    h120 = np.zeros(120, dtype=np.float64)
+    for i in valid_idx:
+        f_i = f0_seq[i]
+        is_end = (i + 2 < nf and rms[i + 2] < 0.55 * rms[i]) or (i >= nf - 3)
+        is_stable = (i > 0 and f0_seq[i - 1] > 70.0 and abs(1200.0 * math.log2(f_i / f0_seq[i - 1])) <= 35.0)
+        w = float(rms[i]) * (4.5 if is_end else 1.0) * (2.2 if is_stable else 0.6)
+        b120 = int(round(120.0 * math.log2(f_i / 440.0))) % 120
+        h120[b120] += w
+
+    # Smooth circular 120-bin histogram (±10 cents) to pick exact cadence peak
+    smooth_h = np.roll(h120, -1) * 0.25 + h120 * 0.50 + np.roll(h120, 1) * 0.25
+    best_bin = int(np.argmax(smooth_h))
+    # Map pitch class back into singer's actual lower baritone register [95, 200] Hz
+    med_f0 = float(np.median(f0_seq[valid_idx]))
+    tonic_hz = 440.0 * (2.0 ** (best_bin / 120.0))
+    while tonic_hz > min(200.0, med_f0 * 1.15):
+        tonic_hz *= 0.5
+    while tonic_hz < 92.0:
+        tonic_hz *= 2.0
+    return round(float(tonic_hz), 2)
+
+
+def build_melody_locked_raddada_congregation(
+    lead_wav_path: str,
+    output_dir: str = None,
+    chorus_windows_sec: list = None,
+    num_unison_voices: int = 14,
+    num_octave_voices: int = 4,
+    strip_discordant_side_pads: bool = True,
+    bit_depth: str = "32f",
+) -> dict:
+    """Build an 18-voice (14 unison + 4 -12st Qarar octave) melody-locked male Raddada congregation & clean lead (NC129)."""
+    if not lead_wav_path or not os.path.isfile(lead_wav_path):
+        raise FileNotFoundError(f"Lead vocal WAV not found: {lead_wav_path}")
+
+    from scipy.ndimage import uniform_filter  # pylint: disable=import-outside-toplevel
+    from scipy.signal import istft, stft  # pylint: disable=import-outside-toplevel
+
+    src_path = Path(lead_wav_path).resolve()
+    out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "raddada_congregation").resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    sr = 48000
+    sr_in, st_in, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr)
+    if sr_in != sr:
+        n_new = max(64, int(round(st_in.shape[0] * (float(sr) / float(sr_in)))))
+        x_old = np.linspace(0.0, 1.0, st_in.shape[0])
+        x_new = np.linspace(0.0, 1.0, n_new)
+        stereo = np.column_stack((np.interp(x_new, x_old, st_in[:, 0]), np.interp(x_new, x_old, st_in[:, 1])))
+    else:
+        stereo = np.asarray(st_in, dtype=np.float64)
+
+    n_samp = stereo.shape[0]
+    dur_sec = n_samp / float(sr)
+
+    # 1. Strip discordant stereo "Ooooh" pop backing pads while preserving center Radood clarity
+    mid_raw = 0.5 * (stereo[:, 0] + stereo[:, 1])
+    side_raw = 0.5 * (stereo[:, 0] - stereo[:, 1])
+    if strip_discordant_side_pads and n_samp >= 1024 and float(np.sqrt(np.mean(side_raw ** 2))) > 0.02 * float(np.sqrt(np.mean(mid_raw ** 2)) + 1e-12):
+        nperseg = min(2048, max(256, 1 << int(math.floor(math.log2(n_samp)))))
+        noverlap = (3 * nperseg) // 4
+        _, _, z_m = stft(mid_raw, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary="zeros", padded=True)
+        _, _, z_s = stft(side_raw, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary="zeros", padded=True)
+        p_m = np.abs(z_m) ** 2
+        p_s = np.abs(z_s) ** 2
+        # Suppress wide stereo Ooooh harmonic pads (high p_s/p_m) cleanly without harming center consonants
+        lead_mask = np.clip(uniform_filter(p_m / (p_m + 2.4 * p_s + 1e-12), size=(3, 5), mode="nearest"), 0.14, 1.0)
+        _, lead_mono_full = istft(z_m * lead_mask, fs=sr, nperseg=nperseg, noverlap=noverlap, boundary=True)
+        lead_mono = lead_mono_full[:n_samp]
+    else:
+        lead_mono = mid_raw.copy()
+
+    lead_mono = butter_filter(lead_mono, 95.0, sr, btype="high", order=2)
+    lead_clean_st = np.column_stack((lead_mono, lead_mono))
+
+    # 2. Construct smooth Jawab/Chorus gate envelope (Talqeen solo = 0.0; Jawab = 1.0)
+    gate_env = np.zeros(n_samp, dtype=np.float64)
+    effective_windows = []
+    if chorus_windows_sec:
+        fade_n = max(16, int(round(0.14 * sr)))
+        for w_start, w_end in chorus_windows_sec:
+            i0 = max(0, int(round(float(w_start) * sr)))
+            i1 = min(n_samp, int(round(float(w_end) * sr)))
+            if i1 <= i0 + 32:
+                continue
+            effective_windows.append([round(float(w_start), 2), round(float(w_end), 2)])
+            seg_g = np.ones(i1 - i0, dtype=np.float64)
+            f_eff = min(fade_n, (i1 - i0) // 3)
+            if f_eff > 2:
+                ramp = 0.5 * (1.0 - np.cos(math.pi * np.linspace(0.0, 1.0, f_eff)))
+                seg_g[:f_eff] = ramp
+                seg_g[-f_eff:] = ramp[::-1]
+            gate_env[i0:i1] = np.maximum(gate_env[i0:i1], seg_g)
+    else:
+        # Auto-detect Jawab windows: mute initial solo Talqeen (first 18% when dur >= 20s), enter on active chorus phrases
+        talqeen_s = min(14.0, dur_sec * 0.18) if dur_sec >= 20.0 else 0.0
+        i_start = int(round(talqeen_s * sr))
+        gate_env[i_start:] = 1.0
+        if i_start > 16:
+            f_eff = min(int(0.18 * sr), n_samp - i_start)
+            if f_eff > 2:
+                gate_env[i_start : i_start + f_eff] = np.linspace(0.0, 1.0, f_eff)
+        effective_windows.append([round(talqeen_s, 2), round(dur_sec, 2)])
+
+    # 3. Synthesize 14 Unison + 4 Qarar (-12st) Male Voices locked 100% to lead_mono's melody & words
+    rng = np.random.default_rng(8729)
+    n_uni = max(4, min(24, int(num_unison_voices)))
+    n_oct = max(0, min(8, int(num_octave_voices)))
+    choir_l = np.zeros(n_samp, dtype=np.float64)
+    choir_r = np.zeros(n_samp, dtype=np.float64)
+
+    # Pre-build 4 distinct subtle human micro-detunes (±7c, ±15c) & 1 lower octave (-12st) for fast realistic layering
+    detune_pool_cents = (-16.0, -9.5, -5.5, 6.0, 10.5, 16.5)
+    shifted_pool = [_ola_pitch_shift_preserve_len(lead_mono, sr, c / 100.0) for c in detune_pool_cents]
+    oct_base = _ola_pitch_shift_preserve_len(lead_mono, sr, -12.0) if n_oct > 0 else np.zeros(n_samp, dtype=np.float64)
+    if n_oct > 0:
+        oct_base = butter_filter(oct_base, [90.0, min(1550.0, 0.42 * sr)], sr, btype="band", order=2)
+
+    # Formant-varied male vocal tracts (Bass-Baritone / Baritone / Tenor-Baritone congregation diversity)
+    tilt_lo = [butter_filter(v, [140.0, 1600.0], sr, btype="band", order=2) for v in shifted_pool]
+    tilt_mid = [butter_filter(v, [260.0, 3400.0], sr, btype="band", order=2) for v in shifted_pool]
+
+    for v_i in range(n_uni):
+        p_idx = v_i % len(shifted_pool)
+        # Alternate left/right semi-circle congregation seating avoiding center Radood slot
+        side_sign = -1.0 if (v_i % 2 == 0) else 1.0
+        pan = float(np.clip(side_sign * rng.uniform(0.32, 0.96), -0.96, 0.96))
+        delay_ms = float(rng.uniform(13.0, 38.0))
+        itd_ms = pan * 0.65
+        d_l = max(0, int(round(((delay_ms - 0.5 * itd_ms) / 1000.0) * sr)))
+        d_r = max(0, int(round(((delay_ms + 0.5 * itd_ms) / 1000.0) * sr)))
+        # Mix warm vs present vocal-tract timbre per mourner
+        w_lo = float(rng.uniform(0.35, 0.72))
+        v_sig = (w_lo * tilt_lo[p_idx] + (1.0 - 0.5 * w_lo) * tilt_mid[p_idx]) * float(rng.uniform(0.75, 1.15))
+        g_l = math.cos(0.25 * math.pi * (pan + 1.0))
+        g_r = math.sin(0.25 * math.pi * (pan + 1.0))
+        if d_l < n_samp:
+            choir_l[d_l:] += g_l * v_sig[: n_samp - d_l]
+        if d_r < n_samp:
+            choir_r[d_r:] += g_r * v_sig[: n_samp - d_r]
+
+    for o_i in range(n_oct):
+        side_sign = -1.0 if (o_i % 2 == 0) else 1.0
+        pan = float(np.clip(side_sign * rng.uniform(0.40, 0.85), -0.90, 0.90))
+        delay_ms = float(rng.uniform(18.0, 36.0))
+        d_s = max(0, int(round((delay_ms / 1000.0) * sr)))
+        g_oct = 0.42 * float(rng.uniform(0.85, 1.10))
+        g_l = g_oct * math.cos(0.25 * math.pi * (pan + 1.0))
+        g_r = g_oct * math.sin(0.25 * math.pi * (pan + 1.0))
+        if d_s < n_samp:
+            choir_l[d_s:] += g_l * oct_base[: n_samp - d_s]
+            choir_r[d_s:] += g_r * oct_base[: n_samp - d_s]
+
+    # Normalize choir RMS cleanly relative to lead_mono, carve 3.5 kHz lead pocket, widen stereo & bathe in Majlis Hall
+    choir_l = butter_filter(choir_l, [135.0, min(6800.0, 0.44 * sr)], sr, btype="band", order=2)
+    choir_r = butter_filter(choir_r, [135.0, min(6800.0, 0.44 * sr)], sr, btype="band", order=2)
+    # Enhance Majlis envelopment (target Side/Mid ~ 0.65-0.80 so choir surrounds the centered Radood!)
+    c_mid = 0.5 * (choir_l + choir_r)
+    c_side = 0.5 * (choir_l - choir_r)
+    sm_cur = float(np.sqrt(np.mean(c_side ** 2)) + 1e-12) / float(np.sqrt(np.mean(c_mid ** 2)) + 1e-12)
+    if sm_cur > 1e-4:
+        c_side *= float(np.clip(0.72 / sm_cur, 0.6, 2.4))
+    choir_st = np.column_stack((c_mid + c_side, c_mid - c_side))
+    choir_st[:, 0] = apply_husseiniya_reverb(choir_st[:, 0], sr, rt60_sec=2.1, pre_delay_ms=18.0, wet=0.26, seed=8731)
+    choir_st[:, 1] = apply_husseiniya_reverb(choir_st[:, 1], sr, rt60_sec=2.1, pre_delay_ms=22.0, wet=0.26, seed=8732)
+
+    # Gate strictly to Jawab / Chorus windows and match RMS to -2.5 dB below lead_mono inside chorus
+    lead_rms = float(np.sqrt(np.mean(lead_mono ** 2)) + 1e-12)
+    choir_rms = float(np.sqrt(np.mean(choir_st ** 2)) + 1e-12)
+    if choir_rms > 1e-9:
+        choir_st *= (lead_rms * (10.0 ** (-2.2 / 20.0))) / choir_rms
+    choir_st *= gate_env[:, None]
+
+    # Measure chroma agreement on active chorus samples
+    active_ch = gate_env > 0.5
+    if np.any(active_ch):
+        chroma_agree = _compute_12bin_chroma_agreement(
+            lead_mono[active_ch], 0.5 * (choir_st[active_ch, 0] + choir_st[active_ch, 1]), sr
+        )
+        cm = 0.5 * (choir_st[active_ch, 0] + choir_st[active_ch, 1])
+        cs = 0.5 * (choir_st[active_ch, 0] - choir_st[active_ch, 1])
+        choir_sm = round(float(np.sqrt(np.mean(cs ** 2)) + 1e-12) / float(np.sqrt(np.mean(cm ** 2)) + 1e-12), 3)
+    else:
+        chroma_agree = 1.0
+        choir_sm = 0.0
+
+    lead_out = out_root / "radood_lead_clean.wav"
+    choir_out = out_root / "raddada_choir_melody_locked.wav"
+    use_32f = str(bit_depth or "32f").strip().lower() in ("32", "32f", "float32", "32-bit float")
+    if use_32f:
+        _write_wav_float32(str(lead_out), sr, lead_clean_st)
+        _write_wav_float32(str(choir_out), sr, choir_st)
+    else:
+        _write_wav_pcm16(str(lead_out), sr, lead_clean_st)
+        _write_wav_pcm16(str(choir_out), sr, choir_st)
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "source_lead_read_only": str(src_path),
+        "radood_lead_clean_wav": str(lead_out),
+        "raddada_choir_wav": str(choir_out),
+        "sample_rate_hz": sr,
+        "bit_depth": "32-bit float" if use_32f else "16-bit PCM",
+        "unison_voices_count": n_uni,
+        "qarar_octave_voices_count": n_oct,
+        "total_congregation_voices": n_uni + n_oct,
+        "discordant_side_pads_stripped": bool(strip_discordant_side_pads),
+        "chorus_windows_sec": effective_windows,
+        "choir_to_lead_chroma_agreement": chroma_agree,
+        "choir_stereo_side_mid": choir_sm,
+    }
+
+
+_MAQAM_BREATH_DESCENT_CENTS = {
+    "saba": (300.0, 150.0, 0.0),
+    "saba_zamzam": (300.0, 100.0, 0.0),
+    "lami": (300.0, 100.0, 0.0),
+    "kurd": (300.0, 100.0, 0.0),
+    "bayati": (300.0, 150.0, 0.0),
+    "bayati_shuri": (300.0, 150.0, 0.0),
+    "husseini": (300.0, 150.0, 0.0),
+    "hijaz": (400.0, 100.0, 0.0),
+    "hijaz_kar": (400.0, 100.0, 0.0),
+    "nahawand": (300.0, 200.0, 0.0),
+    "nawa_athar": (300.0, 200.0, 0.0),
+    "sikah": (300.0, 150.0, 0.0),
+    "rast": (350.0, 200.0, 0.0),
+    "suznak": (350.0, 200.0, 0.0),
+    "ajam": (400.0, 200.0, 0.0),
+}
+
+
+def build_tonic_locked_responsive_ahaat_and_sfx(
+    lead_wav_path: str,
+    maqam: str = "saba_zamzam",
+    bpm: float = 60.0,
+    output_dir: str = None,
+    section_drop_times_sec: list = None,
+    include_latm_and_breath: bool = True,
+    tonic_hz_override: float | None = None,
+    bit_depth: str = "32f",
+) -> dict:
+    """Build live-tonic-locked responsive breath-gap Maqam Ahaat, full-band stereo chest-latm & Waqfa drop SFX (NC130)."""
+    if not lead_wav_path or not os.path.isfile(lead_wav_path):
+        raise FileNotFoundError(f"Lead vocal WAV not found: {lead_wav_path}")
+
+    src_path = Path(lead_wav_path).resolve()
+    out_root = Path(output_dir).resolve() if output_dir else (Path.cwd() / "scratch" / "responsive_ahaat_sfx").resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    sr = 48000
+    sr_in, st_in, _, _ = read_wav_any_depth(str(src_path), return_stereo=True, target_sr=sr)
+    if sr_in != sr:
+        n_new = max(64, int(round(st_in.shape[0] * (float(sr) / float(sr_in)))))
+        x_old = np.linspace(0.0, 1.0, st_in.shape[0])
+        x_new = np.linspace(0.0, 1.0, n_new)
+        stereo = np.column_stack((np.interp(x_new, x_old, st_in[:, 0]), np.interp(x_new, x_old, st_in[:, 1])))
+    else:
+        stereo = np.asarray(st_in, dtype=np.float64)
+
+    n_samp = stereo.shape[0]
+    dur_sec = n_samp / float(sr)
+    lead_mono = 0.5 * (stereo[:, 0] + stereo[:, 1])
+    mq_key = (maqam or "saba_zamzam").strip().lower()
+
+    # 1. Measure LIVE Cadence Tonic F0 (banning blind hardcoded 146.83 Hz pads!)
+    if tonic_hz_override is not None and float(tonic_hz_override) >= 45.0:
+        live_tonic_hz = round(float(tonic_hz_override), 2)
+    else:
+        live_tonic_hz = detect_live_cadence_tonic_hz(lead_mono, sr)
+
+    # 2. Map vocal activity & breath gaps (>= 0.42s) for responsive +5 dB breath-gap Maqam Ahaat swells
+    voc_band = butter_filter(lead_mono, [140.0, min(3400.0, 0.44 * sr)], sr, btype="band", order=2)
+    hop = max(256, int(0.020 * sr))
+    n_fr = max(1, n_samp // hop)
+    rms_fr = np.sqrt(np.mean(voc_band[: n_fr * hop].reshape(n_fr, hop) ** 2, axis=1) + 1e-12)
+    pos_rms = rms_fr[rms_fr > 1e-4]
+    med_act = float(np.median(pos_rms)) if pos_rms.size > 0 else float(np.median(rms_fr) + 1e-5)
+    gap_mask = rms_fr < max(1e-4, 0.24 * med_act)
+
+    voc_act_idx = np.where(rms_fr >= max(1e-4, 0.30 * med_act))[0]
+    first_voc_s = (int(voc_act_idx[0]) * hop) / float(sr) if voc_act_idx.size > 0 else 0.0
+    min_gap_start_s = max(0.5, first_voc_s + 0.4)
+
+    breath_gaps = []
+    in_gap = False
+    g_start = 0
+    for i_f in range(n_fr):
+        if gap_mask[i_f] and not in_gap:
+            in_gap = True
+            g_start = i_f
+        elif (not gap_mask[i_f]) and in_gap:
+            in_gap = False
+            g_s_sec = round(g_start * hop / float(sr), 3)
+            g_dur = (i_f - g_start) * (hop / float(sr))
+            if 0.42 <= g_dur <= 6.5 and g_start > 15 and g_s_sec >= min_gap_start_s:
+                breath_gaps.append((g_s_sec, round(i_f * hop / float(sr), 3)))
+    if in_gap:
+        g_s_sec = round(g_start * hop / float(sr), 3)
+        g_dur = (n_fr - g_start) * (hop / float(sr))
+        if 0.42 <= g_dur <= 6.5 and g_start > 15 and g_s_sec >= min_gap_start_s:
+            breath_gaps.append((g_s_sec, round(dur_sec, 3)))
+
+    # 3. Synthesize Layer A: Soft Live-Tonic Vocal Pedal Hum (preserving baritone F0 fundamental)
+    hp_cut = max(72.0, min(110.0, live_tonic_hz * 0.76))
+    t_ax = np.arange(n_samp, dtype=np.float64) / float(sr)
+    pedal_l = np.zeros(n_samp, dtype=np.float64)
+    pedal_r = np.zeros(n_samp, dtype=np.float64)
+    for idx_d, c_det in enumerate((-8.0, -3.5, 0.0, 4.0, 8.5)):
+        f_d = live_tonic_hz * (2.0 ** (c_det / 1200.0))
+        gl = _generate_rosenberg_glottal_source(n_samp, sr, f_d)
+        v_hum = butter_filter(gl, [hp_cut, 1150.0], sr, btype="band", order=2)
+        pan_d = -0.65 + (1.30 * idx_d / 4.0)
+        pedal_l += math.cos(0.25 * math.pi * (pan_d + 1.0)) * v_hum
+        pedal_r += math.sin(0.25 * math.pi * (pan_d + 1.0)) * v_hum
+    sub_oct = butter_filter(_generate_rosenberg_glottal_source(n_samp, sr, live_tonic_hz * 0.5), [max(55.0, hp_cut * 0.72), 320.0], sr, btype="band", order=2)
+    pedal_l = 0.78 * pedal_l + 0.18 * sub_oct
+    pedal_r = 0.78 * pedal_r + 0.18 * sub_oct
+    # Sidechain duck pedal by -5.0 dB whenever Radood sings + smooth post-entry fade-in
+    ped_breath = 0.86 + 0.14 * np.sin(2.0 * math.pi * 0.17 * t_ax)
+    duck_env = compute_smart_sidechain_ducking(lead_mono, sr, duck_db=-5.0, threshold_dbfs=-30.0) * ped_breath
+    if dur_sec >= 12.0 and first_voc_s > 0.5:
+        i_fv = min(n_samp, int(round(first_voc_s * sr)))
+        i_fe = min(n_samp, i_fv + int(round(0.80 * sr)))
+        duck_env[:i_fv] = 0.0
+        if i_fe > i_fv:
+            duck_env[i_fv:i_fe] *= np.linspace(0.0, 1.0, i_fe - i_fv)
+    pedal_st = np.column_stack((pedal_l * duck_env, pedal_r * duck_env))
+    ped_pk = float(np.max(np.abs(pedal_st)) + 1e-12)
+    lead_rms = float(np.sqrt(np.mean(lead_mono ** 2)) + 1e-12)
+    pedal_st = (pedal_st / ped_pk) * min(0.24, lead_rms * 0.55)
+
+    # 4. Synthesize Layer B: Responsive Breath-Gap Descending 3-Note 24-EDO Maqam "آآآآه" Swells (+5 dB in gaps!)
+    descent_c = _MAQAM_BREATH_DESCENT_CENTS.get(mq_key, (300.0, 100.0, 0.0))
+    ahaat_swells = np.zeros((n_samp, 2), dtype=np.float64)
+    rng = np.random.default_rng(8730)
+    for g_s, g_e in breath_gaps:
+        i0 = int(round((g_s + 0.05) * sr))
+        i1 = min(n_samp, int(round((g_e - 0.05) * sr)))
+        seg_n = i1 - i0
+        if seg_n < int(0.32 * sr):
+            continue
+        u = np.linspace(0.0, 1.0, seg_n)
+        # Smooth weeping portamento resolving cleanly onto Qarar tonic (0.0c) across the second half
+        cents_curve = np.interp(u, [0.0, 0.22, 0.45, 1.0], [descent_c[0], descent_c[1], descent_c[2], descent_c[2]])
+        # Subtle human weeping vibrato
+        cents_curve += 11.0 * np.sin(2.0 * math.pi * 5.0 * (np.arange(seg_n) / float(sr))) * np.sin(math.pi * u)
+        sw_l = np.zeros(seg_n, dtype=np.float64)
+        sw_r = np.zeros(seg_n, dtype=np.float64)
+        for v_k, v_det in enumerate((-10.0, -4.0, 0.0, 4.5, 10.5)):
+            f_inst = live_tonic_hz * (2.0 ** ((cents_curve + v_det) / 1200.0))
+            ph = np.mod(np.cumsum(f_inst / float(sr)), 1.0)
+            gl_seg = np.where(ph < 0.45, 0.5 * (1.0 - np.cos(math.pi * ph / 0.45)), np.where(ph < 0.61, np.cos(0.5 * math.pi * (ph - 0.45) / 0.16), 0.0))
+            gl_seg -= np.mean(gl_seg)
+            # Blend warm baritone chest fundamental body + pharyngeal Arabic /ɑː/ formants + subtle breath
+            air = butter_filter(rng.normal(0.0, 1.0, seg_n), [650.0, 2600.0], sr, btype="band", order=2)
+            chest_gl = butter_filter(gl_seg, [hp_cut, 420.0], sr, btype="band", order=2)
+            v_ah = 0.52 * chest_gl + 0.48 * _apply_ahaat_formant_resonators(gl_seg, sr) + 0.025 * air
+            pan_v = -0.82 + (1.64 * v_k / 4.0)
+            sw_l += math.cos(0.25 * math.pi * (pan_v + 1.0)) * v_ah
+            sw_r += math.sin(0.25 * math.pi * (pan_v + 1.0)) * v_ah
+        env_sw = np.sin(math.pi * u) ** 1.15
+        sw_st = np.column_stack((sw_l * env_sw, sw_r * env_sw))
+        sw_pk = float(np.max(np.abs(sw_st)) + 1e-12)
+        ahaat_swells[i0:i1] += (sw_st / sw_pk) * min(0.42, lead_rms * 0.95)
+
+    ahaat_full = pedal_st + ahaat_swells
+    # Distance-filter Ahaat bed: dynamic HPF below live_tonic_hz, LPF 6,500 Hz, lush Majlis Hall reverb
+    ahaat_full[:, 0] = apply_husseiniya_reverb(
+        butter_filter(ahaat_full[:, 0], [hp_cut, min(6500.0, 0.44 * sr)], sr, btype="band", order=2),
+        sr, rt60_sec=2.9, pre_delay_ms=10.0, wet=0.38, seed=8735,
+    )
+    ahaat_full[:, 1] = apply_husseiniya_reverb(
+        butter_filter(ahaat_full[:, 1], [hp_cut, min(6500.0, 0.44 * sr)], sr, btype="band", order=2),
+        sr, rt60_sec=2.9, pre_delay_ms=12.0, wet=0.38, seed=8736,
+    )
+
+    # 5. Full-Band Stereo Ensemble Chest-Latm + Majlis Breath Exhales + Section Drop Transition SFX
+    kit_dir = Path(__file__).resolve().parent.parent / "assets" / "organic_kits" / "default_48k_32f"
+
+    def _load_kit_stereo(fname: str, fallback_fn) -> np.ndarray:
+        fp = kit_dir / fname
+        if fp.is_file():
+            sr_k, st_k, _, _ = read_wav_any_depth(str(fp), return_stereo=True, target_sr=sr)
+            if sr_k == sr and st_k.shape[0] > 32:
+                return st_k.astype(np.float64)
+        return fallback_fn()
+
+    palm_hit = _load_kit_stereo("palm_thud.wav", lambda: _synth_ensemble_chest_latm_stereo(sr, n_palms=38, dur=0.30, seed=8701))
+    sub_hit = _load_kit_stereo("sub_chest.wav", lambda: _synth_ensemble_chest_latm_stereo(sr, n_palms=18, dur=0.26, seed=8702, slap_weight=0.25, sub_weight=4.5))
+    breath_hit = _load_kit_stereo("majlis_breath_sigh.wav", lambda: np.zeros((int(0.35 * sr), 2), dtype=np.float64))
+    boom_hit = _load_kit_stereo("husseini_transition_boom.wav", lambda: _synth_ensemble_chest_latm_stereo(sr, n_palms=48, dur=0.40, seed=8709, slap_weight=1.2, sub_weight=1.5))
+
+    latm_st = np.zeros((n_samp, 2), dtype=np.float64)
+    sfx_st = np.zeros((n_samp, 2), dtype=np.float64)
+    eff_drops = [float(d) for d in (section_drop_times_sec or []) if 0.5 <= float(d) < dur_sec - 0.5]
+    if not eff_drops and dur_sec >= 18.0:
+        eff_drops = [round(min(14.0, dur_sec * 0.18), 2)]
+
+    # Place Reverse-Breath -> 180ms Waqfa -> Sub-Chest & Crowd Slam at every section drop!
+    boom_impact_offset_s = 0.68 if len(boom_hit) >= int(0.85 * sr) else 0.06
+    for drop_t in eff_drops:
+        i_start = int(round((drop_t - boom_impact_offset_s) * sr))
+        if i_start < 0:
+            src_off = -i_start
+            i_start = 0
+        else:
+            src_off = 0
+        seg_b = boom_hit[src_off:]
+        i_end = min(n_samp, i_start + len(seg_b))
+        if i_end > i_start:
+            sfx_st[i_start:i_end] += 0.78 * seg_b[: i_end - i_start]
+
+    latm_hits_placed = 0
+    if include_latm_and_breath and bpm is not None and float(bpm) > 0.0:
+        beat_s = 60.0 / max(40.0, min(160.0, float(bpm)))
+        latm_start_t = eff_drops[0] if eff_drops else 0.25
+        # Leave quiet closing Qafla tail (last 5s on tracks >= 40s)
+        latm_end_t = (dur_sec - 5.0) if dur_sec >= 40.0 else (dur_sec - 0.25)
+        t_cur = latm_start_t
+        idx_b = 0
+        while t_cur < latm_end_t:
+            # Skip strikes inside the 180 ms Waqfa vacuum right before any subsequent drop
+            in_waqfa = any((d - 0.22) <= t_cur < (d - 0.02) for d in eff_drops[1:])
+            if not in_waqfa:
+                i0 = int(round(t_cur * sr))
+                vel = (1.00 if (idx_b % 4 == 0) else (0.92 if (idx_b % 2 == 0) else 0.84)) * float(rng.uniform(0.95, 1.04))
+                # Layer wide stereo 38-palm slap + tight mono sub-chest anchor
+                for hit_arr, w_h in ((palm_hit, 0.86), (sub_hit, 0.34)):
+                    i1 = min(n_samp, i0 + len(hit_arr))
+                    if i1 > i0:
+                        latm_st[i0:i1] += (vel * w_h) * hit_arr[: i1 - i0]
+                # Rhythmic Majlis breath exhale on downbeats (1 & 3)
+                if idx_b % 2 == 0 and len(breath_hit) > 32:
+                    ib0 = min(n_samp, i0 + int(0.06 * sr))
+                    ib1 = min(n_samp, ib0 + len(breath_hit))
+                    if ib1 > ib0:
+                        latm_st[ib0:ib1] += (vel * 0.22) * breath_hit[: ib1 - ib0]
+                latm_hits_placed += 1
+            t_cur += beat_s
+            idx_b += 1
+
+    # Carve exact 180 ms Waqfa Micro-Vacuum across latm_st & ahaat_full right before every drop!
+    vac_n = int(round(0.180 * sr))
+    fade_v = max(8, int(round(0.015 * sr)))
+    for drop_t in eff_drops:
+        i_drop = int(round(drop_t * sr))
+        i_vac0 = max(0, i_drop - vac_n)
+        i_f0 = max(0, i_vac0 - fade_v)
+        if i_vac0 > i_f0:
+            ramp = np.linspace(1.0, 0.0, i_vac0 - i_f0)[:, None]
+            latm_st[i_f0:i_vac0] *= ramp
+            ahaat_full[i_f0:i_vac0] *= ramp
+        latm_st[i_vac0:i_drop] = 0.0
+        ahaat_full[i_vac0:i_drop] *= 0.08
+
+    # Ensure wide Majlis Hall stereo envelopment on crowd chest-latm (target Side/Mid ~ 0.62)
+    l_mid = 0.5 * (latm_st[:, 0] + latm_st[:, 1])
+    l_side = 0.5 * (latm_st[:, 0] - latm_st[:, 1])
+    l_mid_rms = float(np.sqrt(np.mean(l_mid ** 2)))
+    l_side_rms = float(np.sqrt(np.mean(l_side ** 2)))
+    if l_mid_rms > 1e-6 and 0.05 < (l_side_rms / l_mid_rms) < 0.62:
+        l_side *= min(1.6, 0.62 / (l_side_rms / l_mid_rms))
+        latm_st = np.column_stack((l_mid + l_side, l_mid - l_side))
+
+    # Normalize latm_st + sfx_st cleanly to studio headroom (-10 dBFS peak)
+    combined_perc = latm_st + sfx_st
+    pk_p = float(np.max(np.abs(combined_perc)) + 1e-12)
+    if pk_p > 0.35:
+        scale_p = 0.72 / pk_p
+        latm_st *= scale_p
+        sfx_st *= scale_p
+        combined_perc *= scale_p
+
+    # Measure percussion palm-slap % & stereo width telemetry
+    p_mono = 0.5 * (combined_perc[:, 0] + combined_perc[:, 1])
+    p_side = 0.5 * (combined_perc[:, 0] - combined_perc[:, 1])
+    p_tot = float(np.mean(p_mono ** 2)) + 1e-12
+    p_slap = butter_filter(p_mono, [700.0, min(4200.0, 0.44 * sr)], sr, btype="band", order=2)
+    p_slap_pct = round(100.0 * float(np.mean(p_slap ** 2)) / p_tot, 2)
+    p_sm = round(float(np.sqrt(np.mean(p_side ** 2)) + 1e-12) / float(np.sqrt(np.mean(p_mono ** 2)) + 1e-12), 3)
+
+    ahaat_out = out_root / "ahaat_bed_tonic_locked.wav"
+    latm_out = out_root / "latm_ensemble_stereo.wav"
+    sfx_out = out_root / "transitions_sfx.wav"
+    use_32f = str(bit_depth or "32f").strip().lower() in ("32", "32f", "float32", "32-bit float")
+    writer = _write_wav_float32 if use_32f else _write_wav_pcm16
+    writer(str(ahaat_out), sr, ahaat_full)
+    writer(str(latm_out), sr, combined_perc)
+    writer(str(sfx_out), sr, sfx_st)
+
+    return {
+        "skill_version": SKILL_VERSION,
+        "source_lead_read_only": str(src_path),
+        "ahaat_bed_wav": str(ahaat_out),
+        "latm_ensemble_wav": str(latm_out),
+        "transitions_sfx_wav": str(sfx_out),
+        "sample_rate_hz": sr,
+        "bit_depth": "32-bit float" if use_32f else "16-bit PCM",
+        "maqam": mq_key,
+        "live_tonic_hz": live_tonic_hz,
+        "breath_gaps_filled": len(breath_gaps),
+        "transition_drops_placed": eff_drops,
+        "latm_hits_placed": int(latm_hits_placed),
+        "percussion_palmslap_700_4200_pct": p_slap_pct,
+        "percussion_stereo_side_mid": p_sm,
+    }
+
+
 __all__ = [
     "COMMON_JINS_GRAPH",
     "MAQAM_FREQS",
@@ -3374,13 +4332,16 @@ __all__ = [
     "apply_vintage_telephone_intro_fx",
     "apply_vocal_eq",
     "audit_rendered_audio",
+    "build_melody_locked_raddada_congregation",
     "build_rhythm_bed",
+    "build_tonic_locked_responsive_ahaat_and_sfx",
     "build_vocal_pulse_locked_chest_latm",
     "butter_filter",
     "compute_mono_compatibility",
     "compute_smart_sidechain_ducking",
     "compute_tempo_synced_delay_ms",
     "detect_extend_restart_loop",
+    "detect_live_cadence_tonic_hz",
     "detect_vocal_onset_offset_samples",
     "estimate_singer_tonic_root_hz",
     "export_lyria4_instrumental_guide_stem",
@@ -3402,6 +4363,7 @@ __all__ = [
     "suppress_whip_snap_transients",
     "synthesize_ahaat_drone",
     "synthesize_contextual_foley",
+    "synthesize_ensemble_husseini_percussion_kit",
     "synthesize_percussion_hit",
     "synthesize_vocal_synth_strings_pad",
     "tape_saturate",

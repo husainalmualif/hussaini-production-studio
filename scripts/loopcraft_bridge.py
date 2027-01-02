@@ -82,9 +82,21 @@ def _pattern_channel_steps_and_vels(ch: dict, pattern_id: int, steps_per_bar: in
     return base_steps, [round(min(1.0, v * (1.10 if s == 0 else 1.04)), 3) for s, v in zip(base_steps, base_vels)]
 
 
-def _synthesize_subtle_modern_maqam_pad(n_total: int, sr: int, maqam: str) -> np.ndarray:
-    """Synthesize a dignified filtered 24-EDO Maqam low harmonic pad for modern_studio (HPF 160 Hz, 1-4 kHz pocket, LPF 9 kHz)."""
-    root_hz = _MAQAM_PAD_ROOT_HZ.get((maqam or "lami").strip().lower(), 146.83)
+def _synthesize_subtle_modern_maqam_pad(
+    n_total: int,
+    sr: int,
+    maqam: str,
+    tonic_hz: float | None = None,
+) -> np.ndarray:
+    """Synthesize a dignified filtered 24-EDO Maqam low harmonic pad locked to live tonic_hz (HPF 160 Hz, 1-4 kHz pocket, LPF 9 kHz)."""
+    if tonic_hz is not None and float(tonic_hz) >= 45.0:
+        root_hz = float(tonic_hz)
+        while root_hz > 220.0:
+            root_hz *= 0.5
+        while root_hz < 80.0:
+            root_hz *= 2.0
+    else:
+        root_hz = _MAQAM_PAD_ROOT_HZ.get((maqam or "lami").strip().lower(), 146.83)
     t_ax = np.arange(n_total, dtype=np.float64) / float(sr)
     # Slow breathing fifth + octave harmonic bed (zero vibrato pop shimmer)
     lfo = 0.88 + 0.12 * np.sin(2.0 * math.pi * 0.18 * t_ax)
@@ -127,8 +139,9 @@ HUSSAINI_LOOPCRAFT_PATTERNS = {
         "is_chest_latm": True,
         "channels": [
             {"name": "Sub_Chest_Thud", "kind": "sub_chest", "steps": [0, 4, 8, 12], "vel": [0.96, 0.84, 0.92, 0.82], "pan": 0.0},
-            {"name": "Bare_Palm_Body", "kind": "palm_thud", "steps": [0, 4, 8, 12], "vel": [0.78, 0.68, 0.74, 0.66], "pan": 0.0},
+            {"name": "Bare_Palm_Body", "kind": "palm_thud", "steps": [0, 4, 8, 12], "vel": [0.88, 0.78, 0.84, 0.76], "pan": 0.0},
             {"name": "Majlis_Hall_Air", "kind": "body_room", "steps": [0, 8], "vel": [0.52, 0.48], "pan": 0.0},
+            {"name": "Majlis_Breath_Exhale", "kind": "majlis_breath_sigh", "steps": [0, 8], "vel": [0.34, 0.30], "pan": 0.0},
         ],
     },
     "modern_studio": {
@@ -257,7 +270,7 @@ HUSSAINI_LOOPCRAFT_PATTERNS = {
 
 
 def _load_organic_sample_hit(samples_dir: str, kind: str, sr: int, variant_idx: int = 0) -> np.ndarray | None:
-    """Load an organic GPU-harvested WAV one-shot from samples_dir (round-robin or canonical alias)."""
+    """Load a stereo or mono organic WAV one-shot from samples_dir, preserving stereo width (NC128)."""
     if not samples_dir:
         return None
     s_root = Path(samples_dir)
@@ -272,14 +285,19 @@ def _load_organic_sample_hit(samples_dir: str, kind: str, sr: int, variant_idx: 
     chosen = next((c for c in candidates if c.is_file()), None)
     if chosen is None:
         return None
-    sr_in, mono, _, _ = read_wav_any_depth(str(chosen), return_stereo=False, target_sr=sr)
-    if mono.size < 32:
+    sr_in, stereo_in, _, _ = read_wav_any_depth(str(chosen), return_stereo=True, target_sr=sr)
+    if stereo_in.shape[0] < 32:
         return None
+    arr = np.asarray(stereo_in, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = np.column_stack((arr, arr))
     if sr_in != sr:
-        n_new = max(32, int(round(len(mono) * (float(sr) / float(sr_in)))))
-        mono = np.interp(np.linspace(0.0, 1.0, n_new), np.linspace(0.0, 1.0, len(mono)), mono)
-    pk = float(np.max(np.abs(mono))) + 1e-12
-    return mono / pk
+        n_new = max(32, int(round(arr.shape[0] * (float(sr) / float(sr_in)))))
+        x_old = np.linspace(0.0, 1.0, arr.shape[0])
+        x_new = np.linspace(0.0, 1.0, n_new)
+        arr = np.column_stack((np.interp(x_new, x_old, arr[:, 0]), np.interp(x_new, x_old, arr[:, 1])))
+    pk = float(np.max(np.abs(arr))) + 1e-12
+    return arr / pk
 
 
 def discover_loopcraft_cli(cli_path: str = None) -> str | None:
@@ -309,36 +327,63 @@ def _synth_loopcraft_hit(kind: str, sr: int, variant_idx: int = 0) -> np.ndarray
         f_env = (84.0 * jitter) * np.exp(-t_ax * 30.0) + (52.0 * jitter)
         body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 210.0)) * np.exp(-t_ax * 17.0)
         palm = butter_filter(noise * np.exp(-t_ax * 48.0), [85.0, 210.0], sr, btype="band", order=2)
-        sig = 0.80 * body + 0.34 * palm
-        return butter_filter(sig, min(200.0, 0.4 * sr), sr, btype="low", order=3)
-    if kind == "palm_thud":
-        # Dual-Band Bare-Palm Chest-Latm (NC112 / NC117): 55-160 Hz thoracic cavity + 450-1,650 Hz palm flesh impact, -2.5 dB @ 260 Hz scoop
-        f_env = (148.0 * jitter) * np.exp(-t_ax * 38.0) + (82.0 * jitter)
-        thorax = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 260.0)) * np.exp(-t_ax * 22.0)
-        palm_mid = butter_filter(noise * np.exp(-t_ax * 72.0), [420.0, min(1750.0, 0.42 * sr)], sr, btype="band", order=2)
-        mud_band = butter_filter(thorax + 0.45 * palm_mid, [210.0, 320.0], sr, btype="band", order=2)
-        sig = 0.76 * thorax + 0.48 * palm_mid - 0.25 * mud_band
-        return butter_filter(sig, min(2200.0, 0.44 * sr), sr, btype="low", order=3)
-    if kind == "dammam_low":
+        hit_out = butter_filter(0.80 * body + 0.34 * palm, min(200.0, 0.4 * sr), sr, btype="low", order=3)
+    elif kind == "majlis_breath_sigh":
+        n_b = max(64, int(round(0.38 * sr)))
+        t_b = np.arange(n_b, dtype=np.float64) / float(sr)
+        air_l = butter_filter(rng.normal(0.0, 1.0, n_b), [340.0, min(2600.0, 0.42 * sr)], sr, btype="band", order=2)
+        air_r = butter_filter(rng.normal(0.0, 1.0, n_b), [340.0, min(2600.0, 0.42 * sr)], sr, btype="band", order=2)
+        env_b = (1.0 - np.exp(-26.0 * t_b)) * np.exp(-8.5 * t_b)
+        hit_out = np.column_stack((0.55 * air_l * env_b, 0.55 * air_r * env_b))
+    elif kind == "palm_thud":
+        # Full-Band Ensemble Bare-Palm Chest-Latm fallback (NC128: 55-4,100 Hz)
+        f_env = (148.0 * jitter) * np.exp(-t_ax * 38.0) + (74.0 * jitter)
+        thorax = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 260.0)) * np.exp(-t_ax * 20.0)
+        slap_l = butter_filter(rng.normal(0.0, 1.0, n_s) * np.exp(-t_ax * 62.0), [700.0, min(3900.0, 0.44 * sr)], sr, btype="band", order=2)
+        slap_r = butter_filter(rng.normal(0.0, 1.0, n_s) * np.exp(-t_ax * 62.0), [700.0, min(3900.0, 0.44 * sr)], sr, btype="band", order=2)
+        hit_out = np.column_stack((0.55 * thorax + 0.95 * slap_l, 0.55 * thorax + 0.95 * slap_r))
+    elif kind == "dammam_low":
         f_env = (112.0 * jitter) * np.exp(-t_ax * 22.0) + (66.0 * jitter)
         body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 200.0)) * np.exp(-t_ax * 14.0)
         mallet = butter_filter(noise * np.exp(-t_ax * 52.0), [110.0, 280.0], sr, btype="band", order=2)
-        sig = 0.78 * body + 0.36 * mallet
-        return butter_filter(sig, min(260.0, 0.4 * sr), sr, btype="low", order=3)
-    if kind == "body_room":
+        hit_out = butter_filter(0.78 * body + 0.36 * mallet, min(260.0, 0.4 * sr), sr, btype="low", order=3)
+    elif kind == "body_room":
         body = np.sin(2.0 * math.pi * (90.0 * jitter) * t_ax) * (1.0 - np.exp(-t_ax * 95.0)) * np.exp(-t_ax * 12.5)
         hall = butter_filter(noise * np.exp(-t_ax * 16.0), [60.0, 195.0], sr, btype="band", order=2)
-        return butter_filter(0.68 * body + 0.32 * hall, min(230.0, 0.4 * sr), sr, btype="low", order=2)
-    if kind == "daf_doum":
+        hit_out = butter_filter(0.68 * body + 0.32 * hall, min(230.0, 0.4 * sr), sr, btype="low", order=2)
+    elif kind == "daf_doum":
         f_env = (144.0 * jitter) * np.exp(-t_ax * 26.0) + (106.0 * jitter)
         body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 250.0)) * np.exp(-t_ax * 16.0)
         head = butter_filter(noise * np.exp(-t_ax * 50.0), [160.0, 380.0], sr, btype="band", order=2)
-        return butter_filter(0.76 * body + 0.32 * head, min(360.0, 0.4 * sr), sr, btype="low", order=3)
-    # daf_tak / frame_soft
-    f_env = (275.0 * jitter) * np.exp(-t_ax * 42.0) + (192.0 * jitter)
-    body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 320.0)) * np.exp(-t_ax * 32.0)
-    rim = butter_filter(noise * np.exp(-t_ax * 65.0), [240.0, 620.0], sr, btype="band", order=2)
-    return butter_filter(0.68 * body + 0.38 * rim, min(520.0, 0.4 * sr), sr, btype="low", order=2)
+        hit_out = butter_filter(0.76 * body + 0.32 * head, min(360.0, 0.4 * sr), sr, btype="low", order=3)
+    else:
+        # daf_tak / frame_soft
+        f_env = (275.0 * jitter) * np.exp(-t_ax * 42.0) + (192.0 * jitter)
+        body = np.sin(2.0 * math.pi * np.cumsum(f_env) / float(sr)) * (1.0 - np.exp(-t_ax * 320.0)) * np.exp(-t_ax * 32.0)
+        rim = butter_filter(noise * np.exp(-t_ax * 65.0), [240.0, 620.0], sr, btype="band", order=2)
+        hit_out = butter_filter(0.68 * body + 0.38 * rim, min(520.0, 0.4 * sr), sr, btype="low", order=2)
+    return hit_out
+
+
+def _mix_loopcraft_hit_into_buffer(
+    mix: np.ndarray,
+    i0: int,
+    hit_sig: np.ndarray,
+    g_l: float,
+    g_r: float,
+) -> int:
+    """Mix a mono or stereo LoopCraft hit into a stereo buffer at sample index i0."""
+    i1 = min(mix.shape[0], i0 + len(hit_sig))
+    if i1 <= i0:
+        return 0
+    span = i1 - i0
+    if hit_sig.ndim == 2 and hit_sig.shape[1] >= 2:
+        mix[i0:i1, 0] += hit_sig[:span, 0] * g_l * 1.414
+        mix[i0:i1, 1] += hit_sig[:span, 1] * g_r * 1.414
+    else:
+        mix[i0:i1, 0] += hit_sig[:span] * g_l
+        mix[i0:i1, 1] += hit_sig[:span] * g_r
+    return 1
 
 
 def _write_wav_float32_or_pcm16(path: Path, sr: int, stereo: np.ndarray, bit_depth: str) -> None:
@@ -369,6 +414,7 @@ def build_hussaini_loopcraft_project(
     include_transitions: bool = False,
     include_maqam_pad: bool = False,
     maqam: str = "lami",
+    tonic_hz: float | None = None,
 ) -> dict:
     """Generate a real LoopCraft .loopscript, .loopproj JSON & 48 kHz 32-bit float rhythm WAV with optional 4-pattern transitions (NC127)."""
     style_key = (pattern_style or "traditional_majlis").strip().lower()
@@ -491,6 +537,7 @@ def build_hussaini_loopcraft_project(
         "transition_waqfa_vacuum_ms": int(LOOPCRAFT_WAQFA_VACUUM_MS) if include_transitions else 0,
         "maqam_pad_applied": eff_maqam_pad,
         "maqam_pad_key": eff_maqam_key if eff_maqam_pad else None,
+        "tonic_hz_locked": round(float(tonic_hz), 2) if (tonic_hz is not None and float(tonic_hz) >= 45.0) else None,
         "tempo": round(eff_bpm, 2),
         "swing": round(eff_swing, 3),
         "master_pitch": 0.0,
@@ -569,13 +616,9 @@ def build_hussaini_loopcraft_project(
                     t_hit = max(0.0, (bar_i * steps_per_bar + step_i) * step_dur_sec + swing_s + micro_s)
                     i0 = int(round(t_hit * sr))
                     hit_sig = bank[(bar_i + s_idx) % len(bank)] * (float(vel) * (0.95 + 0.05 * ((bar_i + s_idx) % 2)))
-                    i1 = min(n_total, i0 + len(hit_sig))
-                    if i1 > i0:
-                        mix[i0:i1, 0] += hit_sig[: i1 - i0] * g_l
-                        mix[i0:i1, 1] += hit_sig[: i1 - i0] * g_r
-                        total_hits += 1
+                    total_hits += _mix_loopcraft_hit_into_buffer(mix, i0, hit_sig, g_l, g_r)
         if eff_maqam_pad:
-            mix += _synthesize_subtle_modern_maqam_pad(n_total, sr, eff_maqam_key)
+            mix += _synthesize_subtle_modern_maqam_pad(n_total, sr, eff_maqam_key, tonic_hz=tonic_hz)
         # Apply exact 180 ms Pre-Nazla Micro-Vacuum dramatic silence at the tail of every Pattern 2 bar (NC127)
         if include_transitions:
             vac_samples = int(round((LOOPCRAFT_WAQFA_VACUUM_MS / 1000.0) * sr))
@@ -608,6 +651,7 @@ def build_hussaini_loopcraft_project(
         "transition_waqfa_vacuum_ms": int(LOOPCRAFT_WAQFA_VACUUM_MS) if include_transitions else 0,
         "maqam_pad_applied": eff_maqam_pad,
         "maqam_pad_key": eff_maqam_key if eff_maqam_pad else None,
+        "tonic_hz_locked": round(float(tonic_hz), 2) if (tonic_hz is not None and float(tonic_hz) >= 45.0) else None,
         "bpm": round(eff_bpm, 2),
         "bars": eff_bars,
         "ppq": LOOPCRAFT_PPQ,

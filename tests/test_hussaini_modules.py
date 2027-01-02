@@ -183,7 +183,7 @@ class _FakeHttpResponse:
 def test_r1_skill_discovery_tree_and_constitution():
     """R1: Validate SKILL.md UTF-8/LF/YAML frontmatter, VERSION lock, constitution schema & consolidated modules."""
     ver_text = (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
-    assert ver_text == "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT"
+    assert ver_text == "V87.0 HUSSEINI-AUTHENTIC-MAJLIS-RECONSTRUCTION"
     assert hds.SKILL_VERSION == ver_text
     assert hds.get_skill_version() == ver_text
 
@@ -445,7 +445,7 @@ def test_r2_legacy_model_removal_dual_imports_and_48khz_defaults():
             text=True,
             check=True,
         )
-        assert "V86.0 HUSSEINI-4BUS-SPATIAL-ARCHITECT" in proc.stdout
+        assert "V87.0 HUSSEINI-AUTHENTIC-MAJLIS-RECONSTRUCTION" in proc.stdout
 
     assert inspect.signature(hds.read_wav_any_depth).parameters["target_sr"].default == 48000
     decode_fn = getattr(dm, "_decode_audio_with_ffmpeg")
@@ -2344,7 +2344,7 @@ def test_v84_living_majlis_talqeen_jawab_dualband_latm_32f_lufs_and_zero_flatter
         output_session_path=str(tmp_path / "sc_v84" / "sess.json"),
         bit_depth="32f",
     )
-    assert sess_v84["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 1800.0
+    assert sess_v84["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 4800.0
     assert "180-200 Hz HPF + 6 kHz LPF" in sess_v84["eight_stage_mix_metadata"]["stage_6_four_tier_abbey_road_reverbs"]
     scscript_v84 = Path(sess_v84["scscript_path"]).read_text(encoding="utf-8")
     assert '"hpf_freq": 190.0' in scscript_v84 and '"lpf_freq": 6000.0' in scscript_v84
@@ -2685,7 +2685,7 @@ def test_v86_four_bus_interlocking_eq_abbey_road_4tier_reverb_sidechain_and_loop
         bit_depth="32f",
     )
     sc_mod = Path(sess_mod["scscript_path"]).read_text(encoding="utf-8")
-    assert sess_mod["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 1800.0
+    assert sess_mod["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 4800.0
     assert sess_mod["eight_stage_mix_metadata"]["stage_6_sidechain_ducking_applied"] is True
     assert sess_mod["eight_stage_mix_metadata"]["stage_6_sidechain_ducking_points_count"] >= 4
     for aux_name in ("aux_rev_lead_plate", "aux_rev_choir_hall", "aux_rev_latm_room", "aux_rev_bed_lush"):
@@ -2698,7 +2698,7 @@ def test_v86_four_bus_interlocking_eq_abbey_road_4tier_reverb_sidechain_and_loop
     assert '"high_mid_freq": 3600.0, "high_mid_gain": 2.5' in sc_mod
     assert '"high_mid_freq": 3500.0, "high_mid_gain": -3.0' in sc_mod
     assert '"mid_freq": 2200.0, "mid_gain": -3.5, "mid_q": 0.75' in sc_mod
-    assert '"lpf_freq": 1800.0' in sc_mod and '"lpf_freq": 9000.0' in sc_mod
+    assert '"lpf_freq": 4800.0' in sc_mod and '"lpf_freq": 9000.0' in sc_mod
     assert "track.output " in sc_mod and '"track": "aux_bus_solemn_bed"' in sc_mod
 
     # Verify Lead-Triggered Sidechain Ducking drops to ~ -3.2 dB during active singing and recovers to 0.0 dB in silence
@@ -2706,7 +2706,7 @@ def test_v86_four_bus_interlocking_eq_abbey_road_4tier_reverb_sidechain_and_loop
     assert min(p["db"] for p in duck_pts) <= -2.5
     assert max(p["db"] for p in duck_pts) >= -0.2
 
-    # 3. Traditional Majlis locks bare-palm Bus 3 LPF strictly to 450 Hz (inside 360-500 Hz natural chest range)
+    # 3. Traditional Majlis opens bare-palm Bus 3 LPF to 4200 Hz (NC128: preserves 700-4,200 Hz crowd palm slap!)
     sess_trad = scb.export_soundcraft_session(
         str(mix_wav),
         genre="latmiya",
@@ -2715,8 +2715,8 @@ def test_v86_four_bus_interlocking_eq_abbey_road_4tier_reverb_sidechain_and_loop
         output_session_path=str(tmp_path / "sc_v86_trad" / "sess.json"),
         bit_depth="32f",
     )
-    assert sess_trad["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 450.0
-    assert '"lpf_freq": 450.0' in Path(sess_trad["scscript_path"]).read_text(encoding="utf-8")
+    assert sess_trad["buses"]["bus_latm_percussion"]["inserts"][-1]["cutoff_hz"] == 4200.0
+    assert '"lpf_freq": 4200.0' in Path(sess_trad["scscript_path"]).read_text(encoding="utf-8")
 
     # 4. NC127: LoopCraft 4-Pattern Transitions (180 ms Pre-Nazla Micro-Vacuum) & Strict Mode Separation
     lc_trad = hds.build_hussaini_loopcraft_project(
@@ -2763,3 +2763,150 @@ def test_v86_four_bus_interlocking_eq_abbey_road_4tier_reverb_sidechain_and_loop
     ]) == 0
     cli_lc = json.loads(capsys.readouterr().out)
     assert cli_lc["patterns_count"] == 4 and cli_lc["maqam_pad_applied"] is True
+
+
+def test_v87_authentic_majlis_reconstruction_nc128_to_nc132(tmp_path, capsys):
+    """V87.0 Authentic Majlis Reconstruction: NC128 stereo latm kit, NC129 choir/prompts, NC130 Ahaat/SFX, NC131 Tashkeel & NC132 honest gate."""
+    # 1. NC128: Default 9-file stereo 32f ensemble kit + palm_thud FFT + full-band Guide Stem + LoopCraft tonic lock
+    kit_man = json.loads((hds.DEFAULT_ORGANIC_KIT_DIR / "kit_manifest.json").read_text(encoding="utf-8"))
+    assert len(kit_man["hits"]) == 9 and kit_man["channels"] == 2
+    sr_p, st_p, ch_p, bd_p = dm.read_wav_any_depth(str(hds.DEFAULT_ORGANIC_KIT_DIR / "palm_thud.wav"), return_stereo=True)
+    assert sr_p == 48000 and ch_p == 2 and bd_p == "32-bit Float"
+    mono_p = 0.5 * (st_p[:, 0] + st_p[:, 1])
+    side_p = 0.5 * (st_p[:, 0] - st_p[:, 1])
+    spec_p = np.abs(np.fft.rfft(mono_p)) ** 2
+    freqs_p = np.fft.rfftfreq(len(mono_p), d=1.0 / sr_p)
+    tot_p = float(spec_p.sum()) + 1e-12
+    slap_pct = 100.0 * float(spec_p[(freqs_p >= 700.0) & (freqs_p <= 4200.0)].sum()) / tot_p
+    hi5k_pct = 100.0 * float(spec_p[freqs_p > 5000.0].sum()) / tot_p
+    sm_p = float(np.sqrt(np.mean(dm.butter_filter(side_p, [700.0, 4200.0], sr_p, btype="band") ** 2))) / (
+        float(np.sqrt(np.mean(dm.butter_filter(mono_p, [700.0, 4200.0], sr_p, btype="band") ** 2))) + 1e-12
+    )
+    assert slap_pct >= 45.0 and hi5k_pct < 8.0 and sm_p >= 0.42
+
+    synth_kit = dm.synthesize_ensemble_husseini_percussion_kit(output_dir=str(tmp_path / "kit_v87"))
+    assert len(synth_kit["hits"]) == 9 and (tmp_path / "kit_v87" / "husseini_transition_boom.wav").is_file()
+
+    fb_guide = tmp_path / "fullband_guide_48k.wav"
+    g_res = hds.export_lyria4_instrumental_guide_stem(
+        str(fb_guide),
+        maqam="saba_zamzam",
+        genre="latmiya",
+        style="traditional_majlis",
+        bpm=58,
+        duration_sec=10.0,
+        full_band_ensemble_guide=True,
+    )
+    assert g_res["full_band_ensemble_guide"] is True and g_res["chest_latm_hits_rendered"] >= 4
+    lc_tonic = lcb.build_hussaini_loopcraft_project(
+        pattern_style="modern_studio",
+        bpm=60.0,
+        bars=2,
+        output_dir=str(tmp_path / "lc_v87"),
+        execute_cli=False,
+        include_maqam_pad=True,
+        maqam="lami",
+        tonic_hz=138.59,
+    )
+    assert lc_tonic["tonic_hz_locked"] == 138.59
+
+    # 2. NC129: Unbroken Talqeen -> Jawab on >28-line poem with parenthesized Arabic headers + anti-Western-choir prompts
+    assert "A Cappella" not in hds.FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK
+    assert "الكوردات" not in hds.FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK
+    assert "أكابيلا" not in hds.FLOWMUSIC_CUSTOM_INSTRUCTIONS_PURE_VOCAL_LOCK
+    long_poem_lines = [
+        "(المستهل - للردة والجوقة)",
+        "يا نور عيني .. يا غالي الروح",
+        "دمعي على الخد .. بالهمّ مفضوح",
+        "يا نور عيني .. يا غالي الروح",
+        "دمعي على الخد .. بالهمّ مفضوح",
+        "(المقطع الأول - مناجاة)",
+    ] + [f"سطر سردي حسيني رقم {i} .. والهمّ دليلي" for i in range(1, 25)]
+    plan_long = hds.build_lyria4_5min_full_song_plan(
+        "\n".join(long_poem_lines), genre="latmiya", latmiya_style="traditional_majlis", dialect="iraqi", maqam="saba_zamzam", bpm=58
+    )
+    assert plan_long["mustahal_mode"] == "talqeen_jawab"
+    assert plan_long["structure_outline"].startswith("[Intro] -> [Verse 1] -> [Chorus]")
+    assert "للردة والجوقة" not in plan_long["flow_music_compose_lyrics"]
+    assert "a cappella" not in plan_long["flow_music_compose_sound"].lower()
+
+    # 3. NC131: Smart Author-Tashkeel Preservation (never strips disambiguating vowels, obeys NC45/NC56)
+    tashkeel_in = "تْگَعِدْ أَمْشِي بْيَسِرْ .. عَ التُّرْبَة لِيَّه .. سَرْمَدْ بْحُرْگَة وِجْنِتَكْ ضَاعَ"
+    tashkeel_out = hds.format_clean_lyrics_for_lyria4(tashkeel_in, dialect="iraqi")["clean_lyria4_lyrics"]
+    for expected_tok in ("تگَعِد", "بيَسِر", "عالتُّربه", "ليَّه", "سَرمَد", "بحُرگه", "وِجنِتَك", "ضاع"):
+        assert expected_tok in tashkeel_out, f"Missing NC131 preserved token '{expected_tok}' in: {tashkeel_out}"
+    assert "ضَاعَ" not in tashkeel_out and "\u0652" not in tashkeel_out
+
+    # 4. NC129 & NC130: Melody-locked 18-voice Raddada + Live-tonic responsive breath-gap Ahaat & Waqfa drop SFX
+    sr = 48000
+    n_12 = 12 * sr
+    t_12 = np.arange(n_12, dtype=np.float64) / float(sr)
+    # Two sung phrases at live tonic 164.81 Hz separated by a 1.6s breath gap (4.4s - 6.0s)
+    voc_env = np.where(((t_12 >= 0.4) & (t_12 <= 4.3)) | ((t_12 >= 6.0) & (t_12 <= 10.8)), 1.0, 0.0)
+    f_mel = np.where(t_12 < 3.0, 196.0, 164.81)
+    lead_m = 0.30 * voc_env * (
+        0.65 * np.sin(2.0 * np.pi * np.cumsum(f_mel) / sr)
+        + 0.25 * np.sin(4.0 * np.pi * np.cumsum(f_mel) / sr)
+    )
+    lead_wav = tmp_path / "lead_v87.wav"
+    _write_float32_wav(lead_wav, sr, np.column_stack((lead_m, lead_m)))
+
+    stems_v87 = tmp_path / "v87_stems"
+    choir_res = hds.build_melody_locked_raddada_congregation(
+        str(lead_wav), output_dir=str(stems_v87), chorus_windows_sec=[(6.0, 10.8)], bit_depth="32f"
+    )
+    assert choir_res["total_congregation_voices"] == 18
+    assert choir_res["choir_to_lead_chroma_agreement"] >= 0.85
+    assert choir_res["choir_stereo_side_mid"] >= 0.45
+
+    ahaat_res = hds.build_tonic_locked_responsive_ahaat_and_sfx(
+        choir_res["radood_lead_clean_wav"],
+        maqam="saba_zamzam",
+        bpm=60.0,
+        output_dir=str(stems_v87),
+        section_drop_times_sec=[6.0],
+        bit_depth="32f",
+    )
+    assert abs(ahaat_res["live_tonic_hz"] - 164.81) <= 10.0
+    assert ahaat_res["breath_gaps_filled"] >= 1
+    assert ahaat_res["percussion_palmslap_700_4200_pct"] >= 35.0
+    assert ahaat_res["percussion_stereo_side_mid"] >= 0.35
+
+    # 5. NC132: Honest 6-Pillar Gate (warm crowd palm-slap passes snare check; muffled sub-only narrow-mono fails!)
+    _, st_latm, _, _ = dm.read_wav_any_depth(ahaat_res["latm_ensemble_wav"], return_stereo=True)
+    _, st_choir, _, _ = dm.read_wav_any_depth(choir_res["raddada_choir_wav"], return_stereo=True)
+    _, st_bed, _, _ = dm.read_wav_any_depth(ahaat_res["ahaat_bed_wav"], return_stereo=True)
+    full_v87 = np.column_stack((lead_m, lead_m)) + 0.55 * st_choir + 0.70 * st_latm + 0.35 * st_bed
+    full_v87_wav = tmp_path / "full_v87_good.wav"
+    _write_float32_wav(full_v87_wav, sr, full_v87)
+    art_v87 = spe.detect_piano_and_pop_snare_transients(str(full_v87_wav))
+    assert art_v87["pop_snare_detected"] is False
+    maj_good = spe.audit_husseini_latm_choir_and_ahaat_authenticity(
+        str(full_v87_wav), genre="latmiya", style="traditional_majlis", stems_dir=str(stems_v87)
+    )
+    assert maj_good["muffled_sub_sine_latm_detected"] is False
+    assert maj_good["discordant_choir_melody_mismatch"] is False
+
+    # Construct defective narrow-stereo sub-sine mix (like V86: Side/Mid ~0.18) -> NC132 MUST reject!
+    sub_only = _synth_chest_latm_bed(n_12, sr, bpm=60.0)
+    rng_b = np.random.default_rng(77)
+    mid_voc_hi = 0.08 * dm.butter_filter(rng_b.normal(0.0, 1.0, n_12), [700.0, 3200.0], sr, btype="band", order=2)
+    narrow_side = 0.015 * dm.butter_filter(rng_b.normal(0.0, 1.0, n_12), [200.0, 3200.0], sr, btype="band", order=2)
+    bad_l = 0.25 * lead_m + mid_voc_hi + 0.90 * sub_only + narrow_side
+    bad_r = 0.25 * lead_m + mid_voc_hi + 0.90 * sub_only - narrow_side
+    bad_v86_wav = tmp_path / "bad_v86_sub_only.wav"
+    _write_float32_wav(bad_v86_wav, sr, np.column_stack((bad_l, bad_r)))
+    maj_bad = spe.audit_husseini_latm_choir_and_ahaat_authenticity(
+        str(bad_v86_wav), genre="latmiya", style="traditional_majlis"
+    )
+    assert maj_bad["muffled_sub_sine_latm_detected"] is True
+    assert maj_bad["narrow_mono_collapsed_detected"] is True
+
+    # CLI flags smoke test for V87.0
+    assert hds.main(["--build-melody-locked-choir", str(lead_wav), "--scratch-dir", str(tmp_path / "cli_ch")]) == 0
+    assert json.loads(capsys.readouterr().out)["total_congregation_voices"] == 18
+    assert hds.main([
+        "--build-responsive-ahaat-sfx", str(lead_wav), "--maqam-drone", "saba_zamzam",
+        "--bpm", "60", "--scratch-dir", str(tmp_path / "cli_ah"),
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["percussion_palmslap_700_4200_pct"] >= 35.0
